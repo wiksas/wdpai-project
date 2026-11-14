@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: zrzuty do sklepu, telefon 1290 x 2796</title>
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<style>
+    /* Sześć paneli 1290 x 2796 px czytanych od lewej. Eksport: node Marketing/_shared/still.mjs Marketing/01-app-store-mobile --sheet
+       Zrzuty w shots/ robi capture.mjs (prawdziwy interfejs, konto demonstracyjne). */
+    html { background: var(--c-outline); }
+    body { margin: 0; padding: 16px; display: flex; gap: 16px; width: max-content; }
+
+    .panel {
+        position: relative;
+        flex: none;
+        width: 1290px;
+        height: 2796px;
+        overflow: hidden;
+        background: var(--c-surface);
+        color: var(--c-on-surface);
+        font-family: var(--font-sans);
+    }
+
+    /* Tekst: ten sam margines 96 px i ta sama skala na każdym panelu. */
+    .copy { position: absolute; left: 96px; right: 96px; top: 168px; }
+    .copy--bottom { top: auto; bottom: 164px; }
+    .kicker { margin: 0 0 30px; font: 500 44px/56px var(--font-sans); color: var(--c-secondary); }
+    .headline {
+        margin: 0;
+        font: 400 126px/1.07 var(--font-serif);
+        letter-spacing: -0.012em;
+        white-space: nowrap;
+        color: var(--c-primary);
+    }
+    .headline em { font-style: italic; color: var(--c-secondary); }
+    .headline em.urgent { color: var(--c-tertiary); }
+    .support { margin: 44px 0 0; max-width: 1080px; font: 400 46px/1.42 var(--font-sans); color: var(--c-on-surface-variant); }
+    .term { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
+    .kanji { font-family: "Zen Old Mincho", serif; font-style: normal; font-weight: 400; }
+
+    /* Znak marki jak w nagłówku aplikacji: kafelek, nazwa szeryfowa, kanji. */
+    .lockup { display: flex; align-items: center; gap: 30px; margin: -18px 0 84px; color: var(--c-primary); }
+    .lockup img { display: block; width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 0 0 2px var(--c-outline-variant); }
+    .lockup__name { font: 400 58px/1 var(--font-serif); letter-spacing: 0.06em; }
+    .lockup__kanji { font: 400 46px/1 "Zen Old Mincho", serif; color: var(--c-secondary); }
+    .headline--lead { font-size: 140px; }
+
+    /* Telefon: sama ramka, bez wycięć i dorysowanego paska stanu. --sw to szerokość ekranu (zrzut ma 1170 px, więc zawsze pomniejszony). */
+    .phone {
+        position: absolute;
+        width: var(--sw);
+        padding: 16px;
+        border-radius: calc(var(--sw) * 0.1 + 16px);
+        background: var(--c-on-surface);
+    }
+    .phone img { display: block; width: 100%; height: auto; border-radius: calc(var(--sw) * 0.1); }
+
+    /* Powiększenie: wycinek prawdziwego interfejsu (zrzut 5x) na karcie leżącej nad telefonem, stąd cień warstwy. */
+    .zoom {
+        position: absolute;
+        overflow: hidden;
+        border-radius: 36px;
+        background: var(--c-surface-lowest);
+        box-shadow: 0 0 0 2px var(--c-outline-variant), 0 48px 96px rgba(7, 36, 23, 0.14);
+    }
+    .zoom img { display: block; height: auto; }
+
+    /* Rysunek Moyogi ze Studio: jedna karta przechodzi przez krawędź paneli 05 i 06 (ta sama wysokość, przesunięcie o 1290 px). */
+    .tree { top: 1100px; width: 820px; height: 751px; background: var(--c-surface-low); }
+    .tree img { width: 820px; margin-top: -119px; }
+    .tree--out { left: 1020px; }
+    .tree--in { left: -270px; }
+
+    .due { left: 276px; bottom: 96px; width: 918px; padding: 48px; box-sizing: border-box; }
+    .due div { height: 535px; overflow: hidden; }
+    .due img { width: 822px; margin-top: -166px; }
+
+    /* Pas: ciemna sekcja z tokenów, w niej zrzut w ciemnym motywie. */
+    .panel--band { background: var(--c-band); }
+    .panel--band .kicker, .panel--band .support, .panel--band .headline em { color: var(--c-on-band-variant); }
+    .panel--band .headline { color: var(--c-on-band); }
+    .panel--band .phone { box-shadow: 0 0 0 3px var(--c-band-raised); }
+</style>
+</head>
+<body>
+
+<section class="panel" data-shot="01-czym-jest">
+    <div class="copy">
+        <div class="lockup">
+            <img src="../_shared/brand/logo.svg" width="104" height="104" alt="">
+            <span class="lockup__name">KOMOREBI</span>
+            <span class="lockup__kanji" lang="ja">木漏れ日</span>
+        </div>
+        <h2 class="headline headline--lead">Dziennik<br>i kalendarz<br>Twoich <em>bonsai</em></h2>
+        <p class="support">Karta każdego drzewka, zadania na dziś i&nbsp;podpowiedź, gdy liście więdną.</p>
+    </div>
+    <div class="phone" style="--sw: 1010px; left: 124px; top: 1090px;">
+        <img src="shots/home.png" width="1170" height="2532" alt="Strona startowa KOMOREBI">
+    </div>
+</section>
+
+<section class="panel" data-shot="02-kolekcja">
+    <div class="copy">
+        <p class="kicker">Kolekcja</p>
+        <h2 class="headline">Najpierw to,<br>co <em class="urgent">pilne</em></h2>
+        <p class="support">Drzewka, które wymagają zabiegu, są na górze. Zabieg zapisujesz jednym przyciskiem.</p>
+    </div>
+    <div class="phone" style="--sw: 800px; left: 96px; top: 900px;">
+        <img src="shots/collection-due.png" width="1170" height="2532" alt="Kolekcja: Zelkova wymaga zabiegu teraz">
+    </div>
+    <div class="zoom due">
+        <div><img src="shots/clip-due.png" width="1580" height="1348" alt="Zalecana kąpiel korzeniowa, wilgotność podłoża 18%, przycisk Zapisz kąpiel korzeni"></div>
+    </div>
+</section>
+
+<section class="panel" data-shot="03-karta-okazu">
+    <div class="phone" style="--sw: 1010px; left: 124px; top: -223px;">
+        <img src="shots/specimen-state.png" width="1170" height="2532" alt="Karta okazu Zelkova: stan na dziś, wilgotność bryły 18%">
+    </div>
+    <div class="copy copy--bottom">
+        <p class="kicker">Karta okazu</p>
+        <h2 class="headline">Każde drzewko<br>ma swoją <em>kartę</em></h2>
+        <p class="support">Wilgotność podłoża, historia zabiegów, zdjęcia, skany kondycji i&nbsp;opcjonalny czujnik w&nbsp;donicy.</p>
+    </div>
+</section>
+
+<section class="panel panel--band" data-shot="04-harmonogram">
+    <div class="copy">
+        <p class="kicker">Harmonogram</p>
+        <h2 class="headline">Dziś 4 zabiegi,<br>pora <em>Rittō</em> <span class="kanji" lang="ja">立冬</span></h2>
+        <p class="support">Podlewanie, cięcie i&nbsp;nawożenie dla całej kolekcji. Rittō to początek zimy, pora 19 z&nbsp;24 sekki.</p>
+    </div>
+    <div class="phone" style="--sw: 1010px; left: 124px; top: 900px;">
+        <img src="shots/schedule-dark.png" width="1170" height="2532" alt="Harmonogram w ciemnym motywie: tydzień 46 i zadania na dziś">
+    </div>
+</section>
+
+<section class="panel" data-shot="05-klinika">
+    <div class="phone" style="--sw: 860px; left: 96px; top: -192px;">
+        <img src="shots/clinic-scanner.png" width="1170" height="2532" alt="Klinika: skaner zdjęcia">
+    </div>
+    <div class="zoom tree tree--out"><img src="shots/clip-tree.png" width="1540" height="2121" alt=""></div>
+    <div class="copy copy--bottom">
+        <p class="kicker">Klinika</p>
+        <h2 class="headline">Liście więdną?<br><em>Zrób zdjęcie</em></h2>
+        <p class="support">Skaner ocenia zdjęcie drzewka i&nbsp;podaje pewność wyniku. To podpowiedź, nie diagnoza.</p>
+    </div>
+</section>
+
+<section class="panel" data-shot="06-studio">
+    <div class="copy">
+        <p class="kicker">Studio formowania <span class="term">Zōkei</span> <span class="kanji" lang="ja">造形</span></p>
+        <h2 class="headline">Najpierw rysunek,<br><em>potem nożyce</em></h2>
+        <p class="support">Pięć klasycznych stylów, kalendarz zabiegów dla gatunku, dobór drutu i&nbsp;próbne cięcie.</p>
+    </div>
+    <div class="phone" style="--sw: 800px; left: 362px; top: 900px;">
+        <img src="shots/studio-detail.png" width="1170" height="2532" alt="Studio formowania: rysunek stylu Moyogi">
+    </div>
+    <div class="zoom tree tree--in"><img src="shots/clip-tree.png" width="1540" height="2121" alt="Rysunek drzewka w stylu Moyogi z trójkątem korony"></div>
+</section>
+
+</body>
+</html>

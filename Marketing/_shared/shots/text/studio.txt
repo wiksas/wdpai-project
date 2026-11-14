@@ -1,0 +1,201 @@
+Formowanie, cięcie i drutowanie
+
+Studio formowania
+Zōkei
+造形
+
+Pięć klasycznych stylów z rysunkami drzewek, kalendarz zabiegów dla gatunku, dobór drutu i próbne cięcie na rysunku, zanim sięgniesz po nożyce.
+
+Style
+Kalendarz zabiegów
+Drutowanie
+Próbne cięcie
+Pięć stylów klasycznych
+
+Wybierz styl, żeby zobaczyć rysunek drzewka z trójkątem korony, numerowane cechy i gatunki, które go znoszą.
+
+直幹
+Chokkan
+Pionowy formalny
+模様木
+Moyogi
+Pionowy swobodny
+斜幹
+Shakan
+Pień pochylony
+懸崖
+Kengai
+Pełna kaskada
+吹流し
+Fukinagashi
+Smagany wiatrem
+Pokaż trójkąt korony i numery
+1
+2
+3
+Trójkąt korony: asymetryczny. Linia przerywana to pion nad nasadą, a numery odpowiadają opisom obok. Gałąź tylna (ura-eda) wychodzi do tyłu, za pniem.
+
+Moyogi
+模様木
+
+Drzewo faliste
+
+Styl odwzorowuje drzewa z nizin i lasów, które w walce o światło wykształciły falisty pień. Kolejne wygięcia pnia maleją ku górze, a wierzchołek zawsze wraca pionowo nad nasadę korzeniową, czyli nad środek ciężkości.
+
+1
+Wierzchołek
+Nad nasadą, lekko ku widzowi
+2
+Nasada korzeniowa (nebari)
+Promieniste, na wszystkie strony
+3
+Gałąź dominująca (sashi-eda)
+Na zewnątrz pierwszego łuku
+Gatunki, które dobrze go znoszą
+Pinus densiflora (sosna)
+Acer palmatum (klon)
+Juniperus chinensis (jałowiec)
+Gałęzie do usunięcia w każdym stylu (imi-eda)
+Kuruma-eda
+車枝
+ kilka gałęzi wyrasta z pnia na tej samej wysokości, jak szprychy koła.
+Kannuki-eda
+閂枝
+ dwie gałęzie wyrastają naprzeciw siebie na tej samej wysokości, jak rygiel w bramie.
+Kaeru-mata
+蛙股
+ pień lub gałąź rozwidla się symetrycznie w literę Y (żabie nogi) i rozbija stożek korony.
+Kalendarz zabiegów
+Sosna gęstokwiatowa
+Klon japoński
+Jałowiec chiński
+Azalia satsuki
+Sosna gęstokwiatowa Pinus densiflora
+
+Akamatsu
+赤松
+ Iglasta, dwuigielna, z silną dominacją pąków szczytowych.
+
+print
+Drukuj kalendarz
+event
+
+Teraz, listopad (spoczynek, drutowanie): Dobry czas na drutowanie i cięcie konarów. Każdą ranę powyżej 4 mm zabezpiecz pastą gojącą, bo sosna mocno wycieka żywicą.
+
+sty
+lut
+mar
+kwi
+maj
+cze
+lip
+sie
+wrz
+paź
+lis
+gru
+Cięcie strukturalne grubych konarów
+W okresie uśpienia (X–II)
+sty: najlepszy termin
+lut: najlepszy termin
+paź: najlepszy termin
+lis: możliwy, ostrożnie
+gru: najlepszy termin
+Wyłamywanie świec (midori-tsumi)
+Wyrównanie wigoru (V–VII)
+maj: możliwy, ostrożnie
+cze: najlepszy termin
+lip: najlepszy termin
+paź: możliwy, ostrożnie
+Przerzedzanie igieł i pąków
+Jesienna selekcja (X–XI)
+paź: najlepszy termin
+lis: najlepszy termin
+Drutowanie
+Późna jesień i zima, bez ruchu soków (X–III)
+sty: najlepszy termin
+lut: najlepszy termin
+mar: możliwy, ostrożnie
+paź: najlepszy termin
+lis: najlepszy termin
+gru: najlepszy termin
+Najlepszy termin
+Możliwy, ostrożnie
+Bieżący miesiąc
+Drutowanie bez wrastania
+
+Za cienki drut nie utrzyma gałęzi, za gruby i za ciasny zostawi blizny na korze.
+
+Dobór grubości drutu
+
+Reguła: drut ma około 1/3 średnicy gałęzi (aluminium) albo 1/4 (miedź).
+
+Materiał
+Aluminium
+miękkie, do drzew liściastych
+Miedź wyżarzana
+sztywna, do iglaków
+Średnica gałęzi w miejscu gięcia
+12.0 mm
+2 mm, młody pęd
+35 mm, gruby konar
+Drut
+4.0 mm aluminium
+Sprawdzaj i zdejmij po
+6–9 miesiącach
+Zakotwiczenie
+o sąsiednią gałąź (dwie gałęzie jednym drutem)
+
+content_cut
+Latem gałęzie szybko grubieją, więc oglądaj drut co dwa tygodnie. Wrastający drut rozetnij szczypcami przy każdym zwoju, nie odwijaj go.
+
+Kąt owijania
+Dobry kąt (45°)
+45°
+gałąź
+Kąt zwojów względem gałęzi
+45°
+15°, za ciasno
+45°
+75°, za luźno
+
+check_circle
+Dobry kąt. Zwoje trzymają gałąź w nowym położeniu i nie uciskają kory w jednym miejscu.
+
+Próbne cięcie
+
+Zaznacz gałęzie do usunięcia na rysunku. Wynik pokazuje, ile ulistnienia zostaje i w którą stronę przesuwa się środek masy korony.
+
+1
+2
+3
+4
+
+Kliknij numer gałęzi albo wybierz go klawiszem Tab i naciśnij Enter. Linia pionowa to oś pnia, kropka to środek masy korony.
+
+Wynik cięcia
+Zostaje ulistnienia
+100%
+Środek masy korony
+na osi pnia
+
+Gałęzie 1 i 2 wyrastają naprzeciw siebie prawie na tej samej wysokości (kannuki-eda). Zwykle usuwa się jedną z nich.
+
+event_available
+Dodaj plan cięcia do harmonogramu
+brush
+Pokaż usunięte jako jin
+undo
+Cofnij wszystkie cięcia
+Techniki na zdjęciach
+Drutowanie miedzią
+
+Miedź wyżarzana twardnieje po owinięciu, więc dobrze trzyma sztywne gałęzie iglaków. Drut prowadź pod kątem około 45° i zdejmuj, zanim zacznie wrastać w korę.
+
+Defoliacja
+
+Usunięcie liści na początku lata pobudza drugi przyrost z drobniejszymi liśćmi. Tylko dla zdrowych, silnych drzew liściastych.
+
+Jin i shari
+
+Zbędny konar można zamiast odcinać zamienić w martwe drewno: zdjąć korę i zabezpieczyć drewno wapnem siarkowym.

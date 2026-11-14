@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "base-logo-generator": {
+      "source": "SanbaoAI/logo-generator-skill",
+      "sourceType": "github",
+      "skillPath": "skills/base-logo-generator/SKILL.md",
+      "computedHash": "2b2a86640761b16822135eb17b4e90d4b21e58374a38e1e89b1fc13304dd81b2"
+    },
+    "logo-colorway-generator": {
+      "source": "SanbaoAI/logo-generator-skill",
+      "sourceType": "github",
+      "skillPath": "skills/logo-colorway-generator/SKILL.md",
+      "computedHash": "6beab95f8bba4667da3b5bda985bfcd8a4d3f0a071887bee7864f00d61378811"
+    },
+    "mascot-logo-generator": {
+      "source": "SanbaoAI/logo-generator-skill",
+      "sourceType": "github",
+      "skillPath": "skills/mascot-logo-generator/SKILL.md",
+      "computedHash": "1ae76667cb3a343d1b526470579455f02fb07c0760edb2c4441581e65cb0d6ae"
+    }
+  }
+}

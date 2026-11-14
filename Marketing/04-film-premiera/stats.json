@@ -1,0 +1,202 @@
+{
+    "source": "http://localhost:8080",
+    "scrapedAt": "2026-11-13T01:51:55.838Z",
+    "collection": {
+        "trees": {
+            "count": 4,
+            "label": "drzewka w kolekcji"
+        },
+        "due": [
+            {
+                "count": 2,
+                "label": "do podlania"
+            },
+            {
+                "count": 1,
+                "label": "do korekty drutu"
+            }
+        ],
+        "openTasks": {
+            "count": 4,
+            "label": "otwarte zadania",
+            "prefix": "Harmonogram na dziś"
+        },
+        "health": {
+            "title": "Stan kolekcji",
+            "count": 89,
+            "label": "zdrowia"
+        },
+        "thirsty": {
+            "count": 2,
+            "label": "wymagają podlania"
+        },
+        "specimens": {
+            "count": 4,
+            "label": "okazy"
+        },
+        "filters": [
+            {
+                "label": "Wszystkie",
+                "count": 4
+            },
+            {
+                "label": "Iglaste",
+                "count": 2
+            },
+            {
+                "label": "Liściaste",
+                "count": 2
+            },
+            {
+                "label": "Wymagające uwagi",
+                "count": 2
+            }
+        ],
+        "list": [
+            {
+                "name": "Matsu",
+                "kanji": "松",
+                "commonName": "Sosna czarna japońska",
+                "species": "Pinus thunbergii",
+                "status": "Idealny",
+                "alert": false,
+                "moisture": 65,
+                "moistureLabel": "Wilgotność",
+                "watered": "Podlano: wczoraj, 07:15"
+            },
+            {
+                "name": "Momiji",
+                "kanji": "紅葉",
+                "commonName": "Klon palmowy",
+                "species": "Acer palmatum",
+                "status": "Wymaga działania",
+                "alert": true,
+                "moisture": 28,
+                "moistureLabel": "Wilgotność",
+                "watered": "Podlano: 48 godzin temu"
+            },
+            {
+                "name": "Shimpaku",
+                "kanji": "真柏",
+                "commonName": "Jałowiec chiński",
+                "species": "Juniperus chinensis",
+                "status": "Formowanie",
+                "alert": false,
+                "moisture": 58,
+                "moistureLabel": "Wilgotność",
+                "watered": "Podlano: dzisiaj, 06:40"
+            },
+            {
+                "name": "Zelkova",
+                "kanji": "欅",
+                "commonName": "Wiąz japoński",
+                "species": "Zelkova serrata",
+                "status": "Wymaga kąpieli",
+                "alert": true,
+                "moisture": 18,
+                "moistureLabel": "Wilgotność",
+                "watered": "Podlano: 3 dni temu"
+            }
+        ],
+        "notifications": 6
+    },
+    "schedule": {
+        "sekki": {
+            "romaji": "Rittō",
+            "kanji": "立冬",
+            "name": "Początek zimy",
+            "number": 19,
+            "total": 24,
+            "unit": "sekki",
+            "day": 7,
+            "length": 15,
+            "next": "Shōsetsu"
+        },
+        "today": {
+            "title": "Zadania na dziś",
+            "summary": "Piątek, 13 listopada, 4 zabiegi",
+            "date": "Piątek, 13 listopada",
+            "urgent": 2,
+            "urgentLabel": "Pilne",
+            "tasks": [
+                {
+                    "title": "Podlanie: Momiji (Klon palmowy)",
+                    "when": "Nawadnianie, Przed 11:30",
+                    "urgent": true,
+                    "done": false
+                },
+                {
+                    "title": "Podlanie: Zelkova (Wiąz japoński)",
+                    "when": "Nawadnianie, Przed 11:30",
+                    "urgent": true,
+                    "done": false
+                },
+                {
+                    "title": "Kontrola wcinania drutu: Shimpaku",
+                    "when": "Cięcie i formowanie, Popołudnie",
+                    "urgent": false,
+                    "done": false
+                },
+                {
+                    "title": "Podlanie: Shimpaku (Jałowiec chiński)",
+                    "when": "Nawadnianie, Wieczorem",
+                    "urgent": false,
+                    "done": false
+                }
+            ]
+        },
+        "week": {
+            "title": "Tydzień 46",
+            "days": [
+                {
+                    "label": "Pn",
+                    "date": 9,
+                    "open": 6,
+                    "today": false
+                },
+                {
+                    "label": "Wt",
+                    "date": 10,
+                    "open": 3,
+                    "today": false
+                },
+                {
+                    "label": "Śr",
+                    "date": 11,
+                    "open": 4,
+                    "today": false
+                },
+                {
+                    "label": "Cz",
+                    "date": 12,
+                    "open": 10,
+                    "today": false
+                },
+                {
+                    "label": "Pt",
+                    "date": 13,
+                    "open": 4,
+                    "today": true
+                },
+                {
+                    "label": "So",
+                    "date": 14,
+                    "open": 4,
+                    "today": false
+                },
+                {
+                    "label": "Nd",
+                    "date": 15,
+                    "open": 4,
+                    "today": false
+                }
+            ]
+        },
+        "window": {
+            "kicker": "Trwa okno sezonowe",
+            "title": "Przygotowanie do zimowania",
+            "days": 17,
+            "label": "dni do końca"
+        }
+    }
+}

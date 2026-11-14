@@ -1,0 +1,40 @@
+Logowanie
+Nowe konto
+dark_mode
+Otwórz swoją księgę hodowcy
+
+Załóż konto, aby prowadzić kolekcję drzew, dziennik zabiegów i harmonogram pielęgnacji.
+
+Login
+badge
+
+Unikalny, 3–30 znaków: litery bez polskich znaków, cyfry, kropka, _ lub -. Wielkość liter nie ma znaczenia.
+
+Imię
+person
+Adres e-mail
+mail
+Hasło
+lock
+visibility
+
+Od 8 do 128 znaków. Zapisujemy tylko skrót hasła (Argon2id), nigdy samo hasło.
+
+Powtórz hasło
+lock
+visibility
+Doświadczenie w bonsai
+Początkujący
+Pierwsze drzewko w kolekcji
+Pasjonat
+2–5 lat doświadczenia
+Mistrz
+Ponad 5 lat praktyki
+Gatunki w Twojej kolekcji (opcjonalnie, możesz wybrać kilka)
+Sosna (Pinus)
+Klon palmowy (Acer)
+Jałowiec (Juniperus)
+Fikus ginseng
+Wiąz drobnolistny (Ulmus)
+Rozumiem, że KOMOREBI to projekt edukacyjny, a dane konta są zapisywane na tym serwerze demonstracyjnym.
+Załóż konto

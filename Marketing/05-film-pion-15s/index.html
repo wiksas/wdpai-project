@@ -1,0 +1,847 @@
+<!doctype html>
+<!--
+KOMOREBI, film pionowy 15 s (1080x1920, 60 kl./s, 120 BPM = 30 uderzeń po 0,5 s).
+
+Pomysł: 木漏れ日 to światło między liśćmi. Film jest typograficzny: hobbysta zadaje krótkie pytania dużym szeryfem,
+a odpowiada mu prawdziwy fragment interfejsu, odbudowany wektorowo (tokeny, kroje, teksty i liczby z aplikacji).
+Pytanie po przeczytaniu zjeżdża na miejsce tytułu strony, pod nim przewija się treść, na dole stoi prawdziwa dolna nawigacja.
+Geometria znaku pracuje jako przejścia: korona zasłania kadr, słońce otwiera w niej prześwit, promień (klin) zmienia motyw,
+pień stylu Moyogi rośnie w Studio i z koron, donicy, słońca i promieni składa się znak na planszy końcowej.
+
+Scenorys (u = numer uderzenia, czas = u * 0,5 s):
+ u0  0,0  HAK. Papier. „Bonsai” wyjeżdża zza linii; od dołu kadru zaczyna powoli rosnąć pień (rośnie do u4).
+ u1  0,5  „rośnie”.
+ u2  1,0  „latami.” Cały blok powoli się powiększa (wolny ruch = lata).
+ u3  1,5  Trzy słowa zjeżdżają w jedną małą linię u góry (ten sam gest co później pytania), szybko wchodzi „Twoje”, na 1,75 „notatki”.
+ u4  2,0  „powinny”; na pniu rozkłada się korona.
+ u5  2,5  „nadążać.” w terakocie wpada z lewej (sprężyna). Na 2,6 korona rośnie i zasłania kadr.
+ u6  3,0  PRZEJŚCIE 1: w zieleni otwiera się okrągły prześwit słońca. KOLEKCJA: pytanie „Które chce pić?”, dolna nawigacja (Kolekcja).
+ u7  3,5  Pytanie zjeżdża na pasek tytułu; rozkłada się wiersz Matsu 松, pasek wilgotności dochodzi do 65%.
+ u8  4,0  Wiersz Momiji 紅葉, pasek w terakocie: 28%, „Wymaga działania”.
+ u9  4,5  Nad wierszami rozsuwa się zdanie „4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu.”
+ u10 5,0  PRZEJŚCIE 2: przesunięcie zakładek w bok, pigułka nawigacji skacze na Harmonogram. Pytanie „Jaka pora roku?”.
+ u11 5,5  Pytanie na pasek; duże „Rittō 立冬”, „Początek zimy”; na 5,75 „Pora 19 z 24 sekki, dzień 6 z 15. Następna: Shōsetsu.” i 24 kreski, dziewiętnasta wysoka.
+ u12 6,0  Karta „Tydzień 46”: dni Pn 9 … Nd 15 wchodzą kaskadą.
+ u13 6,5  Cz 12 (dziś) wypełnia się tuszem.
+ u14 7,0  PRZEJŚCIE 3: twarde przetarcie klinem promienia na motyw ciemny. Pytanie „Co dziś?”.
+ u15 7,5  Pytanie na pasek; „Zadania na dziś”, dwie karty zadań (Momiji, Zelkova), obie z „Pilne”.
+ u16 8,0  Odhaczenie pierwszego zadania: pole wypełnia się, tytuł przekreślony, „Pilne” znika.
+ u17 8,5  Odhaczenie drugiego zadania.
+ u18 9,0  PRZEJŚCIE 4: klin wraca, motyw jasny. Nawigacja: Studio. Pytanie „Jaki styl?”.
+ u19 9,5  Pytanie na pasek; cztery kafle stylów, na 9,75 Moyogi 模様木 wypełnia się tuszem.
+ u20 10,0 Dolny rząd kafli składa się, pod Moyogi rośnie falisty pień (pień ze znaku).
+ u21 10,5 Trzy korony rozkładają się po kolei (10,5 / 10,67 / 10,83).
+ u22 11,0 Donica wysuwa się spod pnia.
+ u23 11,5 Powłoka aplikacji znika (pytanie, kafle, nawigacja), drzewko jedzie na środek, słońce wschodzi zza prawej korony.
+ u24 12,0 KULMINACJA: promienie strzelają przez prześwity na cały kadr, liście przy słońcu jaśnieją, kadr bieleje.
+ u25 12,5 Biel zbiega się w kafelek znaku, drzewko maleje do znaku; litery KOMOREBI.
+ u26 13,0 木漏れ日.
+ u27 13,5 „Notatki, które nadążają.”
+ u28 14,0 github.com/wiksas/wdpai-project, ostatnie uderzenie muzyki.
+ u29 14,5 Cienka linia nad adresem; wybrzmienie, powolny najazd do końca.
+-->
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: film pionowy 15 s</title>
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<style>
+html, body { margin: 0; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--c-surface); font-family: var(--font-sans); color: var(--c-on-surface); }
+.layer { position: absolute; inset: 0; overflow: hidden; background: var(--c-surface); color: var(--c-on-surface); }
+.fill { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; }
+p, h2, h3, ul, ol { margin: 0; padding: 0; font-weight: 400; }
+ul, ol { list-style: none; }
+.ms { font-family: "Material Symbols Outlined"; font-weight: 400; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+.serif { font-family: var(--font-serif); }
+.ja { font-family: "Zen Old Mincho", var(--font-serif); font-style: normal; color: var(--c-secondary); }
+
+/* Maska: tekst wyjeżdża zza dolnej krawędzi własnej linii. */
+.m { display: block; width: fit-content; padding: .1em .12em .2em; margin: -.1em -.12em -.2em; clip-path: inset(0); }
+.m.il { display: inline-block; vertical-align: top; }
+.m > .i { display: block; }
+
+/* Hak */
+#hookCam { position: absolute; inset: 0; transform-origin: 300px 700px; }
+.hl, .hq { position: absolute; left: 72px; font-family: var(--font-serif); font-size: 196px; line-height: 1.04; letter-spacing: -.02em; color: var(--c-primary); white-space: nowrap; }
+.hq { transform-origin: 0 0; }
+#h2 { top: 300px; }
+.terra { color: var(--c-tertiary); }
+.bark { fill: var(--c-bark); } .crown { fill: var(--c-needle); } .pot { fill: var(--c-pot); }
+.sun { fill: var(--c-sun); } .sunlit { fill: var(--c-needle-sunlit); }
+#sunDisc { position: absolute; border-radius: 50%; background: var(--c-sun); }
+
+/* Powłoka: pytanie jako tytuł, linia paska, okno treści, dolna nawigacja */
+.ql { position: absolute; left: 72px; font-family: var(--font-serif); font-size: 176px; line-height: 1.04; letter-spacing: -.02em; color: var(--c-primary); white-space: nowrap; transform-origin: 0 0; }
+.ql.a { top: 400px; } .ql.b { top: 583px; }
+.bar { position: absolute; left: 0; top: 299px; width: 1080px; height: 2px; background: var(--c-divider); transform-origin: 0 50%; }
+.view { position: absolute; left: 0; top: 300px; width: 1080px; height: 1127px; overflow: hidden; }
+.pane { position: absolute; inset: 0; }
+.ui { position: absolute; left: 72px; width: 390px; transform-origin: 0 0; transform: scale(2.4); font-size: 16px; line-height: 1.5; }
+.nav { position: absolute; left: 0; top: 1427px; width: 1080px; height: 493px; box-sizing: border-box; background: var(--c-surface); border-top: 2px solid var(--c-divider); }
+.nav__in { position: relative; width: 450px; height: 72px; transform: scale(2.4); transform-origin: 0 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.nav__pill { position: absolute; top: 10.5px; left: 0; width: 56px; height: 30px; border-radius: 999px; background: var(--c-secondary-container); }
+.nav__link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--c-on-surface-variant); }
+.nav__link .ms { width: 56px; height: 30px; box-sizing: border-box; padding-block: 3px; font-size: 24px; text-align: center; }
+.nav__link.is-active { font-weight: 700; color: var(--c-primary); }
+.nav__link.is-active .ms { color: var(--c-on-secondary-container); font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+
+/* Kolekcja: wiersze okazów */
+.k-sumwrap { overflow: hidden; height: 0; }
+.k-sum { height: 45px; padding-bottom: 16px; font-size: 15px; line-height: 22.5px; color: var(--c-on-surface-variant); }
+.rows { border-top: 1px solid var(--c-divider); }
+.row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--c-divider); }
+.row__thumb { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--c-surface-container); }
+.row__thumb img { display: block; width: 64px; height: 64px; object-fit: cover; }
+.row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row__name { font-family: var(--font-serif); font-style: italic; font-size: 20px; line-height: 26px; color: var(--c-primary); }
+.row__name .ja { margin-left: 8px; }
+.row__species, .row__meta { font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
+.row__state { grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); font-variant-numeric: tabular-nums; }
+.row__status { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--c-secondary); }
+.row__status.is-alert { color: var(--c-on-tertiary-container); }
+.meter { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--c-surface-high); overflow: clip; }
+.meter span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--c-secondary); }
+.meter span.terra-bg { background: var(--c-tertiary); }
+.row__water { grid-column: 1 / -1; }
+
+/* Harmonogram: pora sekki i tydzień */
+.s-term { font-family: var(--font-serif); font-style: italic; font-size: 72px; line-height: 1.16; color: var(--c-primary); white-space: nowrap; }
+.s-term .ja { margin-left: .28em; }
+.s-pl { margin-top: 2px; font-size: 15px; line-height: 22.5px; font-weight: 500; }
+.s-meta { margin-top: 6px; font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
+.s-ticks { position: relative; height: 30px; margin-top: 18px; display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; }
+.s-ticks i { display: block; width: 2px; height: 12px; background: var(--c-secondary); transform-origin: 50% 100%; }
+.s-ticks i.now { width: 4px; height: 30px; margin-left: -1px; background: var(--c-primary); }
+.s-ticks i.later { background: var(--c-outline-variant); }
+.week { margin-top: 26px; padding: 16px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.week__title { font-family: var(--font-serif); font-size: 20px; line-height: 26px; color: var(--c-primary); }
+.week__range { margin-left: 10px; font-family: var(--font-sans); font-size: 14px; color: var(--c-on-surface-variant); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
+.day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 82px; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-surface-low); }
+.day__label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--c-on-surface-variant); }
+.day__date { font-size: 18px; line-height: 24px; font-weight: 500; color: var(--c-on-surface); }
+.day__count { margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--c-secondary); }
+.day__on { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-primary); }
+.day__on span { color: var(--c-on-primary); }
+.week__hint { margin-top: 12px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
+
+/* Harmonogram: zadania (motyw ciemny) */
+.t-title { font-family: var(--font-serif); font-size: 22px; line-height: 28.6px; color: var(--c-primary); }
+.t-date { margin-top: 2px; font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
+.tasks { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.task { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; padding: 14px 16px 16px 8px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.task__hit { width: 44px; height: 44px; margin-top: -8px; display: grid; place-items: center; }
+.check { width: 24px; height: 24px; box-sizing: border-box; display: grid; place-content: center; border: 2px solid var(--c-outline); border-radius: 4px; background: var(--c-surface-lowest); }
+.check.is-on { border-color: var(--c-primary); background: var(--c-primary); }
+.check i { display: block; width: 14px; height: 14px; background: var(--c-on-primary); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); transform: scale(0); }
+.task__when { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; line-height: 20px; color: var(--c-on-surface-variant); }
+.task__icon { font-size: 16px; color: var(--c-secondary); }
+.task__urgent { font-weight: 700; color: var(--c-tertiary); }
+.task__title { margin-top: 4px; font-size: 16px; line-height: 22.4px; font-weight: 700; color: var(--c-on-surface); }
+.task__title span { position: relative; display: inline-block; }
+.task__title b { position: absolute; left: 0; right: 0; top: 55%; height: 1.4px; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+.task.is-done .task__title { color: var(--c-on-surface-variant); }
+.task__text { margin-top: 4px; font-size: 14px; line-height: 21.7px; color: var(--c-on-surface-variant); }
+.task__meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
+.task__note { font-weight: 500; color: var(--c-on-surface); }
+
+/* Studio: kafle stylów */
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.style { position: relative; display: flex; flex-direction: column; gap: 2px; height: 124px; box-sizing: border-box; padding: 16px 18px; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.style__kanji { font-family: "Zen Old Mincho", var(--font-serif); font-size: 28px; line-height: 36.4px; color: var(--c-secondary); }
+.style__name { font-family: var(--font-serif); font-style: italic; font-size: 19px; line-height: 28.5px; color: var(--c-primary); }
+.style__sub { font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
+.style__on { position: absolute; inset: -1px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; padding: 17px 19px; border-radius: 12px; background: var(--c-primary); }
+.style__on span { color: var(--c-on-primary); }
+
+/* Znak i plansza końcowa */
+#fin { position: absolute; inset: 0; transform-origin: 540px 800px; }
+#tileBg { fill: var(--c-surface-lowest); stroke: var(--c-divider); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.endc { position: absolute; left: 0; width: 1080px; display: flex; justify-content: center; white-space: nowrap; }
+#eName { top: 878px; font-family: var(--font-serif); font-size: 124px; line-height: 1.1; letter-spacing: .06em; padding-left: .06em; box-sizing: border-box; color: var(--c-primary); }
+#eKanji { top: 1040px; font-family: "Zen Old Mincho", var(--font-serif); font-size: 76px; line-height: 1.2; letter-spacing: .08em; padding-left: .08em; box-sizing: border-box; color: var(--c-secondary); }
+#eLine { top: 1222px; gap: .28em; font-family: var(--font-serif); font-size: 58px; line-height: 1.2; color: var(--c-primary); }
+#eRule { position: absolute; left: 140px; top: 1396px; width: 800px; height: 2px; background: var(--c-outline-variant); }
+#eUrl { top: 1436px; font-size: 38px; line-height: 1.3; font-weight: 500; color: var(--c-primary); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- HAK -->
+  <div id="hook" class="layer">
+    <div id="hookCam">
+      <svg class="fill" viewBox="0 0 1080 1920" aria-hidden="true">
+        <defs><clipPath id="hookClipPath"><rect id="hookClip" x="10" y="33" width="30" height="40"/></clipPath></defs>
+        <g transform="translate(-88 1110) scale(30)">
+          <g clip-path="url(#hookClipPath)"><path class="bark" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/></g>
+          <path id="hookCrown" class="crown" d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+        </g>
+      </svg>
+      <span class="hq" style="top:300px"><span class="m"><span class="i">Bonsai</span></span></span>
+      <span class="hq" style="top:504px"><span class="m"><span class="i">rośnie</span></span></span>
+      <span class="hq" style="top:708px"><span class="m"><span class="i">latami.</span></span></span>
+      <div id="h2" class="hl">
+        <span class="m"><span class="i">Twoje</span></span>
+        <span class="m"><span class="i">notatki</span></span>
+        <span class="m"><span class="i">powinny</span></span>
+        <span class="m"><span class="i terra">nadążać.</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRZEJŚCIE 1: korona zasłania kadr, słońce otwiera prześwit -->
+  <svg id="wipe" class="fill" viewBox="0 0 1080 1920" aria-hidden="true">
+    <path id="wipeCrown" class="crown" d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+  </svg>
+  <div id="sunDisc"></div>
+
+  <!-- APLIKACJA, motyw jasny -->
+  <div id="app" class="layer">
+    <div class="view">
+      <div class="pane" id="pK">
+        <div class="ui" id="uiK" style="top:36px">
+          <div class="k-sumwrap" id="kSum"><p class="k-sum">4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu.</p></div>
+          <ul class="rows" id="kRows">
+            <li class="row">
+              <div class="row__thumb"><img src="../../public/images/garden-pine-stand.jpg" alt=""></div>
+              <div class="row__main">
+                <h3 class="row__name">Matsu<span class="ja">松</span></h3>
+                <p class="row__species">Sosna czarna japońska, <i>Pinus thunbergii</i></p>
+                <p class="row__meta">24 lata · Moyogi (swobodny pion) · donica Tokoname</p>
+              </div>
+              <div class="row__state">
+                <p class="row__status">Idealny</p>
+                <p class="row__moisture">Wilgotność 65%</p>
+                <div class="meter"><span data-value="65"></span></div>
+                <p class="row__water">Podlano: wczoraj, 07:15</p>
+              </div>
+            </li>
+            <li class="row">
+              <div class="row__thumb"><img src="../../public/images/momiji-red-maple.jpg" alt=""></div>
+              <div class="row__main">
+                <h3 class="row__name">Momiji<span class="ja">紅葉</span></h3>
+                <p class="row__species">Klon palmowy, <i>Acer palmatum</i></p>
+                <p class="row__meta">12 lat · Chokkan (formalny pion) · donica Shudei</p>
+              </div>
+              <div class="row__state">
+                <p class="row__status is-alert">Wymaga działania</p>
+                <p class="row__moisture">Wilgotność 28%</p>
+                <div class="meter"><span class="terra-bg" data-value="28"></span></div>
+                <p class="row__water">Podlano: 48 godzin temu</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pane" id="pS">
+        <div class="ui" id="uiS" style="top:46px">
+          <p class="s-term"><span class="m il"><span class="i">Rittō</span></span><span class="m il ja"><span class="i">立冬</span></span></p>
+          <p class="s-pl"><span class="m"><span class="i">Początek zimy</span></span></p>
+          <p class="s-meta"><span class="m"><span class="i">Pora 19 z 24 sekki, dzień 6 z 15. Następna: Shōsetsu.</span></span></p>
+          <div class="s-ticks" id="sTicks"></div>
+          <section class="week" id="week">
+            <h2 class="week__title">Tydzień 46<span class="week__range">9 listopada – 15 listopada</span></h2>
+            <ol class="days" id="days"></ol>
+            <p class="week__hint">Liczba pod datą to zabiegi do zrobienia tego dnia.</p>
+          </section>
+        </div>
+      </div>
+
+      <div class="pane" id="pF">
+        <div class="ui" id="uiF" style="top:36px">
+          <ul class="styles" id="styles">
+            <li class="style"><span class="style__kanji">直幹</span><span class="style__name">Chokkan</span><span class="style__sub">Pionowy formalny</span></li>
+            <li class="style"><span class="style__kanji">模様木</span><span class="style__name">Moyogi</span><span class="style__sub">Pionowy swobodny</span>
+              <div class="style__on" id="styleOn"><span class="style__kanji">模様木</span><span class="style__name">Moyogi</span><span class="style__sub">Pionowy swobodny</span></div></li>
+            <li class="style"><span class="style__kanji">斜幹</span><span class="style__name">Shakan</span><span class="style__sub">Pień pochylony</span></li>
+            <li class="style"><span class="style__kanji">懸崖</span><span class="style__name">Kengai</span><span class="style__sub">Pełna kaskada</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="bar" id="barA"></div>
+    <div class="q" id="qK"><span class="ql a">Które</span><span class="ql b">chce pić?</span></div>
+    <div class="q" id="qS"><span class="ql a">Jaka</span><span class="ql b">pora roku?</span></div>
+    <div class="q" id="qF"><span class="ql a">Jaki</span><span class="ql b">styl?</span></div>
+    <nav class="nav" id="navA"></nav>
+  </div>
+
+  <!-- APLIKACJA, motyw ciemny -->
+  <div id="night" class="layer" data-theme="dark">
+    <div class="view">
+      <div class="pane">
+        <div class="ui" id="uiT" style="top:36px">
+          <h2 class="t-title"><span class="m"><span class="i">Zadania na dziś</span></span></h2>
+          <p class="t-date"><span class="m"><span class="i">Czwartek, 12 listopada, 5 zabiegów</span></span></p>
+          <ul class="tasks" id="tasks">
+            <li class="task">
+              <div class="task__hit"><span class="check"><i></i></span></div>
+              <div class="task__body">
+                <p class="task__when"><span class="ms task__icon">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
+                <h3 class="task__title"><span>Podlanie: Momiji (Klon palmowy)<b></b></span></h3>
+                <p class="task__text">Niska wilgotność: kąpiel podsiąkowa w odstanej deszczówce przez 15 minut.</p>
+                <p class="task__meta"><span>Acer palmatum #02 • 12 lat</span><span class="task__note">Wilgotność 28%</span></p>
+              </div>
+            </li>
+            <li class="task">
+              <div class="task__hit"><span class="check"><i></i></span></div>
+              <div class="task__body">
+                <p class="task__when"><span class="ms task__icon">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
+                <h3 class="task__title"><span>Podlanie: Zelkova (Wiąz japoński)<b></b></span></h3>
+                <p class="task__text">Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.</p>
+                <p class="task__meta"><span>Zelkova serrata #04 • 8 lat</span><span class="task__note">Wilgotność 18%</span></p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="bar" id="barN"></div>
+    <div class="q" id="qT"><span class="ql a">Co</span><span class="ql b">dziś?</span></div>
+    <nav class="nav" id="navN"></nav>
+  </div>
+
+  <!-- ZNAK I PLANSZA KOŃCOWA -->
+  <div id="fin">
+    <svg id="tree" class="fill" viewBox="0 0 1080 1920" aria-hidden="true">
+      <defs>
+        <clipPath id="cTile"><rect id="tileClip" x="-100" y="-100" width="300" height="300"/></clipPath>
+        <clipPath id="cCrowns">
+          <path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+          <path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+          <path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+        </clipPath>
+        <clipPath id="cTrunk"><rect id="trunkClip" x="12" y="37" width="20" height="30"/></clipPath>
+        <clipPath id="cPot"><rect x="9" y="36.3" width="30" height="8.3"/></clipPath>
+      </defs>
+      <g id="mk">
+        <rect id="tileBg" x="0" y="0" width="48" height="48" rx="11"/>
+        <g clip-path="url(#cTile)">
+          <path id="rays" class="sun" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/>
+          <circle id="sun" class="sun" cx="38.6" cy="15" r="2.6"/>
+          <g clip-path="url(#cTrunk)"><path class="bark" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/></g>
+          <g class="crown">
+            <path id="cr1" d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+            <path id="cr2" d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+            <path id="cr3" d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+          </g>
+          <circle id="sunlit" class="sunlit" clip-path="url(#cCrowns)" cx="38.6" cy="15" r="7.4"/>
+          <g clip-path="url(#cPot)"><path id="pot" class="pot" d="M9.4 36.4H38.6V39.2H36.8L35.4 44.4H12.6L11.2 39.2H9.4Z"/></g>
+        </g>
+      </g>
+    </svg>
+    <div id="end">
+      <div class="endc" id="eName"></div>
+      <div class="endc" id="eKanji"><span class="m"><span class="i">木漏れ日</span></span></div>
+      <div class="endc" id="eLine"><span class="m"><span class="i">Notatki, które</span></span><span class="m"><span class="i terra">nadążają.</span></span></div>
+      <div id="eRule"></div>
+      <div class="endc" id="eUrl"><span class="m"><span class="i">github.com/wiksas/wdpai-project</span></span></div>
+    </div>
+  </div>
+</div>
+
+<script src="../_shared/lib/motion.js"></script>
+<script>
+window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
+
+(async () => {
+    const { clamp, lerp, seg, easeOutExpo, easeInExpo, easeInOutExpo, easeOutCubic, easeInOutCubic, spring, keys } = window.M;
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+    const linear = (x) => x;
+
+    // ---------- Elementy generowane ----------
+    const NAV = [['potted_plant', 'Kolekcja'], ['vital_signs', 'Klinika'], ['content_cut', 'Studio'], ['calendar_month', 'Harmonogram'], ['home', 'Start']];
+    for (const nav of $$('.nav')) {
+        nav.innerHTML = `<div class="nav__in"><span class="nav__pill"></span>${NAV.map(([icon, label]) => `<span class="nav__link"><span class="ms">${icon}</span>${label}</span>`).join('')}</div>`;
+    }
+    $('#sTicks').innerHTML = Array.from({ length: 24 }, (_, index) => `<i class="${index === 18 ? 'now' : index > 18 ? 'later' : ''}"></i>`).join('');
+    const DAYS = [['Pn', 9, 6], ['Wt', 10, 3], ['Śr', 11, 4], ['Cz', 12, 5], ['Pt', 13, 4], ['So', 14, 4], ['Nd', 15, 4]];
+    $('#days').innerHTML = DAYS.map(([label, date, count], index) => {
+        const inner = `<span class="day__label">${label}</span><span class="day__date">${date}</span><span class="day__count">${count}</span>`;
+        return `<li class="day">${inner}${index === 3 ? `<div class="day__on" id="dayOn">${inner}</div>` : ''}</li>`;
+    }).join('');
+    $('#eName').innerHTML = [...'KOMOREBI'].map((letter) => `<span class="m il"><span class="i">${letter}</span></span>`).join('');
+
+    // ---------- Kroje: wszystkie podzbiory przed pierwszą klatką ----------
+    const text = document.body.textContent;
+    const faces = ['400 40px "Noto Serif"', 'italic 400 40px "Noto Serif"', '400 40px "Zen Old Mincho"', '400 40px "Zen Kaku Gothic New"',
+        '500 40px "Zen Kaku Gothic New"', '700 40px "Zen Kaku Gothic New"'];
+    try {
+        await Promise.all([...faces.map((face) => document.fonts.load(face, text)),
+            document.fonts.load('24px "Material Symbols Outlined"', 'potted_plant vital_signs content_cut calendar_month home water_drop')]);
+        await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
+    } catch (error) {
+        console.error('Nie udało się wczytać krojów:', error.message);
+    }
+
+    // ---------- Pomocnicze ----------
+    const show = (element, on) => { element.style.display = on ? '' : 'none'; };
+    /** Maska pionowa: enter 0..1 wjazd od dołu, exit 0..1 wyjazd górą. */
+    const maskY = (mask, enter, exit = 0) => { mask.firstElementChild.style.transform = `translateY(${((1 - enter) * 128 - exit * 128).toFixed(2)}%)`; };
+    /** Rozkładanie bloku od górnej krawędzi (out: składanie ku górze). */
+    const unfold = (element, progress, shift = 10) => {
+        element.style.clipPath = progress < 0.002 ? 'inset(0 0 100% 0)' : `inset(-2px -2px ${((1 - progress) * 100).toFixed(2)}% -2px)`;
+        element.style.transform = `translateY(${((1 - progress) * shift).toFixed(2)}px)`;
+    };
+    const sector = (px, py, from, to) => {
+        const points = [[px, py]];
+        for (let index = 0; index <= 6; index++) {
+            const angle = ((from + ((to - from) * index) / 6) * Math.PI) / 180;
+            points.push([px + 6000 * Math.cos(angle), py + 6000 * Math.sin(angle)]);
+        }
+        return `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
+    };
+
+    const el = {
+        hook: $('#hook'), hookCam: $('#hookCam'), HQ: $$('.hq'), H1: $$('.hq .m'), H2: $$('#h2 .m'),
+        hookClip: $('#hookClip'), hookCrown: $('#hookCrown'), wipe: $('#wipe'), wipeCrown: $('#wipeCrown'), sunDisc: $('#sunDisc'),
+        app: $('#app'), night: $('#night'), pK: $('#pK'), pS: $('#pS'), pF: $('#pF'),
+        uiK: $('#uiK'), uiS: $('#uiS'), uiF: $('#uiF'), uiT: $('#uiT'),
+        barA: $('#barA'), barN: $('#barN'), navA: $('#navA'), navN: $('#navN'),
+        kSum: $('#kSum'), rows: $$('#kRows .row'), meters: $$('#kRows .meter span'),
+        sTerm: $$('.s-term .m'), sPl: $('.s-pl .m'), sMeta: $('.s-meta .m'), ticks: $$('#sTicks i'), week: $('#week'), days: $$('#days .day'), dayOn: $('#dayOn'),
+        tHead: $$('.t-title .m, .t-date .m'), tasks: $$('#tasks .task'),
+        styles: $$('#styles .style'), styleOn: $('#styleOn'),
+        fin: $('#fin'), tree: $('#tree'), mk: $('#mk'), tileBg: $('#tileBg'), tileClip: $('#tileClip'), rays: $('#rays'), sun: $('#sun'),
+        trunkClip: $('#trunkClip'), cr: [$('#cr3'), $('#cr2'), $('#cr1')], sunlit: $('#sunlit'), pot: $('#pot'),
+        end: $('#end'), eName: $$('#eName .m'), eKanji: $('#eKanji .m'), eLine: $$('#eLine .m'), eRule: $('#eRule'), eUrl: $('#eUrl .m'),
+    };
+    const Q = Object.fromEntries(['qK', 'qS', 'qF', 'qT'].map((id) => [id, $$(`#${id} .ql`)]));
+    const navParts = (nav) => ({ root: nav, pill: nav.querySelector('.nav__pill'), links: [...nav.querySelectorAll('.nav__link')] });
+    const navA = navParts(el.navA);
+    const navN = navParts(el.navN);
+
+    /** Duże linie zjeżdżają w jedną małą linię na pasku tytułu (dock 0..1, k = skala docelowa). */
+    const dockLines = (lines, dock, k, top, gap, { x = 0, y = 0, grow = 1 } = {}) => {
+        let offset = 0;
+        for (const line of lines) {
+            line.style.transform = `translate(${(x + lerp(0, offset, dock)).toFixed(2)}px,${(lerp(0, top - line.offsetTop, dock) + y).toFixed(2)}px) scale(${(lerp(1, k, dock) * grow).toFixed(4)})`;
+            offset += line.offsetWidth * k + gap;
+        }
+    };
+    /** Pytanie: duże (dwie linie, 176 px) -> tytuł na pasku (jedna linia, 84 px). */
+    const DOCK = 84 / 176;
+    const placeQ = (lines, t, start, shift = {}) => {
+        const dock = easeInOutExpo(seg(t, start + 0.24, start + 0.6));
+        dockLines(lines, dock, DOCK, 174, 24, { ...shift, grow: 1 + 0.035 * seg(t, start - 0.2, start + 0.4) * (1 - dock) });
+    };
+    const setNav = (nav, position, active, y = 0) => {
+        nav.pill.style.transform = `translateX(${(17 + 90 * position).toFixed(2)}px)`;
+        nav.links.forEach((link, index) => link.classList.toggle('is-active', index === active));
+        nav.root.style.transform = `translateY(${y.toFixed(1)}px)`;
+    };
+    const tick = (task, t, at) => {
+        const done = t >= at;
+        task.classList.toggle('is-done', done);
+        task.querySelector('.check').classList.toggle('is-on', done);
+        task.querySelector('.check i').style.transform = `scale(${spring(t - at, { frequency: 5, damping: 0.68 }).toFixed(3)})`;
+        task.querySelector('.task__title b').style.transform = `scaleX(${easeOutExpo(seg(t, at + 0.02, at + 0.32)).toFixed(4)})`;
+        task.querySelector('.task__urgent').style.clipPath = `inset(0 ${(easeInOutCubic(seg(t, at, at + 0.2)) * 100).toFixed(1)}% 0 0)`;
+    };
+
+    // Układ znaku: środek kafelka (24,24) w kadrze i skala px na jednostkę.
+    const POSE_A = { x: 540, y: 1033, s: 18 };
+    const POSE_B = { x: 540, y: 900, s: 20 };
+    const POSE_C = { x: 540, y: 610, s: 8.75 };
+    const CROWN_PIVOT = [[11.8, 30.7], [35.7, 24.5], [25, 14]];
+
+    window.seek = (t) => {
+        // ================= HAK (0 – 3,0) =================
+        const hookOn = t < 3.4;
+        show(el.hook, hookOn);
+        if (hookOn) {
+            el.hookCam.style.transform = `scale(${(1 + 0.045 * (t / 3)).toFixed(5)})`;
+            const dock = easeInOutExpo(seg(t, 1.14, 1.46));
+            dockLines(el.HQ, dock, 0.34, 176, 17, { grow: 1 + 0.05 * clamp(t / 1.2) * (1 - dock) });
+            el.H1.forEach((mask, index) => {
+                const at = index === 0 ? -0.3 : index * 0.5 - 0.14;
+                maskY(mask, easeOutExpo(seg(t, at, at + 0.46)));
+            });
+            const starts = [1.5, 1.75, 2.0];
+            el.H2.forEach((mask, index) => {
+                if (index < 3) maskY(mask, easeOutExpo(seg(t, starts[index] - 0.13, starts[index] + 0.32)));
+                else mask.firstElementChild.style.transform = `translateX(${((spring(t - 2.32, { frequency: 3.4, damping: 0.78 }) - 1) * 112).toFixed(2)}%)`;
+            });
+            el.hookClip.setAttribute('y', lerp(30, 10.4, easeInOutCubic(seg(t, 0, 1.9))).toFixed(3));
+            const sx = spring(t - 1.88, { frequency: 3, damping: 0.74 });
+            const sy = spring(t - 1.91, { frequency: 3, damping: 0.74 });
+            el.hookCrown.setAttribute('transform', `translate(25 13.9) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-25 -13.9)`);
+            show(el.hookCrown, t >= 1.88 && t < 2.6);
+        }
+
+        // ================= PRZEJŚCIE 1: korona + prześwit słońca =================
+        const wipeOn = t >= 2.6 && t < 3.4;
+        show(el.wipe, wipeOn);
+        const hole = 2300 * easeOutCubic(seg(t, 2.9, 3.4));
+        const ringOn = t >= 2.86 && t < 3.3;
+        show(el.sunDisc, ringOn);
+        if (wipeOn) {
+            const zoom = easeInExpo(seg(t, 2.6, 2.9));
+            const scale = 30 * 16 ** zoom * 1.045;
+            const cx = lerp(-88 + 25.05 * 30, 540, zoom);
+            const cy = lerp(1110 + 9.8 * 30, 960, zoom);
+            el.wipeCrown.setAttribute('transform', `translate(${(cx - 25.05 * scale).toFixed(2)} ${(cy - 9.8 * scale).toFixed(2)}) scale(${scale.toFixed(3)})`);
+        }
+        if (ringOn) {
+            const radius = hole + 48 * easeOutCubic(seg(t, 2.86, 2.92)) * (1 - seg(t, 2.96, 3.3));
+            Object.assign(el.sunDisc.style, { left: `${640 - radius}px`, top: `${600 - radius}px`, width: `${radius * 2}px`, height: `${radius * 2}px` });
+        }
+
+        // ================= APLIKACJA, motyw jasny (3,0 – 12,0) =================
+        const appOn = t >= 2.9 && t < 11.94;
+        show(el.app, appOn);
+        if (appOn) {
+            el.app.style.clipPath = t < 3.4 ? `circle(${hole.toFixed(1)}px at 640px 600px)` : 'none';
+            const swipe = easeInOutExpo(seg(t, 4.74, 5.04));
+            const clear = easeInExpo(seg(t, 11.42, 11.72));
+
+            // Nawigacja: Kolekcja (0) -> Harmonogram (3) -> Studio (2)
+            const position = 3 * spring(t - 4.88, { frequency: 3.2, damping: 0.8 }) - spring(t - 8.88, { frequency: 3.2, damping: 0.8 });
+            setNav(navA, position, t < 4.95 ? 0 : t < 8.95 ? 3 : 2, 520 * easeInExpo(seg(t, 11.42, 11.8)));
+            el.barA.style.transform = `scaleX(${(easeOutExpo(seg(t, 3.3, 3.7)) * (1 - easeInOutCubic(seg(t, 11.42, 11.72)))).toFixed(4)})`;
+
+            // --- Kolekcja ---
+            const kOn = t < 5.06;
+            show(el.pK, kOn);
+            show(Q.qK[0].parentElement, kOn);
+            if (kOn) {
+                placeQ(Q.qK, t, 3.0, { x: -1160 * swipe });
+                el.pK.style.transform = `translateX(${(-1160 * swipe).toFixed(1)}px)`;
+                el.uiK.style.transform = `translateY(${(-28 * seg(t, 3.4, 5.0)).toFixed(2)}px) scale(2.4)`;
+                el.rows.forEach((row, index) => {
+                    const at = 3.5 + index * 0.5;
+                    unfold(row, easeOutExpo(seg(t, at - 0.2, at + 0.26)));
+                    const meter = el.meters[index];
+                    meter.style.width = `${(Number(meter.dataset.value) * easeOutExpo(seg(t, at - 0.12, at + 0.44))).toFixed(2)}%`;
+                });
+                el.kSum.style.height = `${(61 * spring(t - 4.36, { frequency: 3, damping: 0.86 })).toFixed(2)}px`;
+            }
+
+            // --- Harmonogram: pora sekki i tydzień ---
+            const sOn = t >= 4.72 && t < 7.06;
+            show(el.pS, sOn);
+            show(Q.qS[0].parentElement, sOn);
+            if (sOn) {
+                placeQ(Q.qS, t, 5.0, { x: 1160 * (1 - swipe) });
+                el.pS.style.transform = `translateX(${(1160 * (1 - swipe)).toFixed(1)}px)`;
+                el.uiS.style.transform = `translateY(${(-36 * seg(t, 5.4, 6.9)).toFixed(2)}px) scale(2.4)`;
+                maskY(el.sTerm[0], easeOutExpo(seg(t, 5.3, 5.72)));
+                maskY(el.sTerm[1], easeOutExpo(seg(t, 5.36, 5.78)));
+                maskY(el.sPl, easeOutExpo(seg(t, 5.46, 5.86)));
+                maskY(el.sMeta, easeOutExpo(seg(t, 5.6, 6.0)));
+                el.ticks.forEach((tickMark, index) => {
+                    const at = 5.64 + index * 0.012;
+                    const grow = index === 18 ? spring(t - at, { frequency: 4, damping: 0.7 }) : easeOutExpo(seg(t, at, at + 0.22));
+                    tickMark.style.transform = `scaleY(${grow.toFixed(4)})`;
+                });
+                unfold(el.week, easeOutExpo(seg(t, 5.78, 6.18)), 8);
+                el.days.forEach((day, index) => {
+                    const progress = easeOutExpo(seg(t, 5.8 + index * 0.025, 6.1 + index * 0.025));
+                    day.style.transform = `translateY(${((1 - progress) * 26).toFixed(2)}px)`;
+                    day.style.clipPath = `inset(0 0 ${((1 - progress) * 100).toFixed(1)}% 0 round 8px)`;
+                });
+                el.dayOn.style.clipPath = `inset(${((1 - easeOutExpo(seg(t, 6.38, 6.64))) * 100).toFixed(1)}% 0 0 0 round 8px)`;
+            }
+
+            // --- Studio ---
+            const fOn = t >= 8.76;
+            show(el.pF, fOn);
+            show(Q.qF[0].parentElement, fOn);
+            if (fOn) {
+                placeQ(Q.qF, t, 9.0, { y: -330 * clear });
+                el.uiF.style.transform = `translateY(${(-10 * seg(t, 9.5, 11.5)).toFixed(2)}px) scale(2.4)`;
+                el.styles.forEach((style, index) => {
+                    const at = 9.5 + index * 0.05;
+                    const fold = index > 1 ? easeInOutCubic(seg(t, 9.8, 9.98)) : easeInOutCubic(seg(t, 11.42 + index * 0.04, 11.68 + index * 0.04));
+                    unfold(style, easeOutExpo(seg(t, at - 0.2, at + 0.24)) * (1 - fold), 8);
+                });
+                el.styleOn.style.clipPath = `inset(${((1 - easeOutExpo(seg(t, 9.64, 9.9))) * 100).toFixed(1)}% 0 0 0 round 12px)`;
+            }
+        }
+
+        // ================= APLIKACJA, motyw ciemny (7,0 – 9,0) =================
+        const nightOn = t >= 6.78 && t < 9.04;
+        show(el.night, nightOn);
+        if (nightOn) {
+            el.night.style.clipPath = t < 7.04 ? sector(1180, -120, 80, lerp(80, 190, easeInOutCubic(seg(t, 6.78, 7.04))))
+                : t > 8.78 ? sector(-100, 2040, lerp(-95, 5, easeInOutCubic(seg(t, 8.78, 9.04))), 5) : 'none';
+            setNav(navN, 3, 3);
+            placeQ(Q.qT, t, 7.0);
+            el.barN.style.transform = `scaleX(${easeOutExpo(seg(t, 7.3, 7.7)).toFixed(4)})`;
+            el.uiT.style.transform = `translateY(${(-30 * seg(t, 7.4, 9.0)).toFixed(2)}px) scale(2.4)`;
+            el.tHead.forEach((mask, index) => maskY(mask, easeOutExpo(seg(t, 7.3 + index * 0.05, 7.7 + index * 0.05))));
+            el.tasks.forEach((task, index) => {
+                unfold(task, easeOutExpo(seg(t, 7.3 + index * 0.08, 7.7 + index * 0.08)), 8);
+                tick(task, t, 7.95 + index * 0.5);
+            });
+        }
+
+        // ================= ZNAK (10,0 – 15,0) =================
+        const treeOn = t >= 9.86;
+        show(el.tree, treeOn);
+        if (treeOn) {
+            const centre = easeInOutCubic(seg(t, 11.45, 11.92));
+            const settle = spring(t - 12.1, { frequency: 2.4, damping: 0.86 });
+            const push = 0.4 * seg(t, 10, 11.45);
+            const scale = lerp(lerp(POSE_A.s + push, POSE_B.s, centre) + 0.5 * seg(t, 11.92, 12.14), POSE_C.s, settle);
+            const cy = lerp(lerp(POSE_A.y, POSE_B.y, centre), POSE_C.y, settle);
+            const ox = 540 - 24 * scale;
+            const oy = cy - 24 * scale;
+            el.mk.setAttribute('transform', `translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${scale.toFixed(4)})`);
+
+            // Pień rośnie od nasady, korony rozkładają się od pnia, donica wysuwa się zza własnej krawędzi.
+            el.trunkClip.setAttribute('y', lerp(37, 10.6, easeOutCubic(seg(t, 9.9, 10.4))).toFixed(3));
+            el.cr.forEach((crown, index) => {
+                const at = 10.42 + index * (1 / 6);
+                const [px, py] = CROWN_PIVOT[index];
+                const sx = spring(t - at + 0.03, { frequency: 3.4, damping: 0.72 });
+                const sy = spring(t - at, { frequency: 3.4, damping: 0.72 });
+                crown.setAttribute('transform', `translate(${px} ${py}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-px} ${-py})`);
+            });
+            el.pot.setAttribute('transform', `translate(0 ${((1 - spring(t - 10.86, { frequency: 3.2, damping: 0.8 })) * 8.4).toFixed(3)})`);
+
+            // Słońce wschodzi zza prawej korony; na 12,0 promienie strzelają przez prześwity.
+            show(el.sun, t >= 11.45);
+            const bump = keys(t, [[11.93, 0], [12.03, 1, easeOutExpo], [12.45, 0, easeInOutCubic]]);
+            el.sun.setAttribute('cy', lerp(21.3, 15, easeInOutCubic(seg(t, 11.5, 11.93))).toFixed(3));
+            el.sun.setAttribute('r', (2.6 * (1 + 0.4 * bump)).toFixed(3));
+            const lit = t >= 11.94;
+            const burst = keys(t, [[11.94, 0], [12.06, 2.9, easeOutExpo], [12.14, 2.8, linear], [12.6, 1, easeInOutCubic]]);
+            show(el.rays, lit);
+            el.rays.setAttribute('transform', `translate(38.6 15) scale(${Math.max(burst, 0.001).toFixed(4)}) translate(-38.6 -15)`);
+            el.rays.style.opacity = keys(t, [[11.94, 0.7], [12.14, 0.55, linear], [12.64, 0.3, linear]]).toFixed(3);
+            show(el.sunlit, lit);
+            el.sunlit.setAttribute('r', (7.4 * easeOutExpo(seg(t, 11.94, 12.3))).toFixed(3));
+
+            // Biel kadru zbiega się w kafelek znaku (to samo przycięcie obcina promienie).
+            const close = clamp(settle);
+            const frame = { x: -ox / scale - 2, y: -oy / scale - 2, w: 1080 / scale + 4, h: 1920 / scale + 4 };
+            const tile = { x: lerp(frame.x, 0, close), y: lerp(frame.y, 0, close), w: lerp(frame.w, 48, close), h: lerp(frame.h, 48, close), r: 11 * close };
+            show(el.tileBg, lit);
+            for (const rect of [el.tileBg, el.tileClip]) {
+                rect.setAttribute('x', tile.x.toFixed(3)); rect.setAttribute('y', tile.y.toFixed(3));
+                rect.setAttribute('width', tile.w.toFixed(3)); rect.setAttribute('height', tile.h.toFixed(3)); rect.setAttribute('rx', tile.r.toFixed(3));
+            }
+        }
+
+        // ================= PLANSZA KOŃCOWA (12,5 – 15,0) =================
+        const endOn = t >= 12.3;
+        show(el.end, endOn);
+        el.fin.style.transform = `scale(${(1 + 0.03 * seg(t, 12.6, 15)).toFixed(5)})`;
+        if (endOn) {
+            el.eName.forEach((mask, index) => maskY(mask, easeOutExpo(seg(t, 12.26 + index * 0.022, 12.66 + index * 0.022))));
+            maskY(el.eKanji, easeOutExpo(seg(t, 12.86, 13.3)));
+            el.eLine.forEach((mask, index) => maskY(mask, easeOutExpo(seg(t, 13.32 + index * 0.07, 13.74 + index * 0.07))));
+            maskY(el.eUrl, easeOutExpo(seg(t, 13.86, 14.3)));
+            el.eRule.style.transform = `scaleX(${easeOutExpo(seg(t, 14.36, 14.9)).toFixed(4)})`;
+        }
+    };
+
+    // ================= ŚCIEŻKA DŹWIĘKOWA =================
+    window.renderAudio = async () => {
+        const rate = 48000;
+        const length = rate * 15;
+        const dry = [new Float32Array(length), new Float32Array(length)];
+        const wet = [new Float32Array(length), new Float32Array(length)];
+        let seed = 20261112;
+        const noise = () => {
+            seed = (seed + 0x6d2b79f5) | 0;
+            let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+            return (((x ^ (x >>> 14)) >>> 0) / 4294967296) * 2 - 1;
+        };
+        /** Dopisuje dźwięk: fn(sekundy od startu) -> próbka; pan -1..1, send = udział pogłosu. */
+        const put = (time, duration, fn, { gain = 1, pan = 0, send = 0 } = {}) => {
+            const start = Math.round(time * rate);
+            const count = Math.round(duration * rate);
+            const left = gain * Math.cos(((pan + 1) * Math.PI) / 4);
+            const right = gain * Math.sin(((pan + 1) * Math.PI) / 4);
+            for (let index = 0; index < count; index++) {
+                const at = start + index;
+                if (at < 0 || at >= length) continue;
+                const fadeOut = Math.min(1, (count - index) / (0.012 * rate));
+                const value = fn(index / rate) * fadeOut;
+                dry[0][at] += value * left; dry[1][at] += value * right;
+                if (send) { wet[0][at] += value * left * send; wet[1][at] += value * right * send; }
+            }
+        };
+        const TAU = Math.PI * 2;
+        const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+
+        const kick = (time, gain = 1) => {
+            let phase = 0;
+            put(time, 0.36, (t) => {
+                phase += (TAU * (46 + 125 * Math.exp(-t / 0.028))) / rate;
+                const click = t < 0.004 ? noise() * 0.22 * (1 - t / 0.004) : 0;
+                return Math.tanh(1.7 * Math.sin(phase) * Math.exp(-t / 0.12) * Math.min(1, t / 0.0015)) * 0.9 + click;
+            }, { gain: gain * 1.7 });
+        };
+        const hat = (time, gain, decay = 0.022, pan = 0.25) => {
+            let a = 0, b = 0;
+            put(time, decay * 6, (t) => {
+                const x = noise(); const d1 = x - a; a = x; const d2 = d1 - b; b = d1;
+                return d2 * 0.4 * Math.exp(-t / decay);
+            }, { gain, pan, send: 0.08 });
+        };
+        // Hyōshigi: drewniane klocki.
+        const wood = (time, gain, frequency = 1150, pan = -0.25, send = 0.3) => put(time, 0.18, (t) => Math.min(1, t / 0.0008) * (
+            Math.sin(TAU * frequency * t) * Math.exp(-t / 0.03) + 0.55 * Math.sin(TAU * frequency * 1.506 * t) * Math.exp(-t / 0.016)
+            + 0.3 * Math.sin(TAU * frequency * 2.72 * t) * Math.exp(-t / 0.008)), { gain, pan, send });
+        const taiko = (time, gain, frequency = 92, pan = 0) => {
+            let phase = 0;
+            put(time, 0.55, (t) => {
+                phase += (TAU * frequency * (1 + 0.7 * Math.exp(-t / 0.02))) / rate;
+                const skin = t < 0.012 ? noise() * 0.3 * (1 - t / 0.012) : 0;
+                return Math.tanh(1.4 * Math.sin(phase)) * Math.exp(-t / 0.16) * Math.min(1, t / 0.001) + skin;
+            }, { gain, pan, send: 0.3 });
+        };
+        const boom = (time, gain, tail = 0.42) => {
+            let phase = 0;
+            put(time, tail * 3.4, (t) => {
+                phase += (TAU * (35 + 30 * Math.exp(-t / 0.06))) / rate;
+                return Math.tanh(1.5 * Math.sin(phase)) * Math.exp(-t / tail) * Math.min(1, t / 0.002);
+            }, { gain, send: 0.15 });
+        };
+        const whoosh = (end, duration, gain, from = 300, to = 7000) => {
+            let low = 0, band = 0;
+            put(end - duration, duration + 0.04, (t) => {
+                const progress = Math.min(1, t / duration);
+                const f = 2 * Math.sin((Math.PI * from * (to / from) ** progress) / rate);
+                low += f * band; const high = noise() - low - 0.5 * band; band += f * high;
+                return band * progress * progress * (t > duration ? Math.max(0, 1 - (t - duration) / 0.035) : 1);
+            }, { gain, send: 0.45 });
+        };
+        const crash = (time, gain) => {
+            let a = 0;
+            put(time, 1.8, (t) => { const x = noise(); const d = x - a; a = x; return d * 0.5 * Math.exp(-t / 0.42) * Math.min(1, t / 0.002); }, { gain, send: 0.6 });
+        };
+        const bass = (time, midi, gain = 0.4) => {
+            const f = hz(midi);
+            put(time, 0.24, (t) => (Math.sin(TAU * f * t) + 0.4 * Math.sin(2 * TAU * f * t) * Math.exp(-t / 0.05)) * Math.min(1, t / 0.004) * Math.exp(-t / 0.15), { gain });
+        };
+        // Koto: struna szarpana blisko mostka (suma harmonicznych, wyższe gasną szybciej, lekkie przestrojenie przy ataku).
+        const koto = (time, midi, gain = 0.34, pan = 0, send = 0.38) => {
+            const f0 = hz(midi);
+            const partials = [];
+            for (let h = 1; h <= 16; h++) {
+                const f = f0 * h * Math.sqrt(1 + 0.00014 * h * h);
+                if (f > 14000) break;
+                const tau = (0.8 * (220 / f0) ** 0.35) / (1 + 0.07 * h * h);
+                partials.push({ step: (TAU * f) / rate, phase: 0, amp: Math.sin(Math.PI * h * 0.13) / h, decay: Math.exp(-1 / (tau * rate)) });
+            }
+            put(time, 1.7, (t) => {
+                const bend = 1 + 0.006 * Math.exp(-t / 0.03);
+                let value = 0;
+                for (const partial of partials) {
+                    partial.phase += partial.step * bend;
+                    value += Math.sin(partial.phase) * partial.amp;
+                    partial.amp *= partial.decay;
+                }
+                const pick = t < 0.006 ? noise() * 0.35 * (1 - t / 0.006) : 0;
+                return (value + pick) * Math.min(1, t / 0.0012);
+            }, { gain: gain * 0.8, pan, send });
+        };
+        const strum = (time, notes, gain, gap = 0.014) => notes.forEach((midi, index) => koto(time + index * gap, midi, gain, -0.5 + index / (notes.length - 1), 0.5));
+
+        // --- Rytm: stopa na każde uderzenie, bas i hi-hat poza akcentem, klocki, bęben przed zmianą sceny ---
+        const beat = (index) => index * 0.5;
+        const ROOT = [38, 38, 34, 33, 38, 34, 38, 38]; // D D B♭ A | D B♭ D D (skala hirajōshi od D)
+        for (let index = 0; index <= 28; index++) kick(beat(index), index < 6 ? 0.74 : 0.92);
+        for (let index = 2; index <= 27; index++) {
+            const quiet = index < 6;
+            const riser = index === 23;
+            if (!riser) hat(beat(index) + 0.25, quiet ? 0.1 : 0.2, 0.03);
+            if (!quiet && !riser) {
+                hat(beat(index) + 0.125, 0.06, 0.014, 0.4);
+                hat(beat(index) + 0.375, 0.08, 0.014, 0.1);
+                bass(beat(index) + 0.25, index === 22 ? 33 : ROOT[Math.floor(index / 4)], 0.42);
+            }
+        }
+        for (let bar = 0; bar < 7; bar++) {
+            const start = bar * 2;
+            if (bar < 2) { wood(start + 0.5, 0.14, 1250); wood(start + 1.5, 0.14, 1250); continue; }
+            if (start + 0.75 < 11.5) wood(start + 0.75, 0.26, 1150);
+            if (start + 1.5 < 11.5 || bar === 6) wood(start + 1.5, 0.3, 980, 0.3);
+            if (bar !== 5) wood(start + 1.875, 0.14, 1400, 0.1);
+        }
+        for (const cut of [3, 5, 7, 9]) {
+            taiko(cut - 0.25, 0.5, 112, -0.3); taiko(cut - 0.125, 0.6, 96, 0.3);
+            whoosh(cut, 0.32, 0.5);
+            boom(cut, 0.55); wood(cut, 0.5, 820, 0, 0.5);
+        }
+        wood(8.0, 0.5, 1900, 0.2, 0.4); wood(8.5, 0.5, 2100, -0.2, 0.4); // odhaczenia
+        taiko(11.0, 0.6, 84);
+
+        // --- Koto: motyw w hirajōshi (D E F A B♭) ---
+        const MELODY = [
+            [0, 62, 0.4], [0, 50, 0.26], [0.5, 69, 0.34], [1, 70, 0.34], [1.5, 69, 0.32], [1.75, 65, 0.28],
+            [2, 64, 0.32], [2.25, 65, 0.26], [2.5, 69, 0.38], [2.75, 74, 0.28], [2.875, 76, 0.24], [2.9375, 77, 0.22],
+            [3, 81, 0.38], [3, 62, 0.3], [3.25, 74, 0.24], [3.5, 70, 0.34], [3.75, 69, 0.26],
+            [4, 77, 0.36], [4.25, 76, 0.24], [4.5, 74, 0.34], [4.75, 70, 0.24],
+            [5, 70, 0.38], [5, 58, 0.3], [5.25, 74, 0.24], [5.5, 77, 0.36], [5.75, 76, 0.24],
+            [6, 74, 0.34], [6.25, 69, 0.24], [6.5, 81, 0.28], [6.625, 77, 0.24], [6.75, 76, 0.26], [6.875, 74, 0.24],
+            [7, 57, 0.4], [7, 69, 0.3], [7.5, 64, 0.32], [7.75, 65, 0.26],
+            [8, 69, 0.36], [8, 74, 0.32], [8.25, 65, 0.2], [8.5, 70, 0.34], [8.5, 77, 0.3], [8.75, 69, 0.24],
+            [9, 74, 0.4], [9, 62, 0.3], [9.25, 76, 0.24], [9.5, 77, 0.34], [9.75, 81, 0.34],
+            [10, 58, 0.3], [10, 62, 0.24], [10.0625, 64, 0.2], [10.125, 65, 0.2], [10.1875, 69, 0.22], [10.25, 70, 0.22], [10.3125, 74, 0.24], [10.375, 76, 0.24], [10.4375, 77, 0.26],
+            [10.5, 69, 0.34], [10.6667, 74, 0.34], [10.8333, 77, 0.36],
+            [11, 50, 0.4], [11, 57, 0.3], [11.25, 69, 0.22],
+            [12.5, 74, 0.34], [12.75, 76, 0.24], [13, 77, 0.36], [13.25, 76, 0.22], [13.5, 74, 0.34], [13.75, 69, 0.26],
+        ];
+        MELODY.forEach(([time, midi, gain], index) => koto(time, midi, gain, ((index * 37) % 9) / 9 - 0.45));
+        // Tremolo przed kulminacją, kulminacja, zakończenie.
+        [11.5, 11.62, 11.72, 11.8, 11.87, 11.925, 11.965].forEach((time, index) => koto(time, 81, 0.12 + index * 0.03, 0.2));
+        whoosh(12.0, 0.5, 0.7, 200, 9000);
+        boom(12.0, 0.9, 0.6); crash(12.0, 0.28); wood(12.0, 0.55, 760, 0, 0.6);
+        strum(12.0, [38, 45, 50, 57, 62, 65, 69, 74, 81], 0.22);
+        boom(14.0, 0.6, 0.5); wood(14.0, 0.4, 820, 0, 0.6);
+        strum(14.0, [38, 50, 57, 62, 69, 74], 0.32, 0.022);
+
+        // --- Miks: pogłos (splot z szumem gasnącym), kompresor, normalizacja, wyciszenie końca ---
+        const context = new OfflineAudioContext(2, length, rate);
+        const toBuffer = (channels) => {
+            const buffer = context.createBuffer(2, length, rate);
+            channels.forEach((data, channel) => buffer.copyToChannel(data, channel));
+            return buffer;
+        };
+        const impulse = context.createBuffer(2, rate * 1.8, rate);
+        for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            let smooth = 0;
+            for (let index = 0; index < data.length; index++) {
+                smooth += 0.45 * (noise() - smooth);
+                data[index] = smooth * Math.exp(-index / (0.42 * rate)) * Math.min(1, index / 200);
+            }
+        }
+        const compressor = context.createDynamicsCompressor();
+        compressor.threshold.value = -14; compressor.ratio.value = 3.5; compressor.attack.value = 0.004; compressor.release.value = 0.14;
+        const drySource = context.createBufferSource(); drySource.buffer = toBuffer(dry);
+        const wetSource = context.createBufferSource(); wetSource.buffer = toBuffer(wet);
+        const reverb = context.createConvolver(); reverb.buffer = impulse;
+        const wetGain = context.createGain(); wetGain.gain.value = 0.55;
+        drySource.connect(compressor); wetSource.connect(reverb).connect(wetGain).connect(compressor);
+        compressor.connect(context.destination);
+        drySource.start(); wetSource.start();
+        const mix = await context.startRendering();
+        let peak = 0;
+        for (let channel = 0; channel < 2; channel++) for (const value of mix.getChannelData(channel)) peak = Math.max(peak, Math.abs(value));
+        for (let channel = 0; channel < 2; channel++) {
+            const data = mix.getChannelData(channel);
+            for (let index = 0; index < length; index++) {
+                const time = index / rate;
+                const fade = Math.min(1, time / 0.004) * (time > 14.55 ? Math.max(0, 1 - (time - 14.55) / 0.42) ** 2 : 1);
+                // Miękki ogranicznik: głośniejszy miks bez przesterowania szczytów.
+                const driven = data[index] * (1.9 / peak);
+                data[index] = (driven / (1 + driven ** 4) ** 0.25) * 0.94 * fade;
+            }
+        }
+        return mix;
+    };
+})();
+</script>
+</body>
+</html>

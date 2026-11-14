@@ -1,0 +1,94 @@
+/* Tokeny marki skopiowane z sekcji 1 public/css/style.css (źródło prawdy: tamten plik). */
+@import url("fonts.css");
+:root {
+    color-scheme: light dark;
+
+    /* Zieleń leśna: tusz (tekst, nagłówki, główny przycisk) */
+    --c-primary: light-dark(#072417, #b3d1bf);
+    --c-primary-container: light-dark(#1e3a2b, #2a4536);
+    --c-on-primary: light-dark(#ffffff, #0b2016);
+    --c-on-primary-container: light-dark(#a9c7b5, #cfe9d8);
+    --c-secondary: light-dark(#486554, #a6c8b3);
+    --c-secondary-container: light-dark(#caead4, #2f4a3b);
+    --c-on-secondary-container: light-dark(#2e4b3a, #cbe9d5);
+
+    /* Terakota: jedyny akcent (główna akcja, ostrzeżenie, stan pilny) */
+    --c-tertiary: light-dark(#944929, #f2a886);
+    --c-tertiary-hover: light-dark(#7d3a1f, #ffc3a8);
+    --c-on-tertiary: light-dark(#ffffff, #4a1a06);
+    --c-tertiary-container: light-dark(#ffdbce, #6e3018);
+    --c-on-tertiary-container: light-dark(#7a3215, #ffdbce);
+    --c-tertiary-soft: light-dark(#fff1eb, #2b1d16);
+    --c-tertiary-bright: light-dark(#fe9e77, #f2a886);
+    --c-tertiary-on-dark: #ffb599;
+
+    /* Papier washi (jasny) i wieczorny ogród (ciemny): powierzchnie i tekst.
+       W ciemnym motywie karta (lowest) jest jaśniejsza od tła, żeby zachować „uniesienie”. */
+    --c-surface: light-dark(#fbf9f4, #121713);
+    --c-surface-bright: light-dark(#fcf9f5, #161c17);
+    --c-surface-lowest: light-dark(#ffffff, #1c231e);
+    --c-surface-low: light-dark(#f5f3ee, #181e19);
+    --c-surface-container: light-dark(#f0eee9, #1e2520);
+    --c-surface-high: light-dark(#eae8e3, #262e28);
+    --c-surface-highest: light-dark(#e4e2dd, #313932);
+    --c-on-surface: light-dark(#1b1c19, #e3e3dc);
+    --c-on-surface-variant: light-dark(#424843, #c1c8c0);
+    --c-outline: light-dark(#5f6660, #8f978f);
+    --c-outline-variant: light-dark(#c2c8c1, #414942);
+    --c-divider: light-dark(rgba(194, 200, 193, 0.55), rgba(65, 73, 66, 0.7));
+
+    /* Ciemny pas sekcji (np. protokół ratunkowy): ciemny w obu motywach */
+    --c-band: light-dark(#072417, #18231c);
+    --c-band-raised: light-dark(#1e3a2b, #22302a);
+    --c-on-band: light-dark(#ffffff, #e3e3dc);
+    --c-on-band-variant: light-dark(#a9c7b5, #a9c7b5);
+
+    /* Rysunki drzewek w Studio: barwy z natury (kora, igły, donica, ziemia, mech), poza paletą interfejsu */
+    --c-bark: light-dark(#6a4c37, #a58d76);
+    --c-bark-dark: light-dark(#3d2a1d, #6b5848);
+    --c-bark-light: light-dark(#9a7456, #d2bfa6);
+    --c-needle-deep: light-dark(#2d4a35, #3a6444);
+    --c-needle: light-dark(#42704b, #5a9163);
+    --c-needle-light: light-dark(#6c9b69, #8fbb88);
+    --c-pot: light-dark(#8c5b40, #a46c4d);
+    --c-pot-dark: light-dark(#66402b, #7a4c34);
+    --c-soil: light-dark(#4b3b2d, #3a2e25);
+    --c-moss: light-dark(#5f8a4c, #6d9a58);
+    /* Znak marki: słońce między liśćmi (木漏れ日) i liście pod światło */
+    --c-sun: light-dark(#e0a43a, #f0c062);
+    --c-needle-sunlit: light-dark(#7fa452, #9cc26a);
+
+    /* Krój: Noto Serif z Zen Old Mincho dla kanji; Zen Kaku Gothic New to jeden głos dla tekstu i kanji. */
+    --font-serif: "Noto Serif", "Zen Old Mincho", Georgia, "Times New Roman", serif;
+    --font-sans: "Zen Kaku Gothic New", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 999px;
+
+    /* Cień tylko dla warstw nad treścią (menu, panel powiadomień, toast, okno). Karty leżą płasko. */
+    --shadow-sm: 0 1px 2px light-dark(rgba(27, 28, 25, 0.06), rgba(0, 0, 0, 0.4));
+    --shadow-md: 0 4px 24px light-dark(rgba(27, 28, 25, 0.06), rgba(0, 0, 0, 0.45));
+    --shadow-lg: 0 24px 48px light-dark(rgba(7, 36, 23, 0.14), rgba(0, 0, 0, 0.55));
+
+    --container: 1440px;
+    --gutter: 48px;
+    --content-max: calc(var(--container) - 2 * var(--gutter));
+    --sidebar-width: 288px;
+    --topbar-height: 80px;
+    --bottom-nav-height: 72px;
+
+    --transition: 160ms ease;
+}
+
+
+[data-theme="light"] {
+    color-scheme: light;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+}

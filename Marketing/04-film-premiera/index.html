@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: film premierowy</title>
+<!--
+FILM PREMIEROWY KOMOREBI · 1920x1080 · 60 kl./s · 20 s · 120 BPM (40 uderzeń, 1 uderzenie = 0,5 s)
+Pomysł: "Odczyt". Film zadaje jedno pytanie (ile wody ma dziś Twoje bonsai?) i odpowiada liczbami zdjętymi
+z działającej aplikacji (stats.json), potem pokazuje ekran, z którego te liczby pochodzą: na komputerze, na telefonie,
+w jasnym i ciemnym motywie. Powracający obiekt to pasek pomiaru z aplikacji (słupek, pierścień, podziałka), nie kafelki kanji.
+Każda liczba na ekranie pochodzi ze stats.json; położenia elementów na zrzutach z shots.json.
+
+SCENORIUSZ (uderzenie -> obraz / dźwięk)
+TAKT 1 · HAK · ciemny pas
+  0     "Ile wody ma dziś" wysuwa się słowo po słowie zza maski (szesnastki), w rogu znak i data odczytu / stopa + koto w górę skali
+  1     "Twoje bonsai?" / werbel
+  2     terakotowa kreska rośnie pod słowem "wody" / wysoka nuta
+  3     papierowa plansza wypycha pytanie w górę (cięcie) / werbel + świst
+TAKT 2 · WILGOTNOŚĆ PODŁOŻA · papier
+  4-7   cztery słupki (po jednym na drzewko, od najwilgotniejszego) rosną do prawdziwej wartości, liczba jedzie na szczycie
+        słupka i ląduje równo z uderzeniem; pod spodem nazwa, kanji i stan; suche drzewka w terakocie / uderzenie sceny na 4, nuta na każde lądowanie
+TAKT 3 · KOLEKCJA · ciemny pas (cięcie maską w prawo)
+  8     ogromna liczba drzewek w kolekcji
+  9     pierścień "Stan kolekcji" rysuje tor
+  10    pierścień dochodzi do procentu zdrowia, liczba ląduje
+  11    ile drzewek wymaga podlania (terakota, ikona kropli z aplikacji)
+TAKT 4 · HARMONOGRAM · papier (cięcie maską w dół)
+  12    liczba otwartych zadań na dziś, wiersze z prawdziwymi tytułami zadań odsłaniają się po kolei
+  13    klamra "Pilne" obejmuje pilne wiersze, liczba pilnych
+  14    podziałka 24 pór sekki wypełnia się do bieżącej pory (romaji + kanji) / narastanie: werbel ósemkami
+  15    dni do końca okna sezonowego jako kreski / werbel szesnastkami, szum w górę
+TAKT 5-6 · TEN SAM EKRAN NA DWÓCH URZĄDZENIACH (cięcie maską w lewo, duże uderzenie)
+  16    okno przeglądarki z Kolekcją wjeżdża od dołu, duże, wychodzi poza kadr; podpis "Ta sama kolekcja na komputerze"
+  17    strona przewija się w oknie do karty drzewka, które wymaga zabiegu
+  18    okno maleje i odsuwa się w lewo, z prawej wjeżdża telefon z tą samą stroną; "i na telefonie."
+  19    telefon przewija się do tej samej karty
+  20    oba ekrany przewijają się do listy okazów
+  21    terakotowa ramka obrysowuje ten sam wiersz (najsuchsze drzewko) na obu ekranach
+  22    ramki znikają, przewinięcie w górę listy; podpis przetacza się na "Jasny motyw"
+  23    powrót na górę strony / przejście werbla, szum w górę
+TAKT 7-8 · MOTYW (twarde maski na zrzutach jasnym i ciemnym, piksel w piksel)
+  24    skośna krawędź przecina kadr z lewej do prawej: tło, okno i telefon ciemnieją; z prawej "Ciemny motyw" / duże uderzenie
+  25    oba ekrany przewijają się w ciemnym motywie
+  26    w obu ramkach Kolekcja ustępuje Harmonogramowi (pchnięcie w górę)
+  27    przewinięcie do zadań na dziś
+  28    jasny motyw rozchodzi się kołem od przycisku motywu na obu ekranach
+  29    przewinięcie dalej
+  30    ciemny wraca z prawej i staje na środku okna: pół jasne, pół ciemne
+  31    strona przewija się pod nieruchomą krawędzią / przejście werbla
+TAKT 9-10 · PLANSZA KOŃCOWA · papier (cięcie maską w górę, duże uderzenie)
+  32    kafelek znaku otwiera się, donica wsuwa się, pień rośnie, korony rozkładają się
+  33    litery KOMOREBI wysuwają się zza maski
+  34    słońce wschodzi między koronami, promienie odsłania maska; 木漏れ日
+  35    zdanie: "Sprawdź, które drzewko czeka dziś na wodę."
+  36    adres github.com/wiksas/wdpai-project / ostatnie uderzenie i akord, bez perkusji do końca
+  37-39 powolny najazd na planszę, akord wybrzmiewa
+-->
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--c-surface); }
+    #stage {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden;
+        font-family: var(--font-sans); color: var(--c-on-surface);
+        -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+    }
+    .scene { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: var(--c-surface); }
+    .band { background: var(--c-band); color: var(--c-on-band); }
+    .abs { position: absolute; white-space: nowrap; }
+    .serif { font-family: var(--font-serif); font-weight: 400; }
+    .ja { font-family: "Zen Old Mincho", var(--font-serif); font-style: normal; font-weight: 400; }
+    .num {
+        display: inline-block; font-family: var(--font-serif); font-weight: 400; line-height: 1;
+        font-variant-numeric: lining-nums tabular-nums; text-align: right;
+    }
+    /* Maska tekstu: przycięcie przez clip-path nie zmienia linii bazowej (overflow: hidden by ją przesunął). */
+    .m { display: inline-block; clip-path: inset(-0.12em -0.16em -0.1em); }
+    .m > span { display: inline-block; }
+    .ms {
+        font-family: "Material Symbols Outlined"; font-weight: 400; font-style: normal; line-height: 1;
+        letter-spacing: normal; white-space: nowrap; font-feature-settings: "liga";
+        font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    }
+
+    /* Nagłówek scen z liczbami */
+    .hdr-title { left: 140px; top: 52px; font-size: 46px; line-height: 1.3; color: var(--c-primary); }
+    .tag { right: 140px; top: 70px; font-size: 26px; line-height: 1.3; font-weight: 500; color: var(--c-on-surface-variant); }
+    .hdr-line { left: 140px; top: 132px; width: 1640px; height: 1px; background: var(--c-outline-variant); transform-origin: 0 50%; }
+    .band .hdr-title { color: var(--c-on-band); }
+    .band .tag { color: var(--c-on-band-variant); }
+    .band .hdr-line { background: var(--c-band-raised); height: 2px; }
+
+    /* 0. Hak */
+    .lock-s { left: 140px; top: 52px; display: flex; align-items: center; gap: 18px; }
+    .lock-s img { width: 60px; height: 60px; display: block; }
+    .lock-s__name { font-size: 34px; letter-spacing: 0.06em; line-height: 1.1; }
+    .lock-s__ja { font-size: 24px; letter-spacing: 0.2em; color: var(--c-on-band-variant); margin-left: 6px; }
+    .hook { left: 140px; top: 344px; font-size: 184px; line-height: 1.16; letter-spacing: -0.01em; color: var(--c-on-band); }
+    .hook__u { position: relative; display: inline-block; }
+    .hook__rule { position: absolute; left: 0; right: 0; bottom: 6px; height: 10px; background: var(--c-tertiary-on-dark); transform-origin: 0 50%; }
+
+    /* 1. Wilgotność */
+    .col { position: absolute; top: 0; height: 1080px; }
+    .col__track, .col__bar { position: absolute; left: 0; width: 100%; transform-origin: 50% 100%; }
+    .col__track { background: var(--c-surface-container); }
+    .col__bar { background: var(--c-secondary); }
+    .col.is-alert .col__bar { background: var(--c-tertiary); }
+    .col__num { position: absolute; left: 0; white-space: nowrap; color: var(--c-primary); transform-origin: 0 100%; }
+    .col__num .num { font-size: 190px; margin-left: -8px; }
+    .col__pct { font-family: var(--font-serif); font-size: 84px; line-height: 1; margin-left: 6px; }
+    .col__name { left: 0; font-size: 50px; line-height: 1.3; color: var(--c-primary); }
+    .col__name .ja { font-size: 42px; color: var(--c-secondary); margin-left: 10px; }
+    .col__status { left: 0; font-size: 27px; line-height: 1.3; font-weight: 500; color: var(--c-on-surface-variant); }
+
+    /* 2. Kolekcja */
+    .k-big { left: 124px; top: 150px; transform-origin: 8% 88%; }
+    .k-big .num { font-size: 760px; }
+    .k-label { left: 144px; top: 842px; font-size: 62px; line-height: 1.2; }
+    .k-ring { position: absolute; left: 1150px; top: 236px; width: 500px; height: 500px; }
+    .k-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .k-ring__in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .k-ring__val { white-space: nowrap; transform-origin: 50% 80%; }
+    .k-ring__val .num { font-size: 150px; }
+    .k-ring__val .pct { font-family: var(--font-serif); font-size: 72px; margin-left: 4px; }
+    .k-ring__unit { font-size: 34px; font-weight: 500; line-height: 1.3; color: var(--c-on-band-variant); margin-top: 4px; }
+    .k-ring__title { left: 1150px; width: 500px; top: 166px; text-align: center; font-size: 32px; font-weight: 500; line-height: 1.3; color: var(--c-on-band-variant); }
+    .k-thirsty { left: 1150px; width: 500px; top: 790px; display: flex; align-items: baseline; justify-content: center; gap: 20px; color: var(--c-tertiary-on-dark); transform-origin: 50% 80%; }
+    .k-thirsty .ms { font-size: 64px; align-self: center; }
+    .k-thirsty .num { font-size: 150px; }
+    .k-thirsty__label { font-size: 46px; line-height: 1.2; }
+
+    /* 3. Harmonogram */
+    .h-num { left: 132px; top: 150px; color: var(--c-primary); transform-origin: 8% 88%; }
+    .h-num .num { font-size: 360px; }
+    .h-label { left: 144px; top: 492px; font-size: 44px; line-height: 1.2; color: var(--c-primary); }
+    .h-rows { position: absolute; left: 540px; top: 176px; width: 840px; border-top: 1px solid var(--c-outline-variant); }
+    .h-row { display: flex; align-items: center; gap: 24px; height: 84px; border-bottom: 1px solid var(--c-outline-variant); white-space: nowrap; }
+    .h-row__box { flex: none; width: 32px; height: 32px; border: 2px solid var(--c-outline); border-radius: var(--radius-xs); }
+    .h-row__title { font-size: 33px; font-weight: 500; line-height: 1.3; color: var(--c-on-surface); overflow: hidden; text-overflow: ellipsis; }
+    .h-bracket { position: absolute; left: 1424px; width: 4px; background: var(--c-tertiary); transform-origin: 50% 0; }
+    .h-urgent { left: 1462px; top: 170px; color: var(--c-tertiary); transform-origin: 0 80%; }
+    .h-urgent__label { display: block; font-size: 44px; line-height: 1.2; }
+    .h-urgent .num { font-size: 230px; margin-left: -8px; }
+    .h-div { left: 140px; top: 588px; width: 1640px; height: 1px; background: var(--c-outline-variant); transform-origin: 0 50%; }
+    .h-vdiv { left: 1150px; top: 624px; width: 1px; height: 384px; background: var(--c-outline-variant); transform-origin: 50% 0; }
+    .h-term { left: 140px; top: 616px; font-size: 58px; line-height: 1.3; color: var(--c-primary); }
+    .h-term .ja { font-size: 50px; margin: 0 22px 0 12px; color: var(--c-secondary); }
+    .h-term .pl { font-family: var(--font-sans); font-style: normal; font-size: 30px; font-weight: 500; color: var(--c-on-surface-variant); }
+    .h-pora { left: 140px; top: 712px; display: flex; align-items: baseline; gap: 22px; font-family: var(--font-serif); font-size: 50px; color: var(--c-primary); }
+    .h-pora .num, .h-win .num { font-size: 230px; }
+    .h-ruler { position: absolute; top: 960px; height: 48px; display: flex; align-items: flex-end; }
+    .h-tick { flex: none; width: 8px; height: 30px; background: var(--c-outline-variant); transform-origin: 50% 100%; }
+    .h-tick.is-on { background: var(--c-primary); }
+    .h-tick.is-now { height: 48px; }
+    .h-kicker { left: 1200px; top: 622px; font-size: 28px; font-weight: 500; line-height: 1.3; color: var(--c-on-surface-variant); }
+    .h-wtitle { left: 1200px; top: 662px; font-size: 38px; line-height: 1.3; color: var(--c-primary); }
+    .h-win { left: 1200px; top: 712px; display: flex; align-items: baseline; gap: 22px; font-family: var(--font-serif); font-size: 50px; color: var(--c-primary); }
+
+    /* 4. Urządzenia i motyw */
+    .dv { position: absolute; inset: 0; overflow: hidden; }
+    .dv-bg { position: absolute; inset: 0; background: var(--c-surface-container); }
+    .cap { position: absolute; left: 110px; right: 110px; top: 54px; height: 112px; overflow: hidden; font-family: var(--font-serif); font-size: 68px; line-height: 112px; color: var(--c-primary); }
+    .cap__line { position: absolute; left: 0; top: 0; white-space: nowrap; }
+    .cap__line--right { left: auto; right: 0; }
+    .win { position: absolute; left: 0; top: 0; width: 1440px; transform-origin: 0 0; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--c-outline-variant); }
+    .win__bar { height: 44px; display: flex; align-items: center; gap: 10px; padding-left: 20px; background: var(--c-surface-highest); border-bottom: 1px solid var(--c-outline-variant); }
+    .win__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c-outline); }
+    .phone { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 12px; border-radius: 50px; background: var(--c-primary-container); box-shadow: 0 0 0 1.5px var(--c-outline-variant); }
+    .screen { position: relative; overflow: hidden; background: var(--c-surface); }
+    .screen--desktop { width: 1440px; height: 900px; }
+    .screen--mobile { width: 390px; height: 844px; border-radius: 38px; }
+    .page { position: absolute; inset: 0; overflow: hidden; background: var(--c-surface); }
+    .scroller { position: absolute; left: 0; top: 0; width: 100%; }
+    .scroller img { display: block; }
+    .fix { position: absolute; background-repeat: no-repeat; }
+    .callout { position: absolute; border: 3px solid var(--c-tertiary); border-radius: 12px; }
+
+    /* 5. Plansza końcowa */
+    .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transform-origin: 50% 46%; }
+    .end__lock { display: flex; align-items: center; gap: 52px; }
+    .end__tile { width: 232px; height: 232px; flex: none; }
+    .end__tile svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+    .end__name { font-family: var(--font-serif); font-size: 150px; line-height: 1.08; letter-spacing: 0.06em; color: var(--c-primary); white-space: nowrap; }
+    .end__ja { font-size: 46px; line-height: 1.3; letter-spacing: 0.34em; color: var(--c-secondary); margin: 6px 0 0 6px; white-space: nowrap; }
+    .end__line { margin-top: 96px; font-family: var(--font-serif); font-size: 58px; line-height: 1.3; color: var(--c-primary); white-space: nowrap; }
+    .end__url { position: relative; margin-top: 44px; font-size: 36px; font-weight: 500; line-height: 1.3; letter-spacing: 0.01em; color: var(--c-tertiary); white-space: nowrap; }
+    .end__rule { position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; background: var(--c-tertiary); transform-origin: 0 50%; }
+    .logo-bark { fill: var(--c-bark); }
+    .logo-crown { fill: var(--c-needle); }
+    .logo-sunlit { fill: var(--c-needle-sunlit); }
+    .logo-sun { fill: var(--c-sun); }
+    .logo-ray { fill: var(--c-sun); opacity: 0.3; }
+    .logo-pot { fill: var(--c-pot); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../_shared/lib/motion.js"></script>
+<script>
+window.COMP = { width: 1920, height: 1080, duration: 20, bpm: 120 };
+
+(async () => {
+    const { clamp, lerp, seg, easeOutExpo, easeInExpo, easeOutCubic, easeInOutCubic, spring } = window.M;
+    const [stats, shots] = await Promise.all(['stats.json', 'shots.json'].map(async (file) => (await fetch(file)).json()));
+    const stage = document.getElementById('stage');
+    const W = 1920, H = 1080;
+
+    // ---------- narzędzia ----------
+    const h = (tag, attrs = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(attrs)) {
+            if (key === 'class') node.className = value;
+            else if (key === 'style') node.style.cssText = value;
+            else if (key === 'text') node.textContent = value;
+            else node.setAttribute(key, value);
+        }
+        node.append(...children.flat());
+        return node;
+    };
+    /** Tekst za maską: `rise` wysuwa go od dołu. */
+    const mask = (...children) => {
+        const inner = h('span', {}, ...children);
+        const outer = h('span', { class: 'm' }, inner);
+        outer.inner = inner;
+        return outer;
+    };
+    const rise = (node, t, start, duration = 0.34) => {
+        node.inner.style.transform = `translateY(${(1 - easeOutExpo(seg(t, start, start + duration))) * 128}%)`;
+    };
+    /** Postęp liczenia: kończy się dokładnie w chwili `land`. */
+    const countP = (t, land, duration) => 1 - (1 - seg(t, land - duration, land)) ** 2;
+    const countText = (t, land, duration, target) => (t >= land ? target : Math.floor(target * countP(t, land, duration)));
+    /** Krótkie "przybicie" liczby w chwili lądowania. */
+    const stamp = (t, land) => (t < land ? 1 : 1 + 0.045 * (1 - easeOutExpo(seg(t, land, land + 0.3))));
+    const number = (target) => h('span', { class: 'num', style: `min-width:${String(target).length}ch` });
+    const wipe = (node, p, direction) => {
+        const rest = `${((1 - p) * 100).toFixed(3)}%`;
+        node.style.clipPath = p >= 1 ? 'none' : `inset(${{ right: `0 ${rest} 0 0`, left: `0 0 0 ${rest}`, down: `0 0 ${rest} 0`, up: `${rest} 0 0 0` }[direction]})`;
+    };
+    const steps = (t, start, list, options = { frequency: 2.6, damping: 0.92 }) => {
+        let value = start, previous = start;
+        for (const [time, target] of list) {
+            value += (target - previous) * spring(t - time, options);
+            previous = target;
+        }
+        return value;
+    };
+    const scene = (cls = '') => {
+        const node = h('section', { class: `scene ${cls}` });
+        stage.append(node);
+        return node;
+    };
+    const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+    const header = (root, title) => {
+        const titleMask = mask(title);
+        const tag = mask(`Odczyt z aplikacji · ${lowerFirst(stats.schedule.today.date)}`);
+        const line = h('div', { class: 'abs hdr-line' });
+        root.append(h('div', { class: 'abs serif hdr-title' }, titleMask), h('div', { class: 'abs tag' }, tag), line);
+        return (t, start) => {
+            rise(titleMask, t, start);
+            rise(tag, t, start + 0.06);
+            line.style.transform = `scaleX(${easeOutExpo(seg(t, start, start + 0.5))})`;
+        };
+    };
+    const updates = [];
+
+    // ---------- 0. HAK ----------
+    const s0 = scene('band');
+    {
+        s0.append(
+            h('div', { class: 'abs lock-s' },
+                h('img', { src: '../_shared/brand/logo.svg', alt: '' }),
+                h('span', { class: 'serif lock-s__name', text: 'KOMOREBI' }),
+                h('span', { class: 'ja lock-s__ja', text: '木漏れ日' })),
+            h('div', { class: 'abs tag', text: `Odczyt z aplikacji · ${lowerFirst(stats.schedule.today.date)}` }),
+        );
+        const rule = h('span', { class: 'hook__rule' });
+        const words = [['Ile', -0.16], ['wody', 0.1], ['ma', 0.25], ['dziś', 0.375], ['Twoje', 0.5], ['bonsai?', 0.75]].map(([text, time]) => ({ node: mask(text), time }));
+        const underlined = h('span', { class: 'hook__u' }, words[1].node, rule);
+        s0.append(h('h1', { class: 'abs serif hook' },
+            h('div', {}, words[0].node, ' ', underlined, ' ', words[2].node, ' ', words[3].node),
+            h('div', {}, words[4].node, ' ', words[5].node)));
+        updates.push((t) => {
+            if (t > 1.7) return void (s0.style.display = 'none');
+            s0.style.display = '';
+            s0.style.transform = `translateY(${-easeInOutCubic(seg(t, 1.36, 1.66)) * H}px)`;
+            for (const word of words) rise(word.node, t, word.time, 0.4);
+            rule.style.transform = `scaleX(${easeOutExpo(seg(t, 0.98, 1.3))})`;
+        });
+    }
+
+    // ---------- 1. WILGOTNOŚĆ PODŁOŻA ----------
+    const trees = [...stats.collection.list].sort((a, b) => b.moisture - a.moisture).slice(0, 6);
+    const treeLand = (index) => 2 + index * (2 / trees.length);
+    const s1 = scene();
+    {
+        const head = header(s1, 'Wilgotność podłoża');
+        const X0 = 140, GAP = 44, BASE = 836, FULL = 490;
+        const width = (1640 - GAP * (trees.length - 1)) / trees.length;
+        const columns = trees.map((tree, index) => {
+            const track = h('div', { class: 'col__track', style: `bottom:${H - BASE}px;height:${FULL}px` });
+            const bar = h('div', { class: 'col__bar', style: `bottom:${H - BASE}px;height:${FULL}px` });
+            const value = number(tree.moisture);
+            const valueMask = mask(value, h('span', { class: 'col__pct', text: '%' }));
+            const num = h('div', { class: 'col__num', style: `bottom:${H - BASE + 6}px` }, valueMask);
+            const name = mask(h('i', { class: 'serif', text: tree.name }), h('span', { class: 'ja', text: tree.kanji }));
+            const status = mask(tree.status);
+            const root = h('div', { class: `col${tree.alert ? ' is-alert' : ''}`, style: `left:${X0 + index * (width + GAP)}px;width:${width}px` },
+                track, bar, num,
+                h('div', { class: 'abs col__name', style: `top:${BASE + 22}px` }, name),
+                h('div', { class: 'abs col__status', style: `top:${BASE + 96}px` }, status));
+            s1.append(root);
+            return { tree, track, bar, value, valueMask, num, name, status, land: treeLand(index) };
+        });
+        updates.push((t) => {
+            if (t < 1.34 || t > 4.06) return void (s1.style.display = 'none');
+            s1.style.display = '';
+            s1.style.transform = `translateY(${(1 - easeInOutCubic(seg(t, 1.36, 1.66))) * H}px)`;
+            head(t, 1.5);
+            columns.forEach((column, index) => {
+                const { land, tree } = column;
+                const height = (tree.moisture / 100) * FULL * countP(t, land, 0.42);
+                column.track.style.transform = `scaleY(${easeOutExpo(seg(t, 1.5 + index * 0.05, 1.95 + index * 0.05))})`;
+                column.bar.style.transform = `scaleY(${height / FULL})`;
+                column.value.textContent = countText(t, land, 0.42, tree.moisture);
+                column.num.style.transform = `translateY(${-height}px) scale(${stamp(t, land)})`;
+                rise(column.valueMask, t, land - 0.42, 0.2);
+                rise(column.name, t, land - 0.3);
+                rise(column.status, t, land - 0.22);
+            });
+        });
+    }
+
+    // ---------- 2. KOLEKCJA ----------
+    const s2 = scene('band');
+    {
+        const { trees: total, health, thirsty } = stats.collection;
+        const head = header(s2, 'Kolekcja');
+        const bigValue = number(total.count);
+        const bigMask = mask(bigValue);
+        const big = h('div', { class: 'abs k-big' }, bigMask);
+        const label = mask(total.label);
+        const ringTitle = mask(health.title);
+        const circle = (stroke) => {
+            const node = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            for (const [key, value] of Object.entries({ cx: 250, cy: 250, r: 220, fill: 'none', 'stroke-width': 32, pathLength: 100, stroke })) node.setAttribute(key, value);
+            return node;
+        };
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 500 500');
+        const ringTrack = circle('var(--c-band-raised)'), ringValue = circle('var(--c-on-band-variant)');
+        svg.append(ringTrack, ringValue);
+        const healthValue = number(health.count);
+        const healthMask = mask(healthValue, h('span', { class: 'pct', text: '%' }));
+        const healthBox = h('div', { class: 'k-ring__val' }, healthMask);
+        const unit = mask(health.label);
+        const thirstyValue = number(thirsty.count);
+        const thirstyMask = mask(
+            h('span', { class: 'ms', text: 'water_drop' }), ' ',
+            ...(thirsty.count > 0 ? [thirstyValue, ' '] : []),
+            h('span', { class: 'serif k-thirsty__label', text: thirsty.label }));
+        thirstyMask.inner.style.cssText = 'display:inline-flex;align-items:baseline;gap:20px';
+        const thirstyBox = h('div', { class: 'abs k-thirsty' }, thirstyMask);
+        if (thirsty.count === 0) thirstyBox.style.color = 'var(--c-on-band-variant)';
+        s2.append(big, h('div', { class: 'abs serif k-label' }, label), h('div', { class: 'abs k-ring__title' }, ringTitle),
+            h('div', { class: 'k-ring' }, svg, h('div', { class: 'k-ring__in' }, healthBox, h('div', { class: 'k-ring__unit' }, unit))), thirstyBox);
+        updates.push((t) => {
+            if (t < 3.8 || t > 6.06) return void (s2.style.display = 'none');
+            s2.style.display = '';
+            wipe(s2, easeInOutCubic(seg(t, 3.82, 4.04)), 'right');
+            head(t, 3.9);
+            bigValue.textContent = Math.max(1, countText(t, 4.0, 0.22, total.count));
+            big.style.transform = `scale(${stamp(t, 4.0)})`;
+            rise(label, t, 4.0);
+            rise(ringTitle, t, 4.3);
+            ringTrack.setAttribute('stroke-dasharray', `${easeOutCubic(seg(t, 4.2, 4.5)) * 100} 100`);
+            ringValue.setAttribute('stroke-dasharray', `${health.count * countP(t, 5.0, 0.46)} 100`);
+            healthValue.textContent = countText(t, 5.0, 0.46, health.count);
+            healthBox.style.transform = `scale(${stamp(t, 5.0)})`;
+            rise(healthMask, t, 4.5, 0.2);
+            rise(unit, t, 4.96);
+            thirstyValue.textContent = Math.max(1, countText(t, 5.5, 0.2, thirsty.count));
+            thirstyBox.style.transform = `scale(${stamp(t, 5.5)})`;
+            rise(thirstyMask, t, 5.3, 0.22);
+        });
+    }
+
+    // ---------- 3. HARMONOGRAM ----------
+    const s3 = scene();
+    {
+        const { openTasks } = stats.collection;
+        const { sekki, today, window: season } = stats.schedule;
+        const head = header(s3, openTasks.prefix);
+        const tasks = today.tasks.filter((task) => !task.done).sort((a, b) => Number(b.urgent) - Number(a.urgent)).slice(0, 5);
+        const urgentRows = tasks.filter((task) => task.urgent).length;
+
+        const openValue = number(openTasks.count);
+        const openMask = mask(openValue);
+        const open = h('div', { class: 'abs h-num' }, openMask);
+        const openLabel = mask(openTasks.label);
+        const rows = tasks.map((task) => h('div', { class: 'h-row' }, h('span', { class: 'h-row__box' }), h('span', { class: 'h-row__title', text: task.title })));
+        const rowBox = h('div', { class: 'h-rows' }, rows);
+        const bracket = h('div', { class: 'h-bracket', style: `top:${176 + 12}px;height:${Math.max(1, urgentRows) * 84 - 24}px` });
+        const urgentValue = number(today.urgent);
+        const urgentLabel = mask(h('span', { class: 'serif h-urgent__label', text: today.urgentLabel }));
+        const urgentMask = mask(urgentValue);
+        const urgent = h('div', { class: 'abs h-urgent' }, h('div', {}, urgentLabel), h('div', {}, urgentMask));
+        if (today.urgent === 0) { urgent.style.display = 'none'; bracket.style.display = 'none'; }
+        const divider = h('div', { class: 'abs h-div' }), vertical = h('div', { class: 'abs h-vdiv' });
+
+        const term = mask(h('i', { class: 'serif', text: sekki.romaji }), h('span', { class: 'ja', text: sekki.kanji }), h('span', { class: 'pl', text: sekki.name }));
+        const sekkiValue = number(sekki.number);
+        const poraA = mask('Pora'), poraN = mask(sekkiValue), poraB = mask(`z ${sekki.total} ${sekki.unit}`);
+        const pora = h('div', { class: 'abs h-pora' }, poraA, h('span', { style: 'transform-origin:50% 80%;display:inline-block' }, poraN), poraB);
+        const ticks = Array.from({ length: sekki.total }, () => h('div', { class: 'h-tick' }));
+        const ruler = h('div', { class: 'h-ruler', style: `left:140px;gap:${Math.min(30, 900 / sekki.total - 8)}px` }, ticks);
+
+        const kicker = mask(season.kicker), seasonTitle = mask(season.title);
+        const daysValue = number(season.days);
+        const daysN = mask(daysValue), daysLabel = mask(season.label);
+        const daysBox = h('span', { style: 'transform-origin:50% 80%;display:inline-block' }, daysN);
+        const dayTicks = Array.from({ length: Math.min(season.days, 60) }, () => h('div', { class: 'h-tick is-on' }));
+        const dayRuler = h('div', { class: 'h-ruler', style: `left:1200px;gap:${Math.max(2, Math.min(22, 580 / Math.max(1, dayTicks.length) - 8))}px` }, dayTicks);
+
+        s3.append(open, h('div', { class: 'abs serif h-label' }, openLabel), rowBox, bracket, urgent, divider, vertical,
+            h('div', { class: 'abs h-term' }, term), pora, ruler,
+            h('div', { class: 'abs h-kicker' }, kicker), h('div', { class: 'abs serif h-wtitle' }, seasonTitle),
+            h('div', { class: 'abs h-win' }, daysBox, daysLabel), dayRuler);
+
+        updates.push((t) => {
+            if (t < 5.8 || t > 8.06) return void (s3.style.display = 'none');
+            s3.style.display = '';
+            wipe(s3, easeInOutCubic(seg(t, 5.82, 6.04)), 'down');
+            head(t, 5.9);
+            openValue.textContent = Math.max(1, countText(t, 6.0, 0.2, openTasks.count));
+            open.style.transform = `scale(${stamp(t, 6.0)})`;
+            rise(openLabel, t, 6.0);
+            rowBox.style.clipPath = `inset(0 ${(1 - easeOutExpo(seg(t, 5.96, 6.3))) * 100}% 0 0)`;
+            rows.forEach((row, index) => {
+                row.style.clipPath = `inset(0 ${(1 - easeOutExpo(seg(t, 6.0 + index * 0.07, 6.32 + index * 0.07))) * 100}% 0 0)`;
+            });
+            bracket.style.transform = `scaleY(${easeOutExpo(seg(t, 6.3, 6.52))})`;
+            rise(urgentLabel, t, 6.34, 0.24);
+            rise(urgentMask, t, 6.3, 0.2);
+            urgentValue.textContent = Math.max(1, countText(t, 6.5, 0.2, today.urgent));
+            urgent.style.transform = `scale(${stamp(t, 6.5)})`;
+            divider.style.transform = `scaleX(${easeOutExpo(seg(t, 6.4, 6.9))})`;
+            vertical.style.transform = `scaleY(${easeOutExpo(seg(t, 6.9, 7.3))})`;
+
+            rise(term, t, 6.56);
+            rise(poraA, t, 6.6);
+            rise(poraN, t, 6.56, 0.2);
+            rise(poraB, t, 6.98);
+            const now = countText(t, 7.0, 0.44, sekki.number);
+            sekkiValue.textContent = now;
+            poraN.parentNode.style.transform = `scale(${stamp(t, 7.0)})`;
+            ticks.forEach((tick, index) => {
+                tick.style.transform = `scaleY(${easeOutExpo(seg(t, 6.5 + index * 0.008, 6.72 + index * 0.008))})`;
+                tick.className = `h-tick${index < now ? ' is-on' : ''}${t >= 7.0 && index === sekki.number - 1 ? ' is-now' : ''}`;
+            });
+
+            rise(kicker, t, 7.06);
+            rise(seasonTitle, t, 7.1);
+            rise(daysN, t, 7.1, 0.2);
+            rise(daysLabel, t, 7.48);
+            const days = countText(t, 7.5, 0.4, season.days);
+            daysValue.textContent = days;
+            daysBox.style.transform = `scale(${stamp(t, 7.5)})`;
+            const shown = (days / Math.max(1, season.days)) * dayTicks.length;
+            dayTicks.forEach((tick, index) => { tick.style.transform = `scaleY(${clamp(shown - index)})`; });
+        });
+    }
+
+    // ---------- 4. URZĄDZENIA I MOTYW ----------
+    const s4 = scene();
+    {
+        const BAR = 44, BEZEL = 12, WIN_X = 110, PHONE_X = 1427, PHONE_Y = 228, PHONE_S = 0.9;
+        const desk = shots.desktop, mob = shots.mobile;
+        const driest = stats.collection.list.reduce((best, tree, index, list) => (tree.moisture < list[best].moisture ? index : best), 0);
+        const fix = (src, x, y, w, height, sheet) => h('div', { class: 'fix', style: `left:${x}px;top:${y}px;width:${w}px;height:${height}px;background-image:url(${src});background-position:${-x}px ${-y}px;background-size:${sheet}px auto` });
+
+        const buildScreen = (kind, theme) => {
+            const device = shots[kind];
+            const pages = {};
+            const screen = h('div', { class: `screen screen--${kind}` });
+            for (const name of ['collection', 'schedule']) {
+                const info = device.pages[name], src = `shots/${kind}-${name}-${theme}.png`;
+                const scroller = h('div', { class: 'scroller' }, h('img', { src, width: device.width, height: info.height, alt: '' }));
+                const page = h('div', { class: 'page' }, scroller);
+                let callout = null;
+                if (name === 'collection' && info.rows?.[driest]) {
+                    const row = info.rows[driest], pad = kind === 'desktop' ? 12 : 8;
+                    callout = h('div', { class: 'callout', style: `left:${row.x - pad}px;top:${row.y + 2}px;width:${row.w + 2 * pad}px;height:${row.h - 4}px` });
+                    scroller.append(callout);
+                }
+                if (kind === 'desktop') {
+                    page.append(fix(src, 0, 0, info.rects.sidebar.w, device.height, device.width), fix(src, info.rects.topbar.x, 0, info.rects.topbar.w, info.rects.topbar.h, device.width));
+                } else {
+                    const nav = info.rects.nav;
+                    page.append(fix(src, 0, 0, device.width, info.rects.topbar.h, device.width),
+                        h('div', { class: 'fix', style: `left:0;top:${nav.y}px;width:${device.width}px;height:${nav.h}px;background-image:url(shots/${kind}-${name}-${theme}-view.png);background-position:0 ${-nav.y}px;background-size:${device.width}px ${device.height}px` }));
+                }
+                pages[name] = { page, scroller, callout };
+                screen.append(page);
+            }
+            return { screen, pages };
+        };
+
+        const buildLayer = (theme) => {
+            const groupA = h('div', { class: 'dv', 'data-theme': theme }), groupB = h('div', { class: 'dv', 'data-theme': theme });
+            const desktop = buildScreen('desktop', theme), phoneScreen = buildScreen('mobile', theme);
+            const win = h('div', { class: 'win' }, h('div', { class: 'win__bar' }, h('span', { class: 'win__dot' }), h('span', { class: 'win__dot' }), h('span', { class: 'win__dot' })), desktop.screen);
+            const phone = h('div', { class: 'phone' }, phoneScreen.screen);
+            const cap = h('div', { class: 'cap' });
+            const layer = { theme, groupA, groupB, win, phone, desktop, phoneScreen };
+            if (theme === 'light') {
+                layer.capOne = mask('Ta sama kolekcja na komputerze');
+                layer.capTwo = mask('i na telefonie.');
+                layer.lineA = h('div', { class: 'cap__line' }, layer.capOne, ' ', layer.capTwo);
+                layer.lineB = h('div', { class: 'cap__line', text: 'Jasny motyw' });
+                cap.append(layer.lineA, layer.lineB);
+            } else {
+                cap.append(h('div', { class: 'cap__line cap__line--right', text: 'Ciemny motyw' }));
+            }
+            groupA.append(h('div', { class: 'dv-bg' }), cap, win);
+            groupB.append(phone);
+            return layer;
+        };
+        const light = buildLayer('light'), dark = buildLayer('dark');
+        s4.append(light.groupA, dark.groupA, light.groupB, dark.groupB);
+
+        // Cele przewijania wyliczone z położeń elementów na zrzutach.
+        const dc = desk.pages.collection, ds = desk.pages.schedule, mc = mob.pages.collection, ms = mob.pages.schedule;
+        const dMax = dc.height - desk.height, dsMax = ds.height - desk.height;
+        const dRow = dc.rows[driest], mRow = mc.rows[driest];
+        const D = {
+            lead: clamp(dc.rects.lead.y - 112, 0, dMax),
+            row: clamp(dRow.y + dRow.h / 2 - 560, 0, dMax),
+            list: clamp(dc.rects.trees.y - 300, 0, dMax),
+            today: clamp(ds.rects.today.y - 104, 0, dsMax),
+            week: clamp(ds.rects.week.y - 104, 0, dsMax),
+        };
+        const P = {
+            lead: mc.rects.lead.y - 88,
+            row: mRow.y + mRow.h / 2 - 430,
+            list: mc.rects.trees.y - 96,
+            today: ms.rects.today.y - 84,
+            window: ms.rects.window.y - 120,
+            week: ms.rects.week.y - 84,
+        };
+        const toggleD = ds.rects.toggle, toggleP = ms.rects.toggle;
+        const SKEW = 96;
+        const leftOf = (x) => `polygon(-400px 0, ${x + SKEW}px 0, ${x - SKEW}px ${H}px, -400px ${H}px)`;
+        const rightOf = (x) => `polygon(${x + SKEW}px 0, 2400px 0, 2400px ${H}px, ${x - SKEW}px ${H}px)`;
+
+        updates.push((t) => {
+            if (t < 7.8 || t > 16.08) return void (s4.style.display = 'none');
+            s4.style.display = '';
+            wipe(s4, easeInOutCubic(seg(t, 7.82, 8.04)), 'left');
+
+            // Położenie ramek
+            const enter = spring(t - 7.74, { frequency: 2.8, damping: 0.94 });
+            const shrink = spring(t - 9.0, { frequency: 2.4, damping: 0.92 });
+            const scale = lerp(1.18, 0.82, shrink);
+            const winY = lerp(190, 232, shrink) + (1 - enter) * 940;
+            const phoneX = PHONE_X + (1 - shrink) * 640;
+
+            // Przewijanie i zmiana strony
+            const scrollDC = steps(t, 0, [[8.5, D.lead], [10.0, D.row], [11.0, D.list], [11.5, 0], [12.5, D.lead]]);
+            const scrollDS = steps(t, 0, [[13.5, D.today], [14.5, dsMax], [15.5, D.week]]);
+            const scrollPC = steps(t, 0, [[9.5, P.lead], [10.0, P.row], [11.0, P.list], [11.5, 0], [12.5, P.lead]]);
+            const scrollPS = steps(t, 0, [[13.5, P.today], [14.5, P.window], [15.5, P.week]]);
+            const turn = easeInOutCubic(seg(t, 12.88, 13.18));
+            const calloutIn = easeOutExpo(seg(t, 10.5, 10.82)), calloutOut = easeInExpo(seg(t, 10.94, 11.1));
+            const roll = easeInOutCubic(seg(t, 10.96, 11.26));
+
+            // Motyw: która warstwa leży na wierzchu i jaką ma maskę
+            let base = 'light', clipA = null, clipB = null;
+            if (t >= 11.8 && t < 12.25) {
+                clipA = clipB = leftOf(lerp(-140, 2060, easeInOutCubic(seg(t, 11.8, 12.24))));
+            } else if (t >= 12.25 && t < 13.9) {
+                base = 'dark';
+            } else if (t >= 13.9 && t < 14.46) {
+                base = 'dark';
+                const cx = WIN_X + (toggleD.x + toggleD.w / 2) * scale, cy = winY + (BAR + toggleD.y + toggleD.h / 2) * scale;
+                const px = phoneX + (BEZEL + toggleP.x + toggleP.w / 2) * PHONE_S, py = PHONE_Y + (BEZEL + toggleP.y + toggleP.h / 2) * PHONE_S;
+                clipA = `circle(${easeInOutCubic(seg(t, 13.9, 14.45)) * 1460}px at ${cx}px ${cy}px)`;
+                clipB = `circle(${easeInOutCubic(seg(t, 13.94, 14.4)) * 860}px at ${px}px ${py}px)`;
+            } else if (t >= 14.88) {
+                clipA = clipB = rightOf(lerp(2060, WIN_X + 720 * 0.82, easeInOutCubic(seg(t, 14.88, 15.24))));
+            }
+
+            for (const layer of [light, dark]) {
+                const isBase = layer.theme === base, onTop = !isBase && clipA !== null;
+                for (const [group, clip, z] of [[layer.groupA, clipA, 1], [layer.groupB, clipB, 3]]) {
+                    group.style.display = isBase || onTop ? '' : 'none';
+                    group.style.zIndex = onTop ? z + 1 : z;
+                    group.style.clipPath = onTop ? clip : 'none';
+                }
+                if (!isBase && !onTop) continue;
+                layer.win.style.transform = `translate(${WIN_X}px, ${winY}px) scale(${scale})`;
+                layer.phone.style.transform = `translate(${phoneX}px, ${PHONE_Y}px) scale(${PHONE_S})`;
+                for (const [screen, device, scrollA, scrollB] of [[layer.desktop, desk, scrollDC, scrollDS], [layer.phoneScreen, mob, scrollPC, scrollPS]]) {
+                    const { collection, schedule } = screen.pages;
+                    collection.page.style.transform = `translateY(${-turn * device.height}px)`;
+                    schedule.page.style.transform = `translateY(${(1 - turn) * device.height}px)`;
+                    collection.scroller.style.transform = `translateY(${-scrollA}px)`;
+                    schedule.scroller.style.transform = `translateY(${-scrollB}px)`;
+                    if (collection.callout) collection.callout.style.clipPath = `inset(-4px ${(1 - calloutIn) * 102}% -4px ${calloutOut * 102}%)`;
+                }
+            }
+            rise(light.capOne, t, 8.0);
+            rise(light.capTwo, t, 9.0);
+            light.lineA.style.transform = `translateY(${-roll * 112}px)`;
+            light.lineB.style.transform = `translateY(${(1 - roll) * 112}px)`;
+        });
+    }
+
+    // ---------- 5. PLANSZA KOŃCOWA ----------
+    const s5 = scene();
+    {
+        const crowns = [
+            ['M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z', 26.4, 13.6, 16.34],
+            ['M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z', 27.4, 23.8, 16.42],
+            ['M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z', 19.6, 30, 16.5],
+        ];
+        const tile = h('div', { class: 'end__tile' });
+        tile.innerHTML = `<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <defs>
+                <clipPath id="ec-tile"><rect width="48" height="48" rx="9.6"/></clipPath>
+                <clipPath id="ec-crowns">${crowns.map(([d]) => `<path d="${d}"/>`).join('')}</clipPath>
+                <clipPath id="ec-trunk"><rect data-trunk x="0" y="36.6" width="48" height="0"/></clipPath>
+                <clipPath id="ec-rays"><circle data-rays cx="38.6" cy="15" r="0"/></clipPath>
+            </defs>
+            <rect width="48" height="48" rx="9.6" fill="var(--c-surface-lowest)"/>
+            <g clip-path="url(#ec-tile)">
+                <g clip-path="url(#ec-rays)"><path class="logo-ray" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/></g>
+                <circle data-sun class="logo-sun" cx="38.6" cy="15" r="2.6"/>
+                <g clip-path="url(#ec-trunk)"><path class="logo-bark" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/></g>
+                <g class="logo-crown">${crowns.map(([d]) => `<path data-crown d="${d}"/>`).join('')}</g>
+                <circle data-sunlit class="logo-sunlit" clip-path="url(#ec-crowns)" cx="38.6" cy="15" r="0"/>
+                <path data-pot class="logo-pot" d="M9.4 36.4H38.6V39.2H36.8L35.4 44.4H12.6L11.2 39.2H9.4Z"/>
+            </g>
+            <rect x="0.1" y="0.1" width="47.8" height="47.8" rx="9.5" stroke="var(--c-outline-variant)" stroke-width="0.2"/>
+        </svg>`;
+        const part = (name) => tile.querySelector(`[data-${name}]`);
+        const trunk = part('trunk'), rays = part('rays'), sun = part('sun'), sunlit = part('sunlit'), pot = part('pot');
+        const crownNodes = [...tile.querySelectorAll('[data-crown]')];
+
+        const letters = [...'KOMOREBI'].map((letter) => mask(letter));
+        const kanji = mask('木漏れ日');
+        const lineWords = 'Sprawdź, które drzewko czeka dziś na wodę.'.split(' ').map((word) => mask(word));
+        const url = mask('github.com/wiksas/wdpai-project');
+        const urlRule = h('span', { class: 'end__rule' });
+        const card = h('div', { class: 'end' },
+            h('div', { class: 'end__lock' }, tile, h('div', {}, h('div', { class: 'end__name' }, letters), h('div', { class: 'ja end__ja' }, kanji))),
+            h('p', { class: 'end__line' }, lineWords.flatMap((word, index) => (index ? [' ', word] : [word]))),
+            h('p', { class: 'end__url' }, url, urlRule));
+        s5.append(card);
+
+        updates.push((t) => {
+            if (t < 15.82) return void (s5.style.display = 'none');
+            s5.style.display = '';
+            wipe(s5, easeInOutCubic(seg(t, 15.84, 16.06)), 'up');
+            card.style.transform = `scale(${1 + 0.045 * seg(t, 16, 20)})`;
+
+            tile.style.clipPath = `inset(${(1 - easeOutExpo(seg(t, 15.96, 16.3))) * 50}% round 20%)`;
+            pot.setAttribute('transform', `translate(0 ${(1 - easeOutExpo(seg(t, 16.04, 16.34))) * 13})`);
+            const grown = easeOutCubic(seg(t, 16.14, 16.46)) * 25.8;
+            trunk.setAttribute('y', 36.6 - grown);
+            trunk.setAttribute('height', grown);
+            crownNodes.forEach((node, index) => {
+                const [, cx, cy, start] = crowns[index];
+                const size = Math.max(0.0001, spring(t - start, { frequency: 3, damping: 0.86 }));
+                node.setAttribute('transform', `translate(${cx} ${cy}) scale(${size}) translate(${-cx} ${-cy})`);
+            });
+            const dawn = easeOutCubic(seg(t, 16.96, 17.4));
+            sun.setAttribute('cx', lerp(35.6, 38.6, dawn));
+            sun.setAttribute('cy', lerp(21.4, 15, dawn));
+            sun.setAttribute('r', 2.6 * seg(t, 16.8, 16.96));
+            sunlit.setAttribute('r', 7.4 * easeOutCubic(seg(t, 17.12, 17.44)));
+            rays.setAttribute('r', 24 * easeOutCubic(seg(t, 17.2, 17.7)));
+
+            letters.forEach((letter, index) => rise(letter, t, 16.44 + index * 0.035, 0.36));
+            rise(kanji, t, 17.0, 0.4);
+            lineWords.forEach((word, index) => rise(word, t, 17.46 + index * 0.03, 0.38));
+            rise(url, t, 18.0, 0.4);
+            urlRule.style.transform = `scaleX(${easeOutCubic(seg(t, 18.5, 19.0))})`;
+        });
+    }
+
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
+    const duration = window.COMP.duration;
+    window.seek = (time) => {
+        const t = clamp(time, 0, duration);
+        for (const update of updates) update(t);
+    };
+    window.seek(0);
+
+    // ---------- ŚCIEŻKA DŹWIĘKOWA ----------
+    window.renderAudio = async () => {
+        const RATE = 48000, BEAT = 0.5;
+        const ctx = new OfflineAudioContext(2, RATE * duration, RATE);
+        let seed = 20261113;
+        const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+        const bus = ctx.createGain();
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -15; compressor.knee.value = 8; compressor.ratio.value = 4; compressor.attack.value = 0.004; compressor.release.value = 0.14;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.84, 0);
+        master.gain.setValueAtTime(0.84, duration - 0.3);
+        master.gain.linearRampToValueAtTime(0, duration - 0.02);
+        bus.connect(compressor).connect(master).connect(ctx.destination);
+
+        const impulse = ctx.createBuffer(2, RATE * 1.7, RATE);
+        for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            for (let index = 0; index < data.length; index++) data[index] = (random() * 2 - 1) * (1 - index / data.length) ** 3.4;
+        }
+        const reverb = ctx.createConvolver();
+        reverb.buffer = impulse;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.2;
+        reverb.connect(wet).connect(bus);
+
+        const noiseBuffer = ctx.createBuffer(1, RATE * 2, RATE);
+        { const data = noiseBuffer.getChannelData(0); for (let index = 0; index < data.length; index++) data[index] = random() * 2 - 1; }
+
+        const route = (node, send = 0, pan = 0) => {
+            let tail = node;
+            if (pan !== 0) { const panner = ctx.createStereoPanner(); panner.pan.value = pan; node.connect(panner); tail = panner; }
+            tail.connect(bus);
+            if (send > 0) { const gain = ctx.createGain(); gain.gain.value = send; tail.connect(gain).connect(reverb); }
+        };
+        const shot = (gain, t, peak, attack, decay) => {
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+        };
+        const noise = (t, length, type, frequency, peak, { q = 0.8, attack = 0.002, send = 0, pan = 0, to = null } = {}) => {
+            const source = ctx.createBufferSource();
+            source.buffer = noiseBuffer; source.loop = true;
+            const filter = ctx.createBiquadFilter();
+            filter.type = type; filter.Q.value = q;
+            filter.frequency.setValueAtTime(frequency, t);
+            if (to) filter.frequency.exponentialRampToValueAtTime(to, t + length);
+            const gain = ctx.createGain();
+            shot(gain, t, peak, attack, Math.max(0.01, length - attack));
+            source.connect(filter).connect(gain);
+            route(gain, send, pan);
+            source.start(t, (t * 0.731) % 1.5);
+            source.stop(t + length + 0.05);
+        };
+        const tone = (t, type, from, to, glide, peak, decay, { attack = 0.003, send = 0, pan = 0, lowpass = 0 } = {}) => {
+            const oscillator = ctx.createOscillator();
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(from, t);
+            if (to !== from) oscillator.frequency.exponentialRampToValueAtTime(to, t + glide);
+            const gain = ctx.createGain();
+            shot(gain, t, peak, attack, decay);
+            if (lowpass) {
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass'; filter.frequency.setValueAtTime(lowpass * 2.4, t); filter.frequency.exponentialRampToValueAtTime(lowpass, t + decay * 0.6); filter.Q.value = 1.4;
+                oscillator.connect(filter).connect(gain);
+            } else oscillator.connect(gain);
+            route(gain, send, pan);
+            oscillator.start(t);
+            oscillator.stop(t + attack + decay + 0.05);
+        };
+
+        const kick = (t, level = 1) => { tone(t, 'sine', 165, 46, 0.11, 0.95 * level, 0.3); noise(t, 0.02, 'highpass', 2500, 0.16 * level); };
+        const snare = (t, level = 1) => {
+            noise(t, 0.17, 'bandpass', 2100, 0.42 * level, { q: 0.6, send: 0.25 });
+            noise(t + 0.011, 0.1, 'highpass', 1500, 0.2 * level);
+            tone(t, 'triangle', 215, 150, 0.06, 0.3 * level, 0.09);
+        };
+        const hat = (t, level = 1) => noise(t, 0.04, 'highpass', 9000, 0.11 * level, { pan: 0.2 });
+        const tick = (t, level = 1) => noise(t, 0.018, 'bandpass', 6200, 0.1 * level, { q: 3, pan: -0.25 });
+        const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+        const bass = (t, midi, level = 1) => {
+            const frequency = hertz(midi);
+            tone(t, 'sawtooth', frequency, frequency, 0.1, 0.3 * level, 0.2, { lowpass: 380, attack: 0.006 });
+            tone(t, 'sine', frequency, frequency, 0.1, 0.34 * level, 0.22, { attack: 0.006 });
+        };
+        // Szarpana struna (Karplus-Strong z dostrojeniem ułamkowym): barwa koto.
+        const strings = new Map();
+        const string = (midi) => {
+            if (strings.has(midi)) return strings.get(midi);
+            const period = RATE / hertz(midi) - 0.5;
+            let size = Math.floor(period), fraction = period - size;
+            if (fraction < 0.1) { size -= 1; fraction += 1; }
+            const coefficient = (1 - fraction) / (1 + fraction);
+            const buffer = ctx.createBuffer(1, Math.floor(RATE * 1.9), RATE), data = buffer.getChannelData(0);
+            const line = new Float32Array(size);
+            let smooth = 0;
+            for (let index = 0; index < size; index++) { smooth = smooth * 0.35 + (random() * 2 - 1) * 0.65; line[index] = smooth; }
+            const damping = midi > 84 ? 0.9975 : 0.9962;
+            let position = 0, lastIn = 0, lastOut = 0, peak = 0;
+            for (let index = 0; index < data.length; index++) {
+                const next = (position + 1) % size;
+                const sample = line[position];
+                data[index] = sample;
+                const averaged = (sample + line[next]) * 0.5 * damping;
+                const tuned = coefficient * averaged + lastIn - coefficient * lastOut;
+                lastIn = averaged; lastOut = tuned;
+                line[position] = tuned;
+                position = next;
+                peak = Math.max(peak, Math.abs(sample));
+            }
+            for (let index = 0; index < data.length; index++) data[index] *= (1 / peak) * Math.min(1, (data.length - index) / 4000);
+            strings.set(midi, buffer);
+            return buffer;
+        };
+        const pluck = (t, midi, level = 1, { send = 0.3, pan = 0 } = {}) => {
+            const source = ctx.createBufferSource();
+            source.buffer = string(midi);
+            const gain = ctx.createGain();
+            gain.gain.value = 0.34 * level;
+            source.connect(gain);
+            route(gain, send, pan);
+            source.start(t);
+        };
+        const impact = (t, level = 1) => {
+            tone(t, 'sine', 78, 36, 0.4, 0.8 * level, 0.85, { attack: 0.004 });
+            noise(t, 0.3, 'lowpass', 1100, 0.3 * level, { send: 0.3 });
+            noise(t, 0.9, 'highpass', 5200, 0.12 * level, { send: 0.4, attack: 0.004 });
+        };
+        const riser = (from, to, level = 1) => {
+            const source = ctx.createBufferSource();
+            source.buffer = noiseBuffer; source.loop = true;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass'; filter.Q.value = 1.3;
+            filter.frequency.setValueAtTime(350, from);
+            filter.frequency.exponentialRampToValueAtTime(7500, to);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, from);
+            gain.gain.exponentialRampToValueAtTime(0.3 * level, to - 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, to + 0.03);
+            source.connect(filter).connect(gain);
+            route(gain, 0.2);
+            source.start(from); source.stop(to + 0.06);
+        };
+        const whoosh = (t, length, level = 1, up = true) => {
+            const start = Math.max(0, t - length * 0.55);
+            noise(start, length, 'bandpass', up ? 500 : 4200, 0.2 * level, { q: 0.9, attack: length * 0.5, to: up ? 4200 : 500, send: 0.15 });
+        };
+
+        const beat = (n) => n * BEAT;
+        // Perkusja: stopa na każde uderzenie, werbel na 2 i 4, hi-hat od taktu 2.
+        for (let n = 0; n <= 36; n++) {
+            kick(beat(n), n < 4 ? 0.72 : 1);
+            if (n % 2 === 1 && n < 36) snare(beat(n), n < 4 ? 0.7 : 1);
+        }
+        for (let n = 4; n < 36; n += 0.5) hat(beat(n), n % 1 ? 1 : 0.45);
+        for (let n = 16; n < 36; n += 0.25) if ((n * 4) % 2 === 1) hat(beat(n), 0.3);
+        // Narastanie przed urządzeniami (uderzenia 14-15), krótsze przejścia przed motywem i planszą.
+        for (let n = 14; n < 15; n += 0.5) snare(beat(n) + 0.0001, 0.45 + (n - 14) * 0.2);
+        for (let n = 15; n < 15.5; n += 0.25) snare(beat(n) + 0.0001, 0.55 + (n - 15) * 0.4);
+        for (let n = 15.5; n < 16; n += 0.125) snare(beat(n), 0.7 + (n - 15.5) * 0.5);
+        riser(beat(14), beat(16), 1);
+        for (const turn of [24, 32]) {
+            for (let n = turn - 0.75; n < turn; n += 0.25) snare(beat(n), 0.6 + (n - turn + 0.75) * 0.4);
+            riser(beat(turn - 1), beat(turn), 0.7);
+        }
+        // Uderzenia zmian scen.
+        for (const [n, level] of [[4, 0.6], [8, 0.6], [12, 0.6], [16, 1], [24, 1], [32, 1], [36, 1.05]]) impact(beat(n), level);
+        // Świsty masek.
+        for (const [time, length, up] of [[1.5, 0.34, true], [4.0, 0.28, true], [6.0, 0.28, false], [8.0, 0.3, true], [9.0, 0.4, false], [12.1, 0.55, true], [13.03, 0.3, true], [14.17, 0.55, false], [15.06, 0.4, true], [16.0, 0.3, true]]) whoosh(time, length, 1, up);
+        // Bas: ósemki na prymie taktu.
+        const roots = [null, 38, 35, [31, 31, 33, 33], 38, 35, 31, 33, 38];
+        roots.forEach((root, bar) => {
+            if (root === null) return;
+            for (let step = 0; step < 8; step++) {
+                const midi = Array.isArray(root) ? root[Math.floor(step / 2)] : root;
+                bass(beat(bar * 4 + step / 2), midi, step % 2 ? 1 : 0.55);
+            }
+        });
+        // Tło: kwinta D + A od sceny z urządzeniami.
+        for (const [midi, detune] of [[50, -4], [57, 3], [62, 5]]) {
+            const oscillator = ctx.createOscillator();
+            oscillator.type = 'triangle'; oscillator.frequency.value = hertz(midi); oscillator.detune.value = detune;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, 7);
+            gain.gain.exponentialRampToValueAtTime(0.03, 8);
+            gain.gain.setValueAtTime(0.03, 18);
+            gain.gain.exponentialRampToValueAtTime(0.0001, 19.6);
+            oscillator.connect(gain); route(gain, 0.5);
+            oscillator.start(7); oscillator.stop(19.7);
+        }
+        // Motyw koto w skali yo (D E G A B).
+        const hookNotes = [[0, 62], [0.1, 64], [0.25, 67], [0.375, 69], [0.5, 71], [0.75, 74], [1.0, 81]];
+        for (const [time, midi] of hookNotes) pluck(time, midi, 0.9, { pan: -0.15 });
+        const landing = [74, 76, 79, 81, 83, 81, 79, 76, 79, 81, 83, 86];
+        landing.forEach((midi, index) => {
+            pluck(beat(4 + index), midi, 1.1, { pan: 0.1 });
+            pluck(beat(4 + index), midi - 12, 0.6, { pan: -0.2 });
+            pluck(beat(4.5 + index), [69, 71, 74][Math.floor(index / 4)], 0.42, { pan: 0.3 });
+        });
+        const riffs = [
+            [86, 83, 81, 83, 79, 81, 76, 79],
+            [88, 86, 83, 86, 81, 83, 79, 81],
+            [86, 83, 81, 83, 79, 81, 76, 79],
+            [88, 86, 83, 86, 81, 83, 86, 88],
+        ];
+        riffs.forEach((riff, bar) => riff.forEach((midi, step) => {
+            pluck(beat(16 + bar * 4 + step / 2), midi, step % 2 ? 0.7 : 1, { pan: step % 2 ? 0.25 : -0.1 });
+            if (step % 2 === 0) pluck(beat(16 + bar * 4 + step / 2), midi - 12, 0.5, { pan: -0.3 });
+        }));
+        [[32, 86], [33, 81], [34, 83], [35, 81]].forEach(([n, midi]) => {
+            pluck(beat(n), midi, 1.05); pluck(beat(n), midi - 12, 0.6, { pan: -0.2 }); pluck(beat(n + 0.5), 79, 0.45, { pan: 0.3 });
+        });
+        [50, 57, 62, 69, 74, 76].forEach((midi, index) => pluck(beat(36) + index * 0.014, midi, 0.95, { send: 0.6, pan: (index - 2.5) * 0.14 }));
+        tone(beat(36), 'sine', hertz(38), hertz(38), 0.1, 0.4, 1.5, { attack: 0.01 });
+        // Tykanie licznika przed każdym lądowaniem liczby.
+        const lands = [...trees.map((_, index) => [treeLand(index), 0.42]), [5.0, 0.46], [7.0, 0.44], [7.5, 0.4]];
+        for (const [land, length] of lands) {
+            for (let time = land - length; time < land - 0.01; time += 0.052) tick(time, 0.5 + 0.5 * (1 - (land - time) / length));
+        }
+        return ctx.startRendering();
+    };
+})();
+</script>
+</body>
+</html>
