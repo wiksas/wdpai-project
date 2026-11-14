@@ -1,0 +1,16 @@
+Logowanie
+Nowe konto
+dark_mode
+Wróć do swojego ogrodu
+
+Zaloguj się, aby sprawdzić stan i dzisiejsze potrzeby swoich drzew.
+
+Login lub adres e-mail
+person
+Hasło
+lock
+visibility
+Zaloguj się
+
+info
+Konto demonstracyjne: login admin, hasło admin.

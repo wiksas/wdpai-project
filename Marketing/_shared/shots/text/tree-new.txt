@@ -1,0 +1,29 @@
+arrow_back
+Wróć do kolekcji
+Dodaj drzewko do kolekcji
+
+Podaj, co wiesz o okazie. Karta okazu zacznie od wartości startowych (wilgotność 60%), a zapisy podlania i zdjęcia w skanerze Kliniki uzupełnią resztę.
+
+Nazwa drzewka
+Przybliżony wiek (lata)
+Gatunek
+Nazwa łacińska (opcjonalnie)
+Rodzaj
+Iglaste
+sosna, jałowiec, cis
+Liściaste
+klon, wiąz, zelkowa
+Styl
+Chokkan: formalny pion
+Moyogi: swobodny pion
+Shakan: pień pochylony
+Kengai: pełna kaskada
+Hokidachi: miotła
+Fukinagashi: smagany wiatrem
+Donica (opcjonalnie)
+Zdjęcie (opcjonalnie)
+
+JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem (limit 2 MB). Bez zdjęcia okaz dostanie zdjęcie zastępcze.
+
+Dodaj do kolekcji
+Anuluj

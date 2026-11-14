@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: plansze na komputer i grafiki społecznościowe</title>
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<style>
+/*
+  Eksport: node Marketing/_shared/still.mjs Marketing/02-desktop-social --sheet
+  Zrzuty w shots/ robi capture.mjs w tej samej skali, w jakiej stoją tutaj (szerokość obrazka = szerokość pliku).
+  Design Read: plansze sklepowe i grafiki społecznościowe aplikacji do bonsai, papier washi i tusz,
+  dial ENERGY 2 / RHYTHM 2 / MOTION 1 (grafiki statyczne).
+*/
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--c-surface-highest); padding: 40px; display: grid; gap: 40px; justify-items: start; }
+img { display: block; }
+
+.panel {
+    position: relative;
+    overflow: hidden;
+    background: var(--c-surface);
+    color: var(--c-on-surface);
+    font-family: var(--font-sans);
+    --ink: var(--c-primary);
+    --accent: var(--c-tertiary);
+    --soft: var(--c-on-surface-variant);
+    --quiet: var(--c-secondary);
+}
+/* Ciemny pas z aplikacji (protokół ratunkowy): tło planszy, tekst w barwach pasa. */
+.panel--band {
+    background: var(--c-band);
+    --ink: var(--c-on-band);
+    --accent: var(--c-tertiary-on-dark);
+    --soft: var(--c-on-band-variant);
+    --quiet: var(--c-on-band-variant);
+}
+.desk { width: 2880px; height: 1800px; --u: 2px; }
+
+/* Znak + KOMOREBI + 木漏れ日, układ jak w nagłówku aplikacji (.brand). */
+.lockup { position: absolute; display: flex; align-items: center; gap: calc(7 * var(--u)); color: var(--ink); white-space: nowrap; }
+.lockup__mark { width: calc(44 * var(--u)); height: calc(44 * var(--u)); border-radius: 23%; overflow: hidden; box-shadow: 0 0 0 calc(0.5 * var(--u)) var(--c-divider); flex: none; }
+.lockup__mark img { width: 100%; height: 100%; }
+.lockup__text { display: flex; flex-direction: column; gap: calc(1 * var(--u)); }
+.lockup__name { font-family: var(--font-serif); font-size: calc(24 * var(--u)); line-height: 1.1; letter-spacing: 0.06em; }
+.lockup__tag { font-size: calc(12 * var(--u)); line-height: 1.2; font-weight: 500; letter-spacing: 0.12em; color: var(--soft); }
+.lockup__where { margin-left: calc(9 * var(--u)); padding-left: calc(16 * var(--u)); border-left: var(--u) solid var(--c-outline-variant); font-size: calc(16 * var(--u)); line-height: calc(36 * var(--u)); color: var(--quiet); }
+.panel--band .lockup__where { border-color: var(--c-band-raised); }
+.term-jp { font-family: "Zen Old Mincho", serif; font-style: normal; margin-left: 0.3em; }
+.term-ro { font-family: var(--font-serif); font-style: italic; }
+
+.head { position: absolute; font-family: var(--font-serif); font-weight: 400; font-size: 140px; line-height: 1.08; letter-spacing: -0.012em; color: var(--ink); white-space: nowrap; }
+.head em { font-style: italic; color: var(--accent); }
+.sub { font-size: 46px; line-height: 1.45; color: var(--soft); }
+.copy { position: absolute; display: flex; flex-direction: column; gap: 52px; }
+.copy .head { position: static; }
+
+/* Okno przeglądarki: neutralna ramka, bez znaków przeglądarek. */
+.win { position: absolute; border: 2px solid var(--c-outline-variant); border-radius: 22px; overflow: hidden; background: var(--c-surface-lowest); box-shadow: var(--shadow-lg); }
+.panel--band .win { border-color: var(--c-band-raised); box-shadow: none; }
+.win__bar { position: relative; height: 64px; background: var(--c-surface-container); border-bottom: 2px solid var(--c-divider); }
+.win__dots { position: absolute; left: 30px; top: 23px; display: flex; gap: 14px; }
+.win__dots i { width: 18px; height: 18px; border-radius: 50%; background: var(--c-outline-variant); }
+.win__url { position: absolute; top: 12px; left: 50%; width: 520px; margin-left: -260px; height: 40px; border-radius: 6px; background: var(--c-surface-lowest); box-shadow: inset 0 0 0 2px var(--c-divider); font-size: 22px; line-height: 38px; text-align: center; color: var(--c-on-surface-variant); letter-spacing: 0.02em; }
+
+/* Wycinek prawdziwego elementu interfejsu przypięty obok okna (warstwa nad treścią, stąd cień). */
+.pin { position: absolute; background: var(--c-surface-lowest); border: 2px solid var(--c-outline-variant); border-radius: 24px; box-shadow: var(--shadow-lg); }
+
+.phone { position: absolute; padding: 18px; border-radius: 76px; background: var(--c-on-surface); box-shadow: var(--shadow-lg); }
+.phone img { border-radius: 58px; }
+[data-theme="dark"] .phone, .panel[data-theme="dark"] .phone { background: var(--c-surface-highest); box-shadow: 0 0 0 2px var(--c-outline-variant), var(--shadow-lg); }
+
+/* 01 Kolekcja: tekst po lewej, okno wychodzi za prawą krawędź (cięcie między kolumnami strony). */
+.d1 .copy { left: 160px; bottom: 160px; }
+.d1 .win { left: 1286px; top: 168px; }
+.d1 .win__url { left: 797px; }
+
+/* 02 Karta okazu: tekst u góry, okno wychodzi dołem, obok przypięty wycinek wilgotności w powiększeniu. */
+.d2 .head { left: 160px; top: 256px; }
+.d2 .sub { position: absolute; left: 160px; top: 444px; }
+.d2 .win { left: 160px; top: 584px; }
+.d2 .pin { right: 160px; top: 890px; padding: 44px; }
+
+/* 03 Harmonogram na ciemnym pasie: okno wchodzi z lewej (panel boczny poza kadrem), tekst po prawej. */
+.d3 .win { left: -461px; top: 200px; }
+.d3 .win__url { left: 1254px; }
+.d3 .lockup { left: 1740px; top: 120px; }
+.d3 .copy { left: 1740px; bottom: 160px; width: 980px; }
+
+/* 04 Klinika: tekst u góry po lewej, okno po prawej, pas protokołu ratunkowego przypięty u dołu. */
+.d4 .copy { left: 160px; top: 290px; width: 1100px; }
+.d4 .win { left: 1394px; top: 200px; }
+.d4 .win__url { left: 743px; }
+.d4 .band-crop { position: absolute; left: 160px; bottom: 160px; border-radius: 17px; box-shadow: var(--shadow-lg); }
+
+/* 05 Studio: plansza zamykająca, oś środkowa. */
+.d5 .lockup { left: 50%; top: 120px; transform: translateX(-50%); }
+.d5 .head { left: 0; right: 0; top: 256px; text-align: center; }
+.d5 .sub { position: absolute; left: 0; right: 0; top: 444px; text-align: center; }
+.d5 .win { left: 320px; top: 584px; }
+
+/* Komputer i telefon: ten sam ekran Kolekcji, telefon zasłania panel boczny okna. */
+.duo .copy { left: 160px; bottom: 160px; width: 1000px; }
+.duo .win { left: 1422px; top: 200px; }
+.duo .win__url { left: 729px; }
+.duo .phone { left: 1240px; top: 330px; }
+
+.lockup--tl { left: 160px; top: 120px; }
+
+/* Grafiki społecznościowe */
+.addr { position: absolute; font-size: 22px; line-height: 1.2; letter-spacing: 0.01em; color: var(--quiet); white-space: nowrap; }
+
+.og { width: 1200px; height: 630px; --u: 1.4px; }
+.og .lockup { left: 56px; top: 52px; }
+.og .head { left: 56px; top: 190px; font-size: 62px; line-height: 1.12; }
+.og .addr { left: 56px; bottom: 52px; }
+.og .crop { position: absolute; left: 519px; }
+
+.sq { width: 1080px; height: 1080px; --u: 1.6px; }
+.sq .lockup { left: 64px; top: 64px; }
+.sq .addr { right: 64px; top: 88px; }
+.sq .head { left: 64px; top: 196px; font-size: 84px; }
+.sq .crop { position: absolute; right: 64px; bottom: 64px; border-radius: 19px; }
+.sq .caption { position: absolute; left: 64px; bottom: 64px; color: var(--ink); }
+.sq .caption .term-ro { display: block; font-size: 50px; line-height: 1.15; }
+.sq .caption .term-jp { display: block; margin: 6px 0 22px; font-size: 44px; line-height: 1.15; color: var(--soft); }
+.sq .caption small { display: block; font-size: 24px; line-height: 1.4; color: var(--soft); }
+
+.pt { width: 1080px; height: 1350px; --u: 1.6px; }
+.pt .lockup { left: 64px; top: 64px; }
+.pt .addr { right: 64px; top: 88px; }
+.pt .head { left: 64px; top: 214px; font-size: 80px; line-height: 1.1; }
+.pt .crop { position: absolute; left: 79px; top: 470px; border-radius: 24px 24px 0 0; }
+
+.bn { width: 1500px; height: 500px; --u: 1.4px; }
+.bn .lockup { left: 56px; top: 52px; }
+.bn .head { left: 56px; top: 164px; font-size: 60px; line-height: 1.14; }
+.bn .addr { left: 56px; bottom: 48px; }
+.bn .crop { position: absolute; left: 790px; top: 157px; }
+</style>
+</head>
+<body>
+
+<!-- 01 Kolekcja -->
+<section class="panel desk d1" data-shot="desktop-01" data-theme="light">
+    <div class="lockup lockup--tl">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Kolekcja</span>
+    </div>
+    <div class="copy">
+        <h2 class="head">Widać, które<br>drzewko<br><em>czeka na wodę</em>.</h2>
+        <p class="sub">Kolekcja zaczyna od okazów,<br>które wymagają zabiegu teraz.</p>
+    </div>
+    <div class="win">
+        <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-collection.png" width="2240" height="1400" alt="Kolekcja: lista drzewek wymagających zabiegu, na górze Zelkova z zaleconą kąpielą korzeniową">
+    </div>
+</section>
+
+<!-- 02 Karta okazu -->
+<section class="panel desk d2" data-shot="desktop-02" data-theme="light">
+    <div class="lockup lockup--tl">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Karta okazu</span>
+    </div>
+    <h2 class="head">Każde drzewko ma <em>swoją kartę</em>.</h2>
+    <p class="sub">Stan na dziś, wilgotność bryły, historia zabiegów i harmonogram okazu na jednej stronie.</p>
+    <div class="win">
+        <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-specimen.png" width="2240" height="1330" alt="Karta okazu Zelkova: styl korony, podłoże, stan na dziś i harmonogram okazu">
+    </div>
+    <div class="pin"><img src="shots/c-moisture.png" width="617" height="497" alt="Wilgotność bryły 18%, krytyczna. Ostatnie podlanie: 3 dni temu. Przycisk Zarejestruj podlanie"></div>
+</section>
+
+<!-- 03 Harmonogram -->
+<section class="panel panel--band desk d3" data-shot="desktop-03" data-theme="light">
+    <div class="win">
+        <div class="win__bar"><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-schedule.png" width="2048" height="1600" alt="Harmonogram: pora Rittō, tydzień 46, zadania na dziś i okno sezonowe">
+    </div>
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Harmonogram</span>
+    </div>
+    <div class="copy">
+        <h2 class="head">Rok bonsai<br>ma <em>24 pory</em>.</h2>
+        <p class="sub">Harmonogram pokazuje bieżącą porę sekki, zadania na dziś i okno sezonowe.</p>
+    </div>
+</section>
+
+<!-- 04 Klinika -->
+<section class="panel desk d4" data-shot="desktop-04" data-theme="light">
+    <div class="lockup lockup--tl">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Klinika</span>
+    </div>
+    <div class="copy">
+        <h2 class="head">Zdjęcie zamiast<br><em>zgadywania</em>.</h2>
+        <p class="sub">Skaner w Klinice ocenia zdjęcie drzewka, a protokół ratunkowy dopisuje 3 kroki do harmonogramu.</p>
+    </div>
+    <div class="win">
+        <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-clinic.png" width="2176" height="1700" alt="Klinika: skaner zdjęcia z wyborem części drzewka i polem na zdjęcie">
+    </div>
+    <img class="band-crop" src="shots/c-protocol.png" width="1299" height="596" alt="Protokół ratunkowy przy przesuszeniu: kąpiel zanurzeniowa, półcień, przerwa w nawożeniu. Przycisk Dodaj 3 kroki do harmonogramu">
+</section>
+
+<!-- 05 Studio formowania -->
+<section class="panel desk d5" data-shot="desktop-05" data-theme="light">
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Studio formowania <span class="term-ro">Zōkei</span><span class="term-jp">造形</span></span>
+    </div>
+    <h2 class="head">Najpierw rysunek, <em>potem nożyce</em>.</h2>
+    <p class="sub">Pięć klasycznych stylów, kalendarz zabiegów dla gatunku, dobór drutu i próbne cięcie.</p>
+    <div class="win">
+        <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-studio.png" width="2240" height="1330" alt="Studio formowania: pięć stylów i rysunek drzewka Moyogi z trójkątem korony">
+    </div>
+</section>
+
+<!-- Komputer i telefon, motyw jasny -->
+<section class="panel desk duo" data-shot="duo-light" data-theme="light">
+    <div class="lockup lockup--tl">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Motyw jasny</span>
+    </div>
+    <div class="copy">
+        <h2 class="head">Na komputerze<br>i <em>w telefonie</em>.</h2>
+        <p class="sub">KOMOREBI działa w przeglądarce, więc tę samą kolekcję masz przy biurku i przy drzewku.</p>
+    </div>
+    <div class="win">
+        <div class="win__bar"><span class="win__url">localhost:8080</span></div>
+        <img src="shots/duo-desktop-light.png" width="2048" height="1280" alt="Kolekcja w oknie przeglądarki, motyw jasny">
+    </div>
+    <div class="phone"><img src="shots/duo-mobile-light.png" width="624" height="1350" alt="Kolekcja na telefonie, motyw jasny"></div>
+</section>
+
+<!-- Komputer i telefon, motyw ciemny -->
+<section class="panel desk duo" data-shot="duo-dark" data-theme="dark">
+    <div class="lockup lockup--tl">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+        <span class="lockup__where">Motyw ciemny</span>
+    </div>
+    <div class="copy">
+        <h2 class="head">Ten sam ogród<br><em>po zmroku</em>.</h2>
+        <p class="sub">Motyw ciemny włączasz przełącznikiem albo zostawiasz ustawieniu systemu.</p>
+    </div>
+    <div class="win">
+        <div class="win__bar"><span class="win__url">localhost:8080</span></div>
+        <img src="shots/duo-desktop-dark.png" width="2048" height="1280" alt="Kolekcja w oknie przeglądarki, motyw ciemny">
+    </div>
+    <div class="phone"><img src="shots/duo-mobile-dark.png" width="624" height="1350" alt="Kolekcja na telefonie, motyw ciemny"></div>
+</section>
+
+<!-- Karta podglądu linku -->
+<section class="panel og" data-shot="og-1200x630" data-theme="light">
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+    </div>
+    <h2 class="head">Dziennik<br>i kalendarz<br><em>Twoich bonsai</em>.</h2>
+    <p class="addr">github.com/wiksas/wdpai-project</p>
+    <img class="crop" style="top: 105px" src="shots/c-season.png" width="625" height="130" alt="Rittō 立冬, Początek zimy. Pora 19 z 24 sekki">
+    <img class="crop" style="top: 259px" src="shots/c-week.png" width="625" height="266" alt="Tydzień 46, 9 do 15 listopada, z liczbą zabiegów na każdy dzień">
+</section>
+
+<!-- Post kwadratowy -->
+<section class="panel panel--band sq" data-shot="post-1080x1080" data-theme="light">
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+    </div>
+    <p class="addr">github.com/wiksas/wdpai-project</p>
+    <h2 class="head">Styl zaczyna się<br><em>od rysunku</em>.</h2>
+    <p class="caption"><span class="term-ro">Moyogi</span><span class="term-jp" style="margin-left: 0">模様木</span><small>Pionowy swobodny,<br>jeden z pięciu stylów<br>w Studio formowania</small></p>
+    <img class="crop" src="shots/c-diagram.png" width="658" height="607" alt="Rysunek drzewka w stylu Moyogi z trójkątem korony i numerami cech">
+</section>
+
+<!-- Post pionowy -->
+<section class="panel pt" data-shot="post-1080x1350" data-theme="light">
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+    </div>
+    <p class="addr">github.com/wiksas/wdpai-project</p>
+    <h2 class="head">18% wilgotności.<br><em>Pora na kąpiel korzeni</em>.</h2>
+    <img class="crop" src="shots/c-status.png" width="922" height="1192" alt="Stan na dziś okazu Zelkova: zalecana kąpiel korzeniowa, wilgotność bryły 18%, krytyczna">
+</section>
+
+<!-- Baner -->
+<section class="panel bn" data-shot="banner-1500x500" data-theme="light">
+    <div class="lockup">
+        <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
+        <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
+    </div>
+    <h2 class="head">Bonsai rośnie <em>latami</em>.<br>Twoje notatki<br>powinny nadążać.</h2>
+    <p class="addr">github.com/wiksas/wdpai-project</p>
+    <img class="crop" src="shots/c-styles.png" width="1392" height="186" alt="Style formowania: Chokkan, Moyogi, Shakan">
+</section>
+
+</body>
+</html>

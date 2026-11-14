@@ -1,0 +1,116 @@
+Klinika
+
+Co dolega drzewku?
+
+Wgraj zdjęcie drzewka: model wizyjny przygląda się mu i podpowiada, czy drzewko usycha, czy jest przelane albo ma inny kłopot, oraz co zrobić. Wynik trafia do historii. Pytania o objawy i zabiegi zadasz konsultantowi, który odpowiada z bazy porad pielęgnacyjnych.
+
+Skaner zdjęcia
+
+Model ocenia to, co widać na zdjęciu, i podaje pewność wyniku. To podpowiedź, nie diagnoza: przy niskiej pewności sprawdź podłoże palcem.
+
+Co jest na zdjęciu?
+Liście i igły
+Kora i pień
+Podłoże i korzenie
+Drutowanie
+Co się ostatnio działo z drzewkiem? (opcjonalnie)
+
+Opis pomaga wybrać przyczynę i zalecenia. Po zmianie opisu zdjęcie zostanie ocenione ponownie.
+
+add_photo_alternate
+Wybierz zdjęcie albo upuść je tutaj
+Światło dzienne, ostre zbliżenie. Przy pytaniu o podlewanie złap w kadr liście lub igły razem z wierzchem podłoża. JPG, PNG lub WebP; duże zdjęcia zmniejszamy przed wysłaniem.
+Okaz z kolekcji
+Bez przypisania
+Matsu, Pinus thunbergii
+Momiji, Acer palmatum
+Shimpaku, Juniperus chinensis
+Zelkova, Zelkova serrata
+
+Skan pojawi się na karcie wybranego okazu i zostanie porównany z jego poprzednim skanem. Kroki dodane do harmonogramu też trafią do tego okazu.
+
+save
+Zapisz skan
+Twoje skany
+
+Zapisane: 0
+
+Nie masz jeszcze zapisanych skanów. Wybierz zdjęcie w skanerze i kliknij „Zapisz skan”, a wynik pojawi się tutaj.
+
+add_photo_alternate
+Wybierz zdjęcie
+Konsultant
+
+Odpowiada model językowy, który zna Twoją kolekcję i ostatni skan, pamięta rozmowę (zapisuje się na koncie) i opiera się na poradach o podlewaniu, przesadzaniu, szkodnikach, drucie i zimowaniu. To podpowiedź, nie diagnoza. Gdy model jest niedostępny, odpowiada gotowa porada z bazy.
+
+Częste pytania
+
+Jak sprawdzić, czy gałązka jeszcze żyje pod korą?
+Kiedy bezpiecznie podlać po kąpieli zanurzeniowej?
+Czy usuwać zżółknięte igły z zeszłego roku?
+Jak dawkować chelat żelaza przy chlorozie?
+
+Konsultant
+
+Opisz, co się zmieniło i na której części drzewka, albo zapytaj o konkretny zabieg, np. „kiedy przesadzać sosnę?”.
+
+Twoje pytanie
+send
+Protokół ratunkowy przy przesuszeniu
+
+Na wypadek, gdy podłoże wyschło na całej głębokości, a igły lub liście straciły jędrność. Kroki trafią do harmonogramu na dziś jako zadania do odhaczenia.
+
+1
+Kąpiel zanurzeniowa (15–20 min)
+
+Zanurz donicę po krawędź w miękkiej, odstanej wodzie lub deszczówce i trzymaj, aż z podłoża przestaną wypływać bąbelki powietrza.
+
+2
+Półcień przez 5–7 dni
+
+Przenieś drzewko w miejsce osłonięte od słońca i wiatru. Nie przycinaj i nie drutuj osłabionego okazu.
+
+3
+Przerwa w nawożeniu (14 dni)
+
+Wstrzymaj nawozy, zwłaszcza azotowe, do pojawienia się nowych przyrostów. Wilgotność bryły sprawdzaj rano i wieczorem.
+
+event_available
+Dodaj 3 kroki do harmonogramu
+Typowe kłopoty według gatunku
+
+Problemy, które najczęściej spotykają popularne gatunki bonsai, i pierwszy krok zaradczy.
+
+Wszystkie
+Iglaste
+Liściaste
+
+Sosna czarna
+Kuromatsu
+黒松
+
+Żółknące igły
+
+Jesienią sosna zrzuca 2–3-letnie igły z wnętrza korony i to jest normalne. Żółknące świeże wierzchołki wskazują raczej na chlorozę albo przesuszenie: sprawdź wilgotność bryły i odczyn podłoża.
+
+Klon palmowy
+Momiji
+紅葉
+
+Zasychające brzegi liści
+
+Wiatr i ostre popołudniowe słońce przypalają cienkie liście klonu. Latem ustaw drzewko w półcieniu, osłoń je od wiatru i podlewaj rano, nie w pełnym słońcu.
+
+Jałowiec chiński
+Shimpaku
+真柏
+
+Przędziorki
+
+Szarawy nalot i delikatna pajęczynka między łuskami to zwykle przędziorki. Potrząśnij gałązką nad białą kartką, spłucz koronę strumieniem wody i powtórz oprysk olejkiem neem po 7 dniach.
+
+Wiąz drobnolistny
+
+Gnijące korzenie
+
+Wiąz źle znosi stale mokre, zbite podłoże. Czarne, gąbczaste korzenie usuń przy przesadzaniu, a podłoże wymień na gruboziarniste (akadama z kiryu).

@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: film 15 s, pasek wilgotności</title>
+<!--
+FILM 03 "OBIEKT" · 1920x1080 · 60 kl./s · 15,0 s · 120 BPM (takt = 0,5 s, 30 taktów)
+
+OBIEKT PRZEWODNI: terakotowy pasek wilgotności Zelkovy (18%) z karty „Wymaga zabiegu teraz” w Kolekcji.
+To jedyny terakotowy kształt w filmie; w każdej scenie zmienia rolę:
+  kreska przez pytanie -> pasek 18% -> pasek po kąpieli -> pole wyboru zadania -> linia skanera -> donica w Studio -> donica znaku.
+Terakota poza obiektem: tylko słowo kluczowe sceny (tak jak w aplikacji: „Zalecana kąpiel korzeniowa” z przyciskiem zabiegu, „Pilne”, na końcu „kiedy podlać”).
+
+SCENARIUSZ (takt po takcie; t = takt * 0,5 s)
+HAK
+ 0  0,0  Duży krój: „Podlane wczoraj” wychodzi zza maski.
+ 1  0,5  „czy tydzień temu?” wychodzi zza maski.
+ 2  1,0  Uderzenie: pasek przelatuje z lewej przez środek liter i przekreśla pytanie.
+ 2½ 1,25 Obie połowy liter wsuwają się w pasek i znikają za jego krawędzią.
+ 3  1,5  Pasek kurczy się do 18% toru; z paska wysuwa się odpowiedź z aplikacji:
+         „Wilgotność podłoża 18% (krytyczna), podlano: 3 dni temu”.
+KOLEKCJA (zapis kąpieli korzeni)
+ 4  2,0  Uderzenie: kamera odjeżdża, wokół paska rozkłada się karta Zelkovy (zdjęcie, nazwa, zalecenie); z paska wysuwa się przycisk.
+ 5  2,5  Wjeżdża kursor, kamera dojeżdża do paska i przycisku.
+ 6  3,0  Klik „Zapisz kąpiel korzeni”: pasek wypełnia tor, stary odczyt chowa się za maskę.
+ 7  3,5  Rozwija się komunikat „Zarejestrowano podlanie: Zelkova.”.
+HARMONOGRAM (odhaczenie zadania)
+ 8  4,0  Uderzenie: karta składa się do paska, pasek ściąga się w pole wyboru; wokół niego rozkłada się zadanie „Podlanie: Zelkova (Wiąz japoński)”.
+ 9  4,5  Kursor jedzie do pola, kamera dojeżdża.
+10  5,0  Klik: pole wypełnia się, rośnie znak wykonania, tytuł zostaje przekreślony.
+11  5,5  „Pilne” chowa się za maskę, kursor wyjeżdża po zdjęcie.
+KLINIKA (skaner zdjęcia)
+12  6,0  Uderzenie: pole rozciąga się w linię na górnej krawędzi strefy zdjęcia; rozkłada się „Skaner zdjęcia”.
+13  6,5  Kursor wciąga zdjęcie Zelkovy zza prawej krawędzi kadru (przeciąganie).
+14  7,0  Upuszczenie: zdjęcie rozrasta się do kadru podglądu, linia (obiekt) rusza w dół.
+15  7,5  „Model przygląda się drzewku…”, linia dochodzi do dołu zdjęcia.
+STUDIO (styl formowania) i PUENTA
+16  8,0  Uderzenie: zdjęcie zwija się w linię, linia grubieje w donicę; rozkłada się panel rysunku i pięć stylów.
+17  8,5  Ostatnie karty stylów, przełącznik trójkąta korony; kursor jedzie do stylów.
+18  9,0  Klik „Chokkan 直幹”: z donicy wyrasta prosty pień, obok „Pień prosty”.
+19  9,5  Kursor przechodzi na „Moyogi 模様木” (obramowanie pod kursorem).
+20 10,0  NAJMOCNIEJSZY TAKT: klik „Moyogi”, Chokkan chowa się w donicy, wyrasta drzewo faliste; kamera dojeżdża.
+21 10,5  Trójkąt korony z numerami i trzy cechy stylu.
+22 11,0  Uderzenie: panel rysunku ściąga się w kafelek znaku, rysunek od donicy w górę zamienia się w znak; kamera odjeżdża. Donica zostaje: obiekt jest częścią znaku.
+23 11,5  Zza korony wychodzi słońce, rozchodzą się promienie.
+PLANSZA KOŃCOWA
+24 12,0  Uderzenie: „KOMOREBI” wysuwa się zza kafelka.
+25 12,5  „木漏れ日”.
+26 13,0  „Wiesz, kiedy podlać”.
+27 13,5  „i co dolega drzewku.”
+28 14,0  „github.com/wiksas/wdpai-project”, kursor jedzie do adresu.
+29 14,5  Klik: pod adresem rozwija się podkreślenie. Koniec 15,0.
+
+Kamera: jedna dla całego świata, ciągła (każda scena startuje od powiększenia poprzedniej), w spoczynku dojeżdża o ok. 4%.
+Dane: wszystkie liczby i teksty pochodzą ze stron konta demonstracyjnego (zrzuty tekstu w _shared/shots/text).
+Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers 4 --sub 5
+-->
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<link rel="stylesheet" href="../../public/css/style.css">
+<link rel="stylesheet" href="../../public/css/pages/dashboard.css">
+<link rel="stylesheet" href="../../public/css/pages/schedule.css">
+<link rel="stylesheet" href="../../public/css/pages/clinic.css">
+<link rel="stylesheet" href="../../public/css/pages/studio.css">
+<style>
+    /* Czas steruje wszystkim: przejścia i animacje aplikacji są wyłączone. */
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    html, body { margin: 0; width: 1920px; height: 1080px; min-height: 0; overflow: hidden; background: var(--c-surface); }
+    #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--c-surface); }
+    #world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+    .scene { position: absolute; left: 0; top: 0; }
+
+    /* Hak */
+    #hook { position: absolute; inset: 0; transform-origin: 960px 540px; }
+    .hk { position: absolute; left: 0; width: 1920px; overflow: hidden; }
+    #hkTop { top: 0; height: 530.4px; }
+    #hkMid { top: 530.4px; height: 19.2px; }
+    #hkBot { top: 549.6px; height: 530.4px; }
+    .hkLine { position: absolute; left: 0; width: 1920px; text-align: center; white-space: nowrap; font-family: var(--font-serif); font-weight: 400; line-height: 1.3; letter-spacing: -0.012em; color: var(--c-primary); }
+    .hw { display: inline-block; }
+
+    /* Obiekt przewodni */
+    #obj { position: absolute; z-index: 3; background: var(--c-tertiary); }
+    #objHole { position: absolute; inset: 2px; border-radius: 2px; background: var(--c-surface-lowest); }
+    #objChk { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--c-on-tertiary); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); }
+    #smear { position: absolute; z-index: 3; }
+
+    /* Kolekcja */
+    #sK { width: 728px; }
+    #kWrap { position: relative; }
+    #kBg { position: absolute; inset: 0; background: var(--c-surface-lowest); border: 1px solid var(--c-divider); border-radius: var(--radius-lg); }
+    #kList { position: relative; background: none; border-color: transparent; }
+    #kMeter .progress__bar { visibility: hidden; }
+    #toast { position: absolute; z-index: 4; white-space: nowrap; }
+
+    /* Harmonogram */
+    #sH { width: 728px; }
+    #sH .schedule-today { margin-top: 0; }
+    #hCheck { visibility: hidden; }
+    #hTitleText { position: relative; display: inline-block; }
+    #hStrike { position: absolute; left: 0; top: 54%; height: 1.5px; width: 0; background: currentColor; }
+
+    /* Klinika */
+    #sM { width: 580px; }
+    #photo { position: absolute; z-index: 2; overflow: hidden; box-sizing: border-box; border: 2px solid var(--c-divider); border-radius: var(--radius-lg); background: var(--c-surface-container); }
+    #photo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+    #mCap { position: absolute; margin: 0; white-space: nowrap; }
+
+    /* Studio */
+    #sS { width: 1088px; }
+    #sDetail { margin-top: 16px; }
+    #sDiagram { position: relative; width: 100%; aspect-ratio: 520 / 480; }
+    #sInfo { position: relative; }
+    #sInfo .studio-detail__info { position: absolute; inset: 0; }
+    #tile { position: absolute; z-index: 2; }
+    .grow { position: absolute; z-index: 4; }
+    .grow svg { display: block; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; background: none; border-radius: 0; overflow: visible; }
+
+    /* Znak i plansza końcowa */
+    #logo { position: absolute; z-index: 4; overflow: hidden; }
+    #logo svg { display: block; width: 100%; height: 100%; max-width: none; }
+    .end { position: absolute; z-index: 2; white-space: nowrap; }
+    #eName { font-family: var(--font-serif); line-height: 1.1; letter-spacing: 0.06em; color: var(--c-primary); }
+    #eTag { font-family: var(--font-sans); font-weight: 500; line-height: 1.2; letter-spacing: 0.08em; color: var(--c-on-surface-variant); }
+    #eLine { font-family: var(--font-serif); line-height: 1.3; color: var(--c-primary); }
+    #eLine span { display: inline-block; }
+    #eLine .key { color: var(--c-tertiary); }
+    #eGit { font-family: var(--font-sans); font-weight: 500; line-height: 1.3; color: var(--c-on-surface-variant); }
+    #eUnder { position: absolute; left: 0; bottom: -0.08em; height: 0.06em; width: 0; background: var(--c-primary); }
+
+    /* Kursor */
+    #cur { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 4px 4px; }
+    #ring { position: absolute; box-sizing: border-box; border: 0 solid var(--c-primary); border-radius: 50%; }
+</style>
+</head>
+<body>
+<div id="stage">
+    <div id="hook" aria-hidden="true">
+        <div class="hk" id="hkTop"><div class="hkLine"><span class="hw a">Podlane wczoraj</span> <span class="hw b">czy tydzień temu?</span></div></div>
+        <div class="hk" id="hkMid"><div class="hkLine"><span class="hw a">Podlane wczoraj</span> <span class="hw b">czy tydzień temu?</span></div></div>
+        <div class="hk" id="hkBot"><div class="hkLine"><span class="hw a">Podlane wczoraj</span> <span class="hw b">czy tydzień temu?</span></div></div>
+    </div>
+
+    <div id="world">
+        <!-- KOLEKCJA: karta „Wymaga zabiegu teraz” (znaczniki i klasy z public/views/collection.html.php) -->
+        <div class="scene" id="sK">
+            <h1 class="dash-head__title" id="kH1">Kolekcja</h1>
+            <section class="dash-due" style="margin-top: 28px">
+                <h2 class="dash-section-title" id="kH2">Wymaga zabiegu teraz</h2>
+                <div id="kWrap">
+                    <div id="kBg"></div>
+                    <ol class="dash-due__list" id="kList">
+                        <li class="dash-due__item dash-due__item--lead is-alert" id="kLi">
+                            <span class="dash-due__media" id="kMedia"><img src="../../public/images/zelkova-bare.jpg" alt="" width="640" height="480"></span>
+                            <div class="dash-due__body">
+                                <h3 class="dash-due__name" id="kName"><span class="term">Zelkova <span lang="ja">欅</span></span></h3>
+                                <p class="dash-due__species" id="kSpecies">Wiąz japoński, <i>Zelkova serrata</i></p>
+                                <p class="dash-due__reason" id="kReason">Zalecana kąpiel korzeniowa</p>
+                                <p class="dash-due__detail" id="kDetail">Przeschnięty rdzeń podłoża Kiryu. Zanurzyć donicę w wodzie po brzeg na 12 minut.</p>
+                                <p class="dash-due__facts" id="kFacts">Wilgotność podłoża 18% (krytyczna), podlano: 3 dni temu</p>
+                                <div class="progress progress--thin dash-due__meter" id="kMeter"><span class="progress__bar progress__bar--terra" style="--value: 18%"></span></div>
+                            </div>
+                            <div class="dash-due__form">
+                                <button type="button" class="btn btn--tertiary dash-due__btn" id="kBtn">Zapisz kąpiel korzeni</button>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+        </div>
+        <div class="toast toast--success" id="toast"><span class="ms" aria-hidden="true">check_circle</span><span class="toast__text">Zarejestrowano podlanie: Zelkova.</span></div>
+
+        <!-- HARMONOGRAM: zadanie na dziś (public/views/schedule.html.php) -->
+        <div class="scene" id="sH">
+            <section class="schedule-today">
+                <header class="schedule-section-head">
+                    <div>
+                        <h2 class="schedule-section-head__title" id="hH2">Zadania na dziś</h2>
+                        <p class="schedule-today__date" id="hDate">Czwartek, 12 listopada, 5 zabiegów</p>
+                    </div>
+                </header>
+                <ul class="schedule-tasks">
+                    <li class="schedule-task" id="hTask">
+                        <div class="schedule-task__form">
+                            <label class="schedule-task__hit"><input class="schedule-task__check" type="checkbox" id="hCheck" tabindex="-1" aria-label="Oznacz jako wykonane: Podlanie: Zelkova (Wiąz japoński)"></label>
+                            <div class="schedule-task__body">
+                                <p class="schedule-task__when" id="hWhen">
+                                    <span class="ms schedule-task__icon" aria-hidden="true">water_drop</span>
+                                    <span>Nawadnianie, Przed 11:30</span>
+                                    <strong class="schedule-task__urgent" id="hUrgent">Pilne</strong>
+                                </p>
+                                <h3 class="schedule-task__title" id="hTitle"><span id="hTitleText">Podlanie: Zelkova (Wiąz japoński)<span id="hStrike"></span></span></h3>
+                                <p class="schedule-task__text" id="hText">Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.</p>
+                                <p class="schedule-task__meta" id="hMeta">
+                                    <span>Zelkova serrata #04 • 8 lat</span>
+                                    <span class="schedule-task__note">Wilgotność 18%</span>
+                                </p>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <!-- KLINIKA: skaner zdjęcia (public/views/clinic.html.php) -->
+        <div class="scene" id="sM">
+            <h2 class="clinic-card__title" id="mH2">Skaner zdjęcia</h2>
+            <div class="clinic-upload" style="margin-top: 20px">
+                <div class="clinic-upload__zone" id="mZone">
+                    <span class="ms clinic-upload__icon" id="mIcon" aria-hidden="true">add_photo_alternate</span>
+                    <span class="clinic-upload__title" id="mZTitle">Wybierz zdjęcie albo upuść je tutaj</span>
+                    <span class="clinic-upload__text" id="mZText">Światło dzienne, ostre zbliżenie. Przy pytaniu o podlewanie złap w kadr liście lub igły razem z wierzchem podłoża. JPG, PNG lub WebP; duże zdjęcia zmniejszamy przed wysłaniem.</span>
+                </div>
+            </div>
+        </div>
+        <div id="photo"><img src="../../public/images/zelkova-bare.jpg" alt=""></div>
+        <p class="clinic-preview__caption" id="mCap">Model przygląda się drzewku…</p>
+
+        <!-- STUDIO: pięć stylów i opis stylu (public/views/studio.html.php) -->
+        <div class="scene" id="sS">
+            <ul class="studio-styles" id="sStyles">
+                <li><span class="studio-style" id="c0"><span class="studio-style__kanji" lang="ja">直幹</span><span class="studio-style__name">Chokkan</span><span class="studio-style__subtitle">Pionowy formalny</span></span></li>
+                <li><span class="studio-style" id="c1"><span class="studio-style__kanji" lang="ja">模様木</span><span class="studio-style__name">Moyogi</span><span class="studio-style__subtitle">Pionowy swobodny</span></span></li>
+                <li><span class="studio-style" id="c2"><span class="studio-style__kanji" lang="ja">斜幹</span><span class="studio-style__name">Shakan</span><span class="studio-style__subtitle">Pień pochylony</span></span></li>
+                <li><span class="studio-style" id="c3"><span class="studio-style__kanji" lang="ja">懸崖</span><span class="studio-style__name">Kengai</span><span class="studio-style__subtitle">Pełna kaskada</span></span></li>
+                <li><span class="studio-style" id="c4"><span class="studio-style__kanji" lang="ja">吹流し</span><span class="studio-style__name">Fukinagashi</span><span class="studio-style__subtitle">Smagany wiatrem</span></span></li>
+            </ul>
+            <article class="studio-detail" id="sDetail">
+                <figure class="studio-detail__visual">
+                    <label class="studio-detail__toggle" id="sToggle"><input type="checkbox" checked tabindex="-1"> Pokaż trójkąt korony i numery</label>
+                    <div id="sDiagram"></div>
+                </figure>
+                <div id="sInfo">
+                    <div class="studio-detail__info">
+                        <p class="term studio-detail__term" id="icTerm">Chokkan <span lang="ja">直幹</span></p>
+                        <h3 class="studio-detail__title" id="icTitle">Pień prosty</h3>
+                        <p class="studio-detail__text" id="icText">Najbardziej formalny styl: prosty, zbieżny pień wyrasta pionowo z promienistego nebari, a gałęzie układają się spiralnie wokół niego. Wierzchołek znajduje się dokładnie nad środkiem podstawy. Pasuje do gatunków o naturalnie prostym pokroju.</p>
+                    </div>
+                    <div class="studio-detail__info">
+                        <p class="term studio-detail__term" id="imTerm">Moyogi <span lang="ja">模様木</span></p>
+                        <h3 class="studio-detail__title" id="imTitle">Drzewo faliste</h3>
+                        <p class="studio-detail__text" id="imText">Styl odwzorowuje drzewa z nizin i lasów, które w walce o światło wykształciły falisty pień. Kolejne wygięcia pnia maleją ku górze, a wierzchołek zawsze wraca pionowo nad nasadę korzeniową, czyli nad środek ciężkości.</p>
+                        <dl class="studio-facts" id="imFacts">
+                            <div class="studio-facts__row" id="imF1"><dt><span class="studio-facts__n" aria-hidden="true">1</span>Wierzchołek</dt><dd>Nad nasadą, lekko ku widzowi</dd></div>
+                            <div class="studio-facts__row" id="imF2"><dt><span class="studio-facts__n" aria-hidden="true">2</span>Nasada korzeniowa (nebari)</dt><dd>Promieniste, na wszystkie strony</dd></div>
+                            <div class="studio-facts__row" id="imF3"><dt><span class="studio-facts__n" aria-hidden="true">3</span>Gałąź dominująca (sashi-eda)</dt><dd>Na zewnątrz pierwszego łuku</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <div id="tile"></div>
+        <div id="obj"><div id="objHole"></div><div id="objChk"></div></div>
+        <div id="smear"></div>
+        <div class="grow" id="gC"></div>
+        <div class="grow" id="gM"></div>
+        <div class="grow" id="gMO"></div>
+
+        <!-- Znak marki: kształty z public/views/components/logo-mark.html.php; donicą jest obiekt przewodni. -->
+        <div id="logo">
+            <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <clipPath id="lgCrowns">
+                    <path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+                    <path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+                    <path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+                </clipPath>
+                <clipPath id="lgRays"><circle id="lgRayClip" cx="38.6" cy="15" r="0"/></clipPath>
+                <g clip-path="url(#lgRays)"><path class="logo-ray" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/></g>
+                <circle class="logo-sun" id="lgSun" cx="38.6" cy="15" r="2.6"/>
+                <path class="logo-bark" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/>
+                <g class="logo-crown">
+                    <path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+                    <path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+                    <path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+                </g>
+                <circle class="logo-sunlit" id="lgSunlit" clip-path="url(#lgCrowns)" cx="38.6" cy="15" r="0"/>
+            </svg>
+        </div>
+        <div class="end" id="eName">KOMOREBI</div>
+        <div class="end" id="eTag" lang="ja">木漏れ日</div>
+        <div class="end" id="eLine"><span id="eLineA">Wiesz, <span class="key">kiedy podlać</span></span> <span id="eLineB">i co dolega drzewku.</span></div>
+        <div class="end" id="eGit">github.com/wiksas/wdpai-project<span id="eUnder"></span></div>
+    </div>
+
+    <svg id="cur" width="44" height="44" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 2 L2 18.5 L6.4 14.6 L9.3 21.2 L12 20 L9.1 13.5 L15 13.3 Z" fill="var(--c-primary)" stroke="var(--c-surface-lowest)" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <div id="ring"></div>
+</div>
+
+<script src="../_shared/lib/motion.js"></script>
+<script>
+window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
+
+(async () => {
+    const { clamp, lerp, seg, easeOutExpo, easeOutCubic, easeInOutCubic, spring, keys } = window.M;
+    const easeInCubic = (x) => clamp(x) ** 3;
+    const linear = (x) => x;
+    const $ = (id) => document.getElementById(id);
+    const world = $('world');
+
+    // Rysunki stylów ze Studio (SVG wyrenderowane przez aplikację, zapisane w art/).
+    const [svgChokkan, svgMoyogi] = await Promise.all(['art/chokkan.svg', 'art/moyogi.svg'].map((url) => fetch(url).then((response) => response.text())));
+    $('gC').innerHTML = svgChokkan;
+    $('gM').innerHTML = svgMoyogi;
+    // Donicą rysunku jest obiekt przewodni, więc własna donica i cień rysunku odpadają.
+    for (const id of ['gC', 'gM']) {
+        $(id).querySelectorAll('.studio-ground-shadow, .studio-pot, .studio-pot-shade, .studio-pot-foot, .studio-pot-rim, .studio-pot-glint').forEach((node) => node.remove());
+    }
+    $('gC').querySelector('.studio-overlay').remove();
+    {
+        const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        overlay.setAttribute('viewBox', '0 0 520 480');
+        overlay.setAttribute('class', 'studio-detail__diagram');
+        overlay.append($('gM').querySelector('.studio-overlay'));
+        $('gMO').append(overlay);
+    }
+
+    // Wszystkie kroje i podzbiory znaków muszą być wczytane przed pomiarem układu.
+    const text = document.body.textContent + 'water_drop add_photo_alternate check_circle';
+    await Promise.all([
+        '400 20px "Noto Serif"', '500 20px "Noto Serif"', 'italic 400 20px "Noto Serif"', 'italic 500 20px "Noto Serif"',
+        '400 20px "Zen Kaku Gothic New"', '500 20px "Zen Kaku Gothic New"', '700 20px "Zen Kaku Gothic New"',
+        '400 20px "Zen Old Mincho"', '20px "Material Symbols Outlined"',
+    ].map((font) => document.fonts.load(font, text)));
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
+
+    // ---------- Pomiar (świat bez transformacji: współrzędne ekranu = współrzędne świata) ----------
+    const rect = (el) => {
+        const box = (typeof el === 'string' ? $(el) : el).getBoundingClientRect();
+        return { x: box.left, y: box.top, w: box.width, h: box.height };
+    };
+    const place = (el, x, y) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
+    const R = {};
+
+    // Hak: jedna linia na środku kadru; pasek przecina litery w połowie wysokości małych liter.
+    {
+        const lines = [...document.querySelectorAll('.hkLine')];
+        lines.forEach((line) => { line.style.fontSize = '100px'; });
+        const width = lines[0].querySelector('.a').getBoundingClientRect().width + lines[0].querySelector('.b').getBoundingClientRect().width + 30;
+        const size = Math.min(112, (1620 / width) * 100);
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0';
+        lines[0].prepend(probe);
+        lines.forEach((line) => { line.style.fontSize = `${size}px`; line.style.top = '0px'; });
+        const baseline = probe.getBoundingClientRect().top - lines[0].getBoundingClientRect().top;
+        probe.remove();
+        const top = 540 - (baseline - 0.262 * size);
+        lines.forEach((line) => { line.style.top = `${top - line.parentElement.offsetTop}px`; });
+    }
+
+    // Kolekcja
+    place($('sK'), 0, 0);
+    for (const id of ['kH1', 'kH2', 'kWrap', 'kLi', 'kMedia', 'kMeter', 'kBtn', 'kFacts']) R[id] = rect(id);
+    const meter = R.kMeter;
+    const FILL18 = 0.18;
+    const FILL88 = 0.88; // CollectionService::WATERED_MOISTURE: tyle pokazuje pasek po zapisaniu podlania
+    place($('toast'), R.kBtn.x + R.kBtn.w + 16, R.kBtn.y + (R.kBtn.h - $('toast').offsetHeight) / 2);
+    R.toast = rect('toast');
+
+    // Harmonogram: pole wyboru leży na lewym końcu paska.
+    place($('sH'), 0, 0);
+    {
+        const local = rect('hCheck');
+        place($('sH'), meter.x - local.x, meter.y + meter.h / 2 - (local.y + local.h / 2));
+    }
+    for (const id of ['hH2', 'hTask', 'hCheck', 'hTitleText']) R[id] = rect(id);
+    const check = R.hCheck;
+
+    // Klinika: linia wyrasta z pola wyboru w prawo, strefa zdjęcia wisi pod nią.
+    const LINE_INSET = 12;
+    place($('sM'), 0, 0);
+    {
+        const local = rect('mZone');
+        place($('sM'), check.x - LINE_INSET - local.x, check.y + check.h / 2 - local.y);
+    }
+    for (const id of ['mH2', 'mZone']) R[id] = rect(id);
+    const zone = R.mZone;
+    const frame = { x: zone.x, y: zone.y, w: zone.w, h: (zone.w * 3) / 4 };
+    place($('mCap'), frame.x, frame.y + frame.h + 12);
+    R.mCap = rect('mCap');
+
+    // Studio: donica rysunku (w układzie 520 x 480) powstaje z linii na dole zdjęcia.
+    place($('sS'), 0, 0);
+    {
+        const local = rect('sDiagram');
+        const scale = local.w / 520;
+        place($('sS'), frame.x + frame.w / 2 - (local.x + 260 * scale), frame.y + frame.h - 3 - (local.y + 389 * scale));
+    }
+    for (const id of ['sStyles', 'sDetail', 'sDiagram', 'sInfo', 'c0', 'c1', 'c2', 'c3', 'c4']) R[id] = rect(id);
+    const diagram = R.sDiagram;
+    const DS = diagram.w / 520;
+    const pot = { x: diagram.x + 150 * DS, y: diagram.y + 389 * DS, w: 220 * DS, h: (220 * DS * 8) / 29.2 };
+    // Kafelek znaku: donica znaku (9.4..38.6 x 36.4..44.4 w układzie 48) pokrywa się z donicą rysunku.
+    const TS = (pot.w / 29.2) * 48;
+    const T = { x: pot.x - (9.4 / 48) * TS, y: pot.y - (36.4 / 48) * TS, w: TS, h: TS };
+    for (const id of ['gC', 'gM', 'gMO']) {
+        place($(id), diagram.x, diagram.y);
+        $(id).style.width = `${diagram.w}px`;
+        $(id).style.height = `${diagram.h}px`;
+        $(id).style.transformOrigin = `50% ${(392 / 480) * 100}%`;
+    }
+    place($('logo'), T.x, T.y);
+    $('logo').style.width = $('logo').style.height = `${TS}px`;
+    $('logo').style.borderRadius = `${(11 / 48) * TS}px`;
+
+    // Plansza końcowa w świecie, wyrównana do lewej krawędzi kafelka.
+    $('eName').style.fontSize = `${0.44 * TS}px`;
+    $('eTag').style.fontSize = `${0.165 * TS}px`;
+    $('eLine').style.fontSize = `${0.18 * TS}px`;
+    $('eGit').style.fontSize = `${0.105 * TS}px`;
+    {
+        const nameH = $('eName').offsetHeight;
+        const tagH = $('eTag').offsetHeight;
+        const gap = 0.03 * TS;
+        const top = T.y + (TS - (nameH + gap + tagH)) / 2;
+        place($('eName'), T.x + TS + 0.22 * TS, top);
+        place($('eTag'), T.x + TS + 0.23 * TS, top + nameH + gap);
+        place($('eLine'), T.x, T.y + TS + 0.3 * TS);
+        place($('eGit'), T.x, T.y + TS + 0.3 * TS + $('eLine').offsetHeight + 0.17 * TS);
+    }
+    for (const id of ['eName', 'eTag', 'eLine', 'eGit']) R[id] = rect(id);
+
+    // Wymiary elementów animowanych maską.
+    document.querySelectorAll('#world [id], .hw').forEach((el) => { el._w = el.offsetWidth; el._h = el.offsetHeight; });
+    const localPoint = (id, x, y) => ({ x: x - R[id].x, y: y - R[id].y });
+
+    // ---------- Kamera ----------
+    const at = (cx, cy, k) => ({ cx, cy, k });
+    const fit = (x0, y0, x1, y1, mx = 160, my = 100, max = 9) => ({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, k: Math.min((1920 - 2 * mx) / (x1 - x0), (1080 - 2 * my) / (y1 - y0), max) });
+    const push = (shot, by) => ({ ...shot, k: shot.k * by });
+    const meterCx = meter.x + meter.w / 2;
+    const meterCy = meter.y + meter.h / 2;
+    const SHOT = {
+        hook: at(meterCx, meterCy, 3.2),
+        kWide: fit(R.kWrap.x, R.kH1.y, R.kWrap.x + R.kWrap.w, R.kWrap.y + R.kWrap.h, 220, 110),
+        kAct: at(meter.x + 108, meter.y - 44, 2.2),
+        hWide: fit(R.hTask.x, R.hH2.y, R.hTask.x + R.hTask.w, R.hTask.y + R.hTask.h, 230, 200),
+        hAct: at(check.x + 250, check.y + 46, 2.7),
+        mWide: fit(zone.x, R.mH2.y, zone.x + zone.w, zone.y + zone.h, 200, 160, 2.3),
+        mAct: fit(frame.x, R.mH2.y - 2, frame.x + frame.w, R.mCap.y + R.mCap.h + 6, 100, 48),
+        sWide: fit(R.sStyles.x, R.sStyles.y, R.sStyles.x + R.sStyles.w, pot.y + pot.h + 14, 190, 40),
+        sAct: fit(diagram.x - 28, diagram.y - 30, R.sInfo.x + R.sInfo.w + 4, diagram.y + diagram.h + 30, 60, 60),
+        end: fit(T.x, T.y, Math.max(R.eName.x + R.eName.w, R.eLine.x + R.eLine.w), R.eGit.y + R.eGit.h, 300, 220),
+    };
+    const CAM = [
+        [0, SHOT.hook],
+        [2.0, push(SHOT.hook, 1.04), linear],
+        [2.5, SHOT.kWide, easeOutCubic],
+        [2.58, push(SHOT.kWide, 1.006), linear],
+        [3.0, SHOT.kAct, easeInOutCubic],
+        [3.9, push(SHOT.kAct, 1.04), linear],
+        [4.45, SHOT.hWide, easeOutCubic],
+        [4.6, push(SHOT.hWide, 1.008), linear],
+        [5.0, SHOT.hAct, easeInOutCubic],
+        [5.9, push(SHOT.hAct, 1.04), linear],
+        [6.45, SHOT.mWide, easeOutCubic],
+        [6.98, push(SHOT.mWide, 1.03), linear],
+        [7.45, SHOT.mAct, easeInOutCubic],
+        [7.95, push(SHOT.mAct, 1.03), linear],
+        [8.5, SHOT.sWide, easeOutCubic],
+        [9.97, push(SHOT.sWide, 1.04), linear],
+        [10.42, SHOT.sAct, easeOutCubic],
+        [10.98, push(SHOT.sAct, 1.03), linear],
+        [11.7, SHOT.end, easeOutCubic],
+        [15, push(SHOT.end, 1.045), linear],
+    ];
+    const camX = CAM.map(([time, shot, ease]) => [time, shot.cx, ease]);
+    const camY = CAM.map(([time, shot, ease]) => [time, shot.cy, ease]);
+    const camK = CAM.map(([time, shot, ease]) => [time, Math.log(shot.k), ease]);
+    const cam = (t) => ({ cx: keys(t, camX), cy: keys(t, camY), k: Math.exp(keys(t, camK)) });
+    const toScreen = (c, x, y) => [(x - c.cx) * c.k + 960, (y - c.cy) * c.k + 540];
+    const worldX = (c, sx) => (sx - 960) / c.k + c.cx;
+
+    // ---------- Kursor ----------
+    const W = (r, fx, fy) => (t) => toScreen(cam(t), r.x + r.w * fx, r.y + r.h * fy);
+    const S = (x, y) => () => [x, y];
+    const A = {
+        off: S(1620, 1160), btn: W(R.kBtn, 0.62, 0.62), check: W(check, 0.55, 0.6), outRight: S(2120, 600), inRight: S(2120, 600),
+        drop: W(zone, 0.4, 0.42), aside: W(frame, 1.07, 0.66), chokkan: W(R.c0, 0.62, 0.66), moyogi: W(R.c1, 0.62, 0.66), park: S(1560, 940), git: W(R.eGit, 1.03, 1.2),
+    };
+    const PATH = [
+        { t0: 2.45, t1: 2.93, from: A.off, to: A.btn, arc: 0.1 },
+        { t0: 4.38, t1: 4.9, from: A.btn, to: A.check, arc: -0.12 },
+        { t0: 5.3, t1: 5.85, from: A.check, to: A.outRight, arc: 0.06 },
+        { t0: 6.36, t1: 6.95, from: A.inRight, to: A.drop, arc: -0.07 },
+        { t0: 7.16, t1: 7.6, from: A.drop, to: A.aside, arc: 0.1 },
+        { t0: 8.36, t1: 8.9, from: A.aside, to: A.chokkan, arc: 0.1 },
+        { t0: 9.22, t1: 9.86, from: A.chokkan, to: A.moyogi, arc: -0.16 },
+        { t0: 10.25, t1: 10.85, from: A.moyogi, to: A.park, arc: 0.08 },
+        { t0: 13.92, t1: 14.42, from: A.park, to: A.git, arc: 0.08 },
+    ];
+    const cursorAt = (t) => {
+        let current = PATH[0];
+        if (t <= current.t0) return current.from(t);
+        for (const part of PATH) if (t >= part.t0) current = part;
+        if (t >= current.t1) return current.to(t);
+        const p = easeInOutCubic((t - current.t0) / (current.t1 - current.t0));
+        const a = current.from(t);
+        const b = current.to(t);
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const length = Math.hypot(dx, dy) || 1;
+        const arc = Math.sin(Math.PI * p) * current.arc * length;
+        return [lerp(a[0], b[0], p) - (dy / length) * arc, lerp(a[1], b[1], p) + (dx / length) * arc];
+    };
+    const CLICKS = [3.0, 5.0, 9.0, 10.0, 14.5];
+    const DRAG = [6.0, 7.0];
+    const pressAt = (t) => {
+        let value = t >= DRAG[0] && t < DRAG[1] ? 1 : 1 - seg(t, DRAG[1], DRAG[1] + 0.14);
+        if (t < DRAG[0]) value = 0;
+        for (const click of CLICKS) value = Math.max(value, seg(t, click - 0.07, click) * (1 - seg(t, click + 0.06, click + 0.2)));
+        return value;
+    };
+    const pressOf = (t, click) => seg(t, click - 0.07, click) * (1 - seg(t, click + 0.06, click + 0.2));
+
+    // ---------- Maski ----------
+    /** Tekst wyjeżdża zza nieruchomej maski (dolna krawędź pola) i tak samo się za nią chowa. */
+    const rise = (el, t, tIn, tOut = null, duration = 0.42) => {
+        const height = el._h + 6;
+        let y = (1 - easeOutExpo(seg(t, tIn, tIn + duration))) * height;
+        if (tOut !== null) y = Math.max(y, easeInCubic(seg(t, tOut, tOut + 0.16)) * height);
+        if (y >= height - 0.01) { el.style.visibility = 'hidden'; return; }
+        el.style.visibility = 'visible';
+        el.style.transform = y < 0.01 ? '' : `translateY(${y}px)`;
+        el.style.clipPath = y < 0.01 ? 'none' : `inset(-60px -200px ${y}px -200px)`;
+    };
+    /** Pole rozkłada się z punktu (ox, oy) i do niego składa. */
+    const unfold = (el, p, ox, oy, radius = 12) => {
+        if (p <= 0.002) { el.style.visibility = 'hidden'; el.style.clipPath = 'inset(50%)'; return; }
+        el.style.visibility = 'visible';
+        if (p >= 0.998) { el.style.clipPath = 'none'; return; }
+        const q = 1 - p;
+        el.style.clipPath = `inset(${oy * q}px ${(el._w - ox) * q}px ${(el._h - oy) * q}px ${ox * q}px round ${radius}px)`;
+    };
+
+    // ---------- Obiekt przewodni ----------
+    const TERRA = [0x94, 0x49, 0x29];
+    const POT = [0x8c, 0x5b, 0x40];
+    const mix = (a, b, p) => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: Math.max(0, lerp(a.w, b.w, p)), h: Math.max(0, lerp(a.h, b.h, p)) });
+    const barRect = (fraction) => ({ x: meter.x, y: meter.y, w: meter.w * fraction, h: meter.h });
+    const lineRect = (y) => ({ x: zone.x + LINE_INSET, y, w: zone.w - 2 * LINE_INSET, h: 3 });
+    const scanY = (t) => frame.y - 1.5 + (frame.h - 1.5) * easeInOutCubic(seg(t, 7.0, 7.95));
+    // Wielokąt donicy znaku (ścieżka .logo-pot) w ułamkach pola; p = 0 daje prostokąt.
+    const POT_POLY = [[0, 0], [1, 0], [1, 0.35], [0.9384, 0.35], [0.8904, 1], [0.1096, 1], [0.0616, 0.35], [0, 0.35]];
+    const BOX_POLY = [[0, 0], [1, 0], [1, 0.35], [1, 0.35], [1, 1], [0, 1], [0, 0.35], [0, 0.35]];
+    const objectAt = (t, c) => {
+        const o = { radius: 3, hole: 0, tick: 0, poly: 0, color: TERRA };
+        if (t < 1.5) {
+            const left = worldX(c, -90);
+            const right = worldX(c, lerp(-90, 2010, easeOutCubic(seg(t, 1.0, 1.3))));
+            return Object.assign(o, { x: left, y: meter.y, w: right - left, h: meter.h });
+        }
+        if (t < 3.0) {
+            const p = spring(t - 1.5, { frequency: 2.3, damping: 0.92 });
+            const left = lerp(worldX(c, -90), meter.x, p);
+            const right = lerp(worldX(c, 2010), meter.x + meter.w * FILL18, p);
+            return Object.assign(o, { x: left, y: meter.y, w: Math.max(0, right - left), h: meter.h });
+        }
+        if (t < 3.9) return Object.assign(o, barRect(FILL18 + (FILL88 - FILL18) * spring(t - 3.02, { frequency: 2.1, damping: 0.84 })));
+        if (t < 5.9) {
+            const p = spring(t - 3.9, { frequency: 2.6, damping: 0.86 });
+            o.radius = lerp(3, 4, clamp(p));
+            o.hole = easeOutCubic(seg(t, 4.04, 4.32)) * (1 - easeOutCubic(seg(t, 5.0, 5.1)));
+            o.tick = spring(t - 5.02, { frequency: 4, damping: 0.72 });
+            return Object.assign(o, mix(barRect(FILL88), check, p));
+        }
+        if (t < 7.95) {
+            const p = spring(t - 5.9, { frequency: 2.5, damping: 0.9 });
+            o.radius = lerp(4, 1.5, clamp(p));
+            o.tick = 1 - easeInCubic(seg(t, 5.9, 6.0));
+            return Object.assign(o, mix(check, lineRect(scanY(t)), p));
+        }
+        const p = spring(t - 7.95, { frequency: 2.3, damping: 0.82 });
+        o.radius = 0;
+        o.poly = clamp(easeOutCubic(seg(t, 7.95, 8.3)));
+        const q = seg(t, 11.0, 11.3);
+        o.color = TERRA.map((value, index) => Math.round(lerp(value, POT[index], q)));
+        return Object.assign(o, mix(lineRect(scanY(7.95)), pot, p));
+    };
+
+    // ---------- Elementy ----------
+    const E = {};
+    document.querySelectorAll('#stage [id]').forEach((el) => { E[el.id] = el; });
+    const hookLines = [...document.querySelectorAll('.hkLine')];
+    const hookA = [...document.querySelectorAll('.hw.a')];
+    const hookB = [...document.querySelectorAll('.hw.b')];
+    const cards = ['c0', 'c1', 'c2', 'c3', 'c4'].map((id) => E[id]);
+    const kOrigin = localPoint('kWrap', meter.x + 12, meterCy);
+    const hOrigin = localPoint('hTask', check.x + 12, check.y + 12);
+    const sOrigin = localPoint('sDetail', pot.x + pot.w / 2, pot.y + pot.h / 2);
+    const tileInset = { top: T.y - R.sDetail.y, left: T.x - R.sDetail.x, right: R.sDetail.x + R.sDetail.w - T.x - T.w, bottom: R.sDetail.y + R.sDetail.h - T.y - T.h };
+    const titleInk = getComputedStyle(E.hTitle).color;
+    const titleDone = getComputedStyle(E.hDate).color;
+    const TILE_FROM = [0xf5, 0xf3, 0xee];
+    const TILE_TO = [0xff, 0xff, 0xff];
+
+    window.seek = (t) => {
+        const c = cam(t);
+        world.style.transform = `translate(${960 - c.cx * c.k}px, ${540 - c.cy * c.k}px) scale(${c.k})`;
+
+        // Hak: słowa zza maski, potem połowy liter wsuwają się w pasek.
+        E.hook.style.display = t < 1.52 ? 'block' : 'none';
+        E.hook.style.transform = `scale(${c.k / 3.2})`;
+        hookA.forEach((el) => rise(el, t, -0.14, null, 0.5));
+        hookB.forEach((el) => rise(el, t, 0.5, null, 0.45));
+        const swallow = easeInCubic(seg(t, 1.25, 1.5)) * 170;
+        hookLines[0].style.transform = `translateY(${swallow}px)`;
+        hookLines[2].style.transform = `translateY(${-swallow}px)`;
+        E.hkMid.style.display = t < 1.27 ? 'block' : 'none';
+
+        // Obiekt
+        const o = objectAt(t, c);
+        const obj = E.obj.style;
+        obj.visibility = o.w > 0.01 ? 'visible' : 'hidden';
+        obj.left = `${o.x}px`;
+        obj.top = `${o.y}px`;
+        obj.width = `${o.w}px`;
+        obj.height = `${o.h}px`;
+        obj.borderRadius = `${o.radius}px`;
+        obj.backgroundColor = `rgb(${o.color.join(',')})`;
+        obj.zIndex = t >= 11 ? 5 : 3;
+        obj.clipPath = o.poly > 0 ? `polygon(${POT_POLY.map(([px, py], i) => `${lerp(BOX_POLY[i][0], px, o.poly) * 100}% ${lerp(BOX_POLY[i][1], py, o.poly) * 100}%`).join(',')})` : 'none';
+        const pressCheck = pressOf(t, 5.0);
+        obj.transform = pressCheck > 0 ? `scale(${1 - 0.1 * pressCheck})` : '';
+        E.objHole.style.transform = `scale(${o.hole})`;
+        E.objHole.style.visibility = o.hole > 0.001 ? 'visible' : 'hidden';
+        E.objChk.style.transform = `scale(${Math.max(0, o.tick)})`;
+        E.objChk.style.visibility = o.tick > 0.001 ? 'visible' : 'hidden';
+        // Smuga za szybkim końcem paska: rozmycie krawędzi o drogę przebytą między podklatkami.
+        {
+            const dt = 1 / 240;
+            const a = objectAt(t - dt, cam(t - dt));
+            const b = objectAt(t + dt, cam(t + dt));
+            const speed = Math.abs((b.x + b.w) - (a.x + a.w)) / (2 * dt);
+            const length = o.h <= 8 && o.poly === 0 ? speed * (0.5 / 60 / 5) : 0;
+            const smear = E.smear.style;
+            smear.visibility = length > 0.4 ? 'visible' : 'hidden';
+            smear.left = `${o.x + o.w - 0.2}px`;
+            smear.top = `${o.y}px`;
+            smear.width = `${length}px`;
+            smear.height = `${o.h}px`;
+            smear.background = `linear-gradient(90deg, rgb(${TERRA.join(',')}), rgba(${TERRA.join(',')},0))`;
+        }
+
+        // Kolekcja
+        const kIn = easeOutExpo(seg(t, 2.0, 2.5));
+        const kOut = easeInOutCubic(seg(t, 3.86, 4.06));
+        unfold(E.kBg, Math.min(kIn, 1 - kOut), kOrigin.x, kOrigin.y);
+        unfold(E.kLi, t < 1.2 ? 0 : 1 - kOut, kOrigin.x, kOrigin.y);
+        rise(E.kH1, t, 2.2, 3.84);
+        rise(E.kH2, t, 2.26, 3.86);
+        unfold(E.kMedia, easeOutExpo(seg(t, 2.08, 2.6)), E.kMedia._w, E.kMedia._h * 0.82, 8);
+        rise(E.kName, t, 2.1);
+        rise(E.kSpecies, t, 2.16);
+        rise(E.kReason, t, 2.22);
+        rise(E.kDetail, t, 2.28);
+        rise(E.kFacts, t, 1.5, 3.0, 0.45);
+        unfold(E.kBtn, easeOutExpo(seg(t, 2.3, 2.66)), 0, 0, 2);
+        const pressBtn = pressOf(t, 3.0);
+        E.kBtn.style.transform = pressBtn > 0 ? `translateY(${pressBtn}px) scale(${1 - 0.035 * pressBtn})` : '';
+        const track = E.kMeter.style;
+        track.visibility = t >= 1.25 && t < 4.06 ? 'visible' : 'hidden';
+        track.clipPath = t > 3.86 ? `inset(0 ${Math.max(0, meter.w - (o.x + o.w - meter.x))}px 0 0 round 3px)` : 'none';
+        unfold(E.toast, Math.min(easeOutExpo(seg(t, 3.5, 3.85)), 1 - easeInCubic(seg(t, 3.84, 3.98))), 0, E.toast._h / 2, 8);
+
+        // Harmonogram
+        const hIn = easeOutExpo(seg(t, 4.02, 4.5));
+        const hOut = easeInOutCubic(seg(t, 5.86, 6.06));
+        unfold(E.hTask, Math.min(hIn, 1 - hOut), hOrigin.x, hOrigin.y);
+        rise(E.hH2, t, 4.06, 5.84);
+        rise(E.hDate, t, 4.12, 5.86);
+        rise(E.hWhen, t, 4.1);
+        rise(E.hTitle, t, 4.15);
+        rise(E.hText, t, 4.21);
+        rise(E.hMeta, t, 4.27);
+        rise(E.hUrgent, t, 4.1, 5.5);
+        E.hTitle.style.color = t >= 5.0 ? titleDone : titleInk;
+        E.hStrike.style.width = `${easeOutCubic(seg(t, 5.03, 5.32)) * 100}%`;
+
+        // Klinika
+        unfold(E.mZone, t < 7.45 ? easeOutExpo(seg(t, 6.02, 6.5)) : 0, LINE_INSET, 0);
+        E.mZone.classList.toggle('is-drag', t >= 6.74 && t < 7.45);
+        rise(E.mH2, t, 6.08, 7.8);
+        rise(E.mIcon, t, 6.14);
+        rise(E.mZTitle, t, 6.2);
+        rise(E.mZText, t, 6.26);
+        rise(E.mCap, t, 7.5, 7.8);
+        {
+            const photo = E.photo.style;
+            if (t < 6.2 || t >= 7.99) {
+                photo.visibility = 'hidden';
+            } else {
+                const grabTime = Math.min(t, 7.0);
+                const cg = cam(grabTime);
+                const [sx, sy] = cursorAt(grabTime);
+                const thumb = { x: worldX(cg, sx) - 58, y: (sy - 540) / cg.k + cg.cy - 44, w: 172, h: 129 };
+                const p = spring(t - 7.0, { frequency: 2.5, damping: 0.84 });
+                const r = mix(thumb, frame, p);
+                photo.visibility = 'visible';
+                photo.left = `${r.x}px`;
+                photo.top = `${r.y}px`;
+                photo.width = `${r.w}px`;
+                photo.height = `${r.h}px`;
+                photo.transform = `rotate(${-5 * (1 - clamp(p))}deg)`;
+                photo.filter = `saturate(${lerp(1, 0.6, seg(t, 7.05, 7.4))})`;
+                photo.boxShadow = t < 7.0 ? 'var(--shadow-lg)' : 'none';
+                const wipe = easeInCubic(seg(t, 7.8, 7.99));
+                photo.clipPath = wipe > 0 ? `inset(${wipe * 100}% 0 0 0)` : 'none';
+            }
+        }
+
+        // Studio
+        const sIn = easeOutExpo(seg(t, 8.02, 8.55));
+        {
+            const detail = E.sDetail.style;
+            if (t < 11) {
+                unfold(E.sDetail, sIn, sOrigin.x, sOrigin.y);
+            } else if (t < 11.18) {
+                const q = easeInOutCubic(seg(t, 11.0, 11.18));
+                detail.visibility = 'visible';
+                detail.clipPath = `inset(${tileInset.top * q}px ${tileInset.right * q}px ${tileInset.bottom * q}px ${tileInset.left * q}px round 12px)`;
+            } else {
+                detail.visibility = 'hidden';
+                detail.clipPath = 'inset(50%)';
+            }
+        }
+        cards.forEach((card, index) => {
+            const p = Math.min(easeOutExpo(seg(t, 8.1 + index * 0.07, 8.52 + index * 0.07)), 1 - easeInCubic(seg(t, 11.0 + index * 0.015, 11.17 + index * 0.015)));
+            unfold(card, p, card._w / 2, card._h);
+        });
+        E.c0.classList.toggle('is-active', t >= 9.0 && t < 10.0);
+        E.c1.classList.toggle('is-active', t >= 10.0);
+        E.c0.style.borderColor = t >= 8.72 && t < 9.0 ? 'var(--c-outline)' : '';
+        E.c1.style.borderColor = t >= 9.52 && t < 10.0 ? 'var(--c-outline)' : '';
+        E.c0.style.transform = `translateY(${pressOf(t, 9.0)}px)`;
+        E.c1.style.transform = `translateY(${pressOf(t, 10.0)}px)`;
+        rise(E.sToggle, t, 8.5, 11.0);
+        rise(E.icTerm, t, 9.06, 9.84);
+        rise(E.icTitle, t, 9.12, 9.86);
+        rise(E.icText, t, 9.18, 9.88);
+        rise(E.imTerm, t, 10.06, 11.0);
+        rise(E.imTitle, t, 10.12, 11.0);
+        rise(E.imText, t, 10.2, 11.0);
+        unfold(E.imFacts, Math.min(easeOutExpo(seg(t, 10.5, 10.9)), 1 - easeInCubic(seg(t, 11.0, 11.14))), 0, 0, 0);
+        rise(E.imF1, t, 10.5, 11.0);
+        rise(E.imF2, t, 10.56, 11.0);
+        rise(E.imF3, t, 10.62, 11.0);
+
+        // Panel rysunku, który ściąga się w kafelek znaku.
+        {
+            const tile = E.tile.style;
+            const p = spring(t - 11.0, { frequency: 2.2, damping: 0.88 });
+            const r = mix(diagram, T, p);
+            const q = seg(t, 11.0, 11.3);
+            tile.left = `${r.x}px`;
+            tile.top = `${r.y}px`;
+            tile.width = `${r.w}px`;
+            tile.height = `${r.h}px`;
+            const radius = lerp(8, (11 / 48) * TS, clamp(p));
+            tile.borderRadius = `${radius}px`;
+            tile.backgroundColor = `rgb(${TILE_FROM.map((value, index) => Math.round(lerp(value, TILE_TO[index], q))).join(',')})`;
+            tile.boxShadow = `inset 0 0 0 ${1.6 * q}px rgba(194,200,193,0.75)`;
+            if (t < 8.0) {
+                tile.visibility = 'hidden';
+            } else {
+                tile.visibility = 'visible';
+                const ox = pot.x + pot.w / 2 - diagram.x;
+                const oy = pot.y + pot.h / 2 - diagram.y;
+                const u = 1 - sIn;
+                tile.clipPath = sIn >= 0.998 ? 'none' : `inset(${oy * u}px ${(diagram.w - ox) * u}px ${(diagram.h - oy) * u}px ${ox * u}px round 8px)`;
+            }
+        }
+
+        // Rysunki stylów rosną z donicy; od 11,0 Moyogi ustępuje znakowi od donicy w górę.
+        const wipeY = lerp(402, -8, easeInOutCubic(seg(t, 11.0, 11.4)));
+        const growth = (el, top, bottom, stretch) => {
+            if (top >= 401.5 || bottom <= top) { el.style.visibility = 'hidden'; return; }
+            el.style.visibility = 'visible';
+            el.style.clipPath = `inset(${Math.max(-40, top) * DS}px -40px ${(480 - bottom) * DS}px -40px)`;
+            el.style.transform = `scaleY(${stretch})`;
+        };
+        {
+            const up = spring(t - 9.0, { frequency: 2.4, damping: 0.8 });
+            const down = easeInCubic(seg(t, 9.88, 10.0));
+            growth(E.gC, t < 9.0 ? 402 : lerp(lerp(402, -8, up), 402, down), 500, lerp(0.93, 1, clamp(up)));
+        }
+        {
+            const up = spring(t - 10.0, { frequency: 2.0, damping: 0.78 });
+            growth(E.gM, t < 10.0 ? 402 : lerp(402, -8, up), t < 11 ? 500 : wipeY, lerp(0.92, 1, clamp(up)));
+            growth(E.gMO, t < 10.5 ? 402 : lerp(402, -8, easeOutCubic(seg(t, 10.5, 10.9))), t < 11 ? 500 : wipeY, 1);
+        }
+
+        // Znak: pień i korony odsłania ta sama linia, potem słońce wychodzi zza korony.
+        {
+            const logo = E.logo.style;
+            if (t < 11.0) {
+                logo.visibility = 'hidden';
+            } else {
+                logo.visibility = 'visible';
+                const lineWorld = diagram.y + wipeY * DS;
+                logo.clipPath = `inset(${Math.max(0, lineWorld - T.y)}px 0 0 0)`;
+                const sun = spring(t - 11.5, { frequency: 2.6, damping: 0.76 });
+                E.lgSun.setAttribute('cx', lerp(30.5, 38.6, sun));
+                E.lgSun.setAttribute('cy', lerp(10, 15, sun));
+                E.lgSunlit.setAttribute('r', Math.max(0, 7.4 * spring(t - 11.58, { frequency: 2.4, damping: 0.8 })));
+                E.lgRayClip.setAttribute('r', 42 * easeOutCubic(seg(t, 11.62, 12.05)));
+            }
+        }
+
+        // Plansza końcowa
+        {
+            const p = easeOutExpo(seg(t, 12.0, 12.5));
+            const name = E.eName.style;
+            name.visibility = p > 0.002 ? 'visible' : 'hidden';
+            name.transform = `translateX(${-0.2 * TS * (1 - p)}px)`;
+            name.clipPath = p >= 0.998 ? 'none' : `inset(-40px ${(1 - p) * E.eName._w}px -40px ${0.2 * TS * (1 - p)}px)`;
+        }
+        rise(E.eTag, t, 12.5);
+        rise(E.eLineA, t, 13.0);
+        rise(E.eLineB, t, 13.5);
+        rise(E.eGit, t, 14.0);
+        E.eUnder.style.width = `${easeOutExpo(seg(t, 14.5, 14.85)) * 100}%`;
+
+        // Kursor
+        {
+            const [x, y] = cursorAt(t);
+            const press = pressAt(t);
+            E.cur.style.transform = `translate(${x - 4}px, ${y - 4}px) scale(${1 - 0.15 * press})`;
+            let ring = 0;
+            for (const click of CLICKS) if (t >= click && t < click + 0.34) ring = (t - click) / 0.34;
+            const style = E.ring.style;
+            if (ring > 0) {
+                const size = 12 + 64 * easeOutCubic(ring);
+                style.visibility = 'visible';
+                style.left = `${x - size / 2}px`;
+                style.top = `${y - size / 2}px`;
+                style.width = style.height = `${size}px`;
+                style.borderWidth = `${3 * (1 - ring)}px`;
+            } else {
+                style.visibility = 'hidden';
+            }
+        }
+    };
+
+    // ---------- Ścieżka dźwiękowa (120 BPM; stopa na każdy takt, uderzenie na każdą zmianę sceny) ----------
+    window.renderAudio = async () => {
+        const rate = 48000;
+        const length = rate * 15;
+        const left = new Float32Array(length);
+        const right = new Float32Array(length);
+        let state = 20261112;
+        const noise = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2147483648 - 1; };
+        const TAU = Math.PI * 2;
+        /** Dopisuje głos mono (funkcja czasu od startu) z panoramą -1..1. */
+        const voice = (start, duration, pan, fn) => {
+            const from = Math.max(0, Math.round(start * rate));
+            const count = Math.min(length - from, Math.round(duration * rate));
+            const gl = Math.cos((pan + 1) * Math.PI / 4);
+            const gr = Math.sin((pan + 1) * Math.PI / 4);
+            for (let i = 0; i < count; i++) {
+                const value = fn(i / rate, i);
+                left[from + i] += value * gl;
+                right[from + i] += value * gr;
+            }
+        };
+        const kick = (time, gain) => {
+            let phase = 0;
+            voice(time, 0.34, 0, (s) => {
+                phase += (TAU * (44 + 95 * Math.exp(-s * 30))) / rate;
+                return gain * (Math.sin(phase) * Math.exp(-s * 10.5) * Math.min(1, s * 900) + noise() * 0.12 * Math.exp(-s * 420));
+            });
+        };
+        // Bęben (jak taiko): niski ton z opadającą wysokością i krótki klaps skóry.
+        const drum = (time, gain, pitch = 62) => {
+            let phase = 0;
+            let low = 0;
+            voice(time, 1.1, 0, (s) => {
+                phase += (TAU * (pitch + 46 * Math.exp(-s * 16))) / rate;
+                low += 0.22 * (noise() - low);
+                return gain * (Math.sin(phase) * Math.exp(-s * 4.6) * Math.min(1, s * 700) * 0.9 + low * 0.7 * Math.exp(-s * 34));
+            });
+        };
+        const block = (time, gain, pitch = 880, pan = 0) => voice(time, 0.14, pan, (s) => gain * (Math.sin(TAU * pitch * s) + 0.45 * Math.sin(TAU * pitch * 2.41 * s)) * Math.exp(-s * 55));
+        const tick = (time, gain, pan = 0) => voice(time, 0.05, pan, (s) => gain * (Math.sin(TAU * 2300 * s) * Math.exp(-s * 260) + noise() * 0.5 * Math.exp(-s * 900)));
+        const hat = (time, gain, pan = 0.25) => {
+            let previous = 0;
+            voice(time, 0.07, pan, (s) => {
+                const sample = noise();
+                const high = sample - previous;
+                previous = sample;
+                return gain * high * Math.exp(-s * 85);
+            });
+        };
+        // Szarpana struna (jak koto): harmoniczne gasną tym szybciej, im są wyższe; krótkie podciągnięcie na ataku.
+        const pluck = (time, frequency, gain, pan = 0, duration = 1.7) => {
+            const partials = [];
+            for (let h = 1; h <= 9 && frequency * h < 9000; h++) {
+                partials.push({ h: h * (1 + 0.00035 * h * h), amp: Math.abs(Math.sin(Math.PI * h * 0.21)) / h ** 1.05, decay: 1.9 + 0.75 * h + frequency / 520, phase: 0 });
+            }
+            voice(time, duration, pan, (s) => {
+                const bend = 1 + 0.011 * Math.exp(-s * 34);
+                let sum = 0;
+                for (const partial of partials) {
+                    partial.phase += (TAU * frequency * partial.h * bend) / rate;
+                    sum += Math.sin(partial.phase) * partial.amp * Math.exp(-s * partial.decay);
+                }
+                return gain * (sum * Math.min(1, s * 1500) + noise() * 0.18 * Math.exp(-s * 520)) * Math.min(1, (duration - s) * 40);
+            });
+        };
+        const bass = (time, frequency, gain, duration = 0.62) => voice(time, duration, 0, (s) => {
+            const envelope = Math.min(1, s * 160) * Math.exp(-s * 3.2) * Math.min(1, (duration - s) * 30);
+            return gain * envelope * (Math.sin(TAU * frequency * s) + 0.42 * Math.sin(TAU * frequency * 2 * s) + 0.12 * Math.sin(TAU * frequency * 3 * s));
+        });
+        const pad = (start, end, frequencies, gain) => {
+            const duration = end - start + 0.5;
+            frequencies.forEach((frequency, index) => voice(start, duration, index % 2 ? 0.35 : -0.35, (s) => {
+                const envelope = Math.min(1, s / 0.3) * Math.min(1, Math.max(0, (duration - s) / 0.5));
+                return gain * envelope * (Math.sin(TAU * frequency * 1.003 * s) + Math.sin(TAU * frequency * 0.997 * s + 1) + 0.25 * Math.sin(TAU * frequency * 2 * s));
+            }));
+        };
+        // Szum przez filtr pasmowy o rosnącej częstotliwości: świst paska i najazd przed puentą.
+        const whoosh = (start, duration, gain, f0, f1, shape = (x) => Math.sin(Math.PI * x) ** 2, pan = 0) => {
+            let lowpass = 0;
+            let band = 0;
+            voice(start, duration, pan, (s) => {
+                const x = s / duration;
+                const f = 2 * Math.sin((Math.PI * f0 * (f1 / f0) ** x) / rate);
+                const high = noise() - lowpass - 0.7 * band;
+                band += f * high;
+                lowpass += f * band;
+                return gain * band * shape(x);
+            });
+        };
+
+        const N = { G1: 49, A1: 55, B1: 61.74, D2: 73.42, G2: 98, A2: 110, B2: 123.47, D3: 146.83, E3: 164.81, Fs3: 185, G3: 196, A3: 220, B3: 246.94, Cs4: 277.18, D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392, A4: 440, B4: 493.88, Cs5: 554.37, D5: 587.33, E5: 659.26, Fs5: 739.99, A5: 880, Cs6: 1108.73, D6: 1174.66 };
+        const beat = (index) => index * 0.5;
+
+        for (let index = 0; index < 30; index++) kick(beat(index), index < 4 ? 0.5 : index === 20 ? 0.95 : 0.72);
+        [[1.0, 0.48], [2.0, 0.5], [4.0, 0.5], [6.0, 0.5], [8.0, 0.55], [10.0, 0.85], [11.0, 0.5], [12.0, 0.7]].forEach(([time, gain]) => drum(time, gain));
+        [2.0, 4.0, 6.0, 8.0].forEach((time) => block(time, 0.16, 880, -0.2));
+        block(10.0, 0.2, 660, 0.2);
+        block(11.0, 0.16, 990, 0.2);
+        [3.0, 5.0, 7.0, 9.0, 10.0, 14.5].forEach((time) => tick(time, 0.2, 0.1));
+        for (let index = 4; index < 24; index++) hat(beat(index) + 0.25, 0.085);
+        for (let step = 0; step < 8; step++) hat(9.0 + step * 0.125, 0.04 + step * 0.012, -0.2);
+        whoosh(0.84, 0.5, 0.5, 500, 4200);
+        whoosh(9.0, 1.0, 0.34, 400, 5200, (x) => x ** 2.2 * (1 - x ** 14));
+        whoosh(10.96, 0.6, 0.22, 3200, 500);
+
+        // Bas: prymy D | D | h | G | A | D | D
+        const roots = [N.D2, N.D2, N.B1, N.G1, N.A1, N.D2, N.D2, N.D2];
+        bass(1.0, N.D2, 0.4, 0.9);
+        for (let bar = 1; bar < 6; bar++) {
+            const start = bar * 2;
+            bass(start, roots[bar], 0.34);
+            bass(start + 0.75, roots[bar], 0.25, 0.4);
+            bass(start + 1.25, roots[bar] * 1.5, 0.25, 0.5);
+        }
+        bass(12.0, N.D2, 0.42, 1.6);
+        bass(14.5, N.D2, 0.3, 0.5);
+
+        // Tło: pełne współbrzmienia od wejścia Kolekcji.
+        pad(2.0, 4.0, [N.D3, N.A3, N.Fs4], 0.018);
+        pad(4.0, 6.0, [N.B2, N.Fs3, N.D4], 0.018);
+        pad(6.0, 8.0, [N.G2, N.D3, N.B3], 0.018);
+        pad(8.0, 10.0, [N.A2, N.E3, N.Cs4], 0.02);
+        pad(10.0, 14.6, [N.D3, N.A3, N.Fs4], 0.02);
+
+        // Koto: rzadko w haku, ósemki w scenach, szesnastki w najeździe, akordy na puencie i planszy.
+        const line = (start, step, notes, gain) => notes.forEach((note, index) => { if (note) pluck(start + index * step, note, gain * (index % 2 ? 0.82 : 1), index % 2 ? 0.3 : -0.3); });
+        const strum = (time, notes, gain) => notes.forEach((note, index) => pluck(time + index * 0.014, note, gain, -0.4 + (0.8 * index) / (notes.length - 1), 2.4));
+        pluck(0.0, N.D5, 0.26, -0.2);
+        pluck(0.5, N.A4, 0.24, 0.2);
+        pluck(1.5, N.Fs5, 0.26, 0.1);
+        line(2.0, 0.25, [N.D4, N.A4, N.D5, N.Fs5, N.E5, N.D5, N.A4, N.Fs4], 0.24);
+        line(4.0, 0.25, [N.B3, N.Fs4, N.B4, N.D5, N.Fs5, N.D5, N.B4, N.Fs4], 0.24);
+        line(6.0, 0.25, [N.G3, N.D4, N.G4, N.B4, N.D5, N.B4, N.A4, N.G4], 0.24);
+        line(8.0, 0.25, [N.A3, N.E4, N.A4, N.Cs5], 0.24);
+        line(9.0, 0.125, [N.A4, N.Cs5, N.E5, N.A5, N.Cs5, N.E5, N.A5, N.Cs6], 0.2);
+        strum(10.0, [N.D3, N.A3, N.D4, N.Fs4, N.A4, N.D5], 0.24);
+        line(10.25, 0.25, [N.Fs5, N.E5, N.D5], 0.2);
+        strum(11.0, [N.D4, N.A4, N.D5, N.Fs5], 0.2);
+        pluck(11.5, N.A5, 0.22, 0.3);
+        strum(12.0, [N.D3, N.A3, N.D4, N.A4, N.D5, N.Fs5], 0.24);
+        pluck(12.5, N.A5, 0.2, 0.3);
+        pluck(13.0, N.Fs5, 0.2, -0.3);
+        pluck(13.5, N.E5, 0.2, 0.3);
+        pluck(14.0, N.D5, 0.2, -0.3);
+        strum(14.5, [N.D4, N.A4, N.D5, N.A5], 0.2);
+
+        // Miks: pogłos z wygenerowanej odpowiedzi impulsowej, kompresor, wyciszenie końca.
+        const context = new OfflineAudioContext(2, length, rate);
+        const buffer = context.createBuffer(2, length, rate);
+        buffer.copyToChannel(left, 0);
+        buffer.copyToChannel(right, 1);
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        const impulse = context.createBuffer(2, rate * 1.4, rate);
+        for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            let smooth = 0;
+            for (let i = 0; i < data.length; i++) {
+                smooth += 0.35 * (noise() - smooth);
+                data[i] = smooth * Math.exp((-i / rate) * 4.2) * (i < 200 ? i / 200 : 1);
+            }
+        }
+        const reverb = context.createConvolver();
+        reverb.buffer = impulse;
+        const wet = context.createGain();
+        wet.gain.value = 0.16;
+        const compressor = context.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 8;
+        compressor.ratio.value = 3.5;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.14;
+        const master = context.createGain();
+        master.gain.setValueAtTime(0.9, 0);
+        master.gain.setValueAtTime(0.9, 14.72);
+        master.gain.linearRampToValueAtTime(0, 15);
+        source.connect(compressor);
+        source.connect(reverb).connect(wet).connect(compressor);
+        compressor.connect(master).connect(context.destination);
+        source.start();
+        return context.startRendering();
+    };
+})();
+</script>
+</body>
+</html>
