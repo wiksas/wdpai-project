@@ -10,8 +10,9 @@ $path = (string) parse_url($path, PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // Sesja logowania: ciasteczko niedostępne dla JS i niewysyłane w żądaniach między witrynami.
-// Urządzenia (`api/…`) uwierzytelnia token, więc nie zakładamy im sesji, które by tylko zalegały na dysku.
-if (!str_starts_with($path, 'api/')) {
+// Urządzenia (`api/…`) uwierzytelnia token, a robots.txt i mapę witryny czytają roboty, więc nie zakładamy im sesji,
+// które by tylko zalegały na dysku.
+if (!str_starts_with($path, 'api/') && !in_array($path, ['robots.txt', 'sitemap.xml'], true)) {
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -22,6 +23,10 @@ if (!str_starts_with($path, 'api/')) {
 }
 
 Routing::get('', 'DefaultController', 'index');
+
+// Pliki dla wyszukiwarek i botów AI (adresy bezwzględne z APP_URL)
+Routing::get('robots.txt', 'SeoController', 'robots');
+Routing::get('sitemap.xml', 'SeoController', 'sitemap');
 
 // Konto: logowanie, rejestracja, wylogowanie i potwierdzenie adresu e-mail
 Routing::get('login', 'AuthController', 'login');

@@ -29,6 +29,9 @@ class Routing
 
     public static function run(string $path, string $method = 'GET'): void
     {
+        // HEAD to GET bez treści (serwer jej nie wyśle): roboty i narzędzia SEO sprawdzają nim status strony.
+        $method = $method === 'HEAD' ? 'GET' : $method;
+
         foreach (self::$routes[$method] ?? [] as $route => $target) {
             // Zamiana {param} na wyrażenie regularne dopasowujące parametr w URL
             $pattern = preg_replace('/\{[a-zA-Z0-9_]+\}/', '([a-zA-Z0-9_.-]+)', $route);

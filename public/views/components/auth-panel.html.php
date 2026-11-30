@@ -30,7 +30,7 @@
         </li>
         <li class="auth-perk">
             <span class="ms" aria-hidden="true">healing</span>
-            <p><strong>Klinika.</strong> Opisz objawy, a baza wiedzy podpowie możliwe przyczyny.</p>
+            <p><strong>Klinika.</strong> Wgraj zdjęcie drzewka, a skaner wskaże prawdopodobną przyczynę więdnięcia i kroki ratunku.</p>
         </li>
     </ul>
 </aside>

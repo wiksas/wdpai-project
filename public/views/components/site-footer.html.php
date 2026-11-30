@@ -10,7 +10,7 @@
                     </span>
                 </a>
                 <p class="site-footer__lead">
-                    Notatnik opiekuna bonsai: karty okazów, harmonogram podlewania i zabiegów, studio formowania oraz klinika objawów.
+                    Dziennik i kalendarz Twoich bonsai: karta każdego drzewka, zadania na dziś i podpowiedź, gdy liście więdną.
                 </p>
             </div>
 
@@ -31,6 +31,7 @@
                     <li><a href="/#przyczyny">Dlaczego bonsai usychają</a></li>
                     <li><a href="/#pierwsza-pomoc">Pierwsza pomoc</a></li>
                     <li><a href="/#style">Style formowania</a></li>
+                    <li><a href="/#pytania">Pytania o aplikację i pielęgnację</a></li>
                 </ul>
             </nav>
         </div>

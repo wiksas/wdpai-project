@@ -65,7 +65,7 @@ $clinicFaq = [
 <header class="clinic-head">
     <p class="eyebrow">Klinika</p>
     <h1 class="clinic-head__title">Co dolega drzewku?</h1>
-    <p class="clinic-head__lead">Wgraj zdjęcie drzewka: model wizyjny przygląda się mu i podpowiada, czy drzewko usycha, czy jest przelane albo ma inny kłopot, oraz co zrobić. Wynik trafia do historii. Pytania o objawy i zabiegi zadasz konsultantowi, który odpowiada z bazy porad pielęgnacyjnych.</p>
+    <p class="clinic-head__lead">Wgraj zdjęcie drzewka: model wizyjny sprawdzi, czy widać przesuszenie, przelanie, szkodniki albo niedobór składników, i poda pewność wyniku oraz kroki do harmonogramu. Skan trafia do historii. O objawy i zabiegi zapytasz konsultanta niżej.</p>
 </header>
 
 <div class="clinic-work">

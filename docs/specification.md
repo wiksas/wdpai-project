@@ -62,6 +62,7 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | NFR-08 | Progresywne ulepszanie | Nawigacja, zapisy i filtry działają bez JavaScriptu; JavaScript dodaje zapis bez przeładowania. Kalkulatory i symulatory bez JS pokazują wartości domyślne. |
 | NFR-09 | Utrzymanie | PHP 8.3 bez frameworka, architektura MVC, `declare(strict_types=1)`, autoloading PSR-4; kolory wyłącznie przez tokeny CSS. |
 | NFR-10 | Niezawodność | Brak połączenia z bazą daje stronę 503 zamiast błędu PHP; zapis stanu użytkownika z blokadą pliku (`flock`). |
+| NFR-11 | Widoczność | Strony publiczne (`/`, `/register`) mają opis, adres kanoniczny z `APP_URL`, Open Graph i `max-snippet:-1`; pozostałe `noindex`. `robots.txt` wpuszcza wyszukiwarki i boty AI, `sitemap.xml` wymienia strony publiczne. Strona główna ma dane strukturalne (`WebSite`, `WebApplication`, `FAQPage`). Opis w `docs/seo.md`. |
 
 ## 5. Model danych
 
@@ -112,6 +113,7 @@ Schemat i migracje: `docker/db/01-schema.sql`, `02-login-format.sql`, `03-email-
 | Metoda | Ścieżka | Dostęp | Opis |
 | --- | --- | --- | --- |
 | GET | `/` | wszyscy | Strona główna |
+| GET | `/robots.txt`, `/sitemap.xml` | wszyscy | Reguły dla robotów i mapa witryny (adresy z `APP_URL`) |
 | GET, POST | `/login` | gość | Formularz i logowanie (`?login=` wpisuje login) |
 | GET, POST | `/register` | gość | Formularz i rejestracja |
 | POST | `/logout` | zalogowany | Wylogowanie |

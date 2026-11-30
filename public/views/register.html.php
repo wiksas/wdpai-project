@@ -14,8 +14,8 @@ $layout = 'auth';
     <?php include __DIR__ . '/components/theme-toggle.html.php'; ?>
 </div>
 
-<h1 class="auth-title">Otwórz swoją księgę hodowcy</h1>
-<p class="auth-lead">Załóż konto, aby prowadzić kolekcję drzew, dziennik zabiegów i harmonogram pielęgnacji.</p>
+<h1 class="auth-title">Załóż konto w dzienniku bonsai</h1>
+<p class="auth-lead">Jeden formularz, potem link aktywacyjny z e-maila, ważny 24 godziny. Po zalogowaniu prowadzisz kolekcję do 12 drzewek z dziennikiem zabiegów i harmonogramem.</p>
 
 <?php
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');

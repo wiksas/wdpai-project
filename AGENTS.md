@@ -12,7 +12,8 @@ Aktualnie aplikacja obsluguje:
 - logowanie, rejestracje i wylogowanie pod `/login`, `/register` i `/logout` (konto demonstracyjne `admin` / `admin`),
 - po zalogowaniu: panel kolekcji pod `/collection`, formularz wlasnego drzewka pod `/collection/new`, karte okazu pod `/collection/{id}` (przykladowe dane z `App\Repository\TreeRepository`, wlasne i usuniete okazy w stanie uzytkownika: `customTrees`, `removedTrees`; `CollectionService::add()`/`remove()`, limit `CAPACITY`), studio formowania pod `/studio`, klinike pod `/clinic` i harmonogram pod `/schedule`; gosc jest przekierowywany na `/login`,
 - motyw jasny/ciemny (przelacznik w naglowku i pasku gornym, `POST /theme`),
-- odpowiedz 404 dla nieznanych tras i nieistniejacych okazow.
+- odpowiedz 404 dla nieznanych tras i nieistniejacych okazow,
+- pliki dla robotow `/robots.txt` i `/sitemap.xml` (`SeoController`, adresy z `APP_URL`) oraz sekcje „Pytania” (`/#pytania`) na stronie glownej z danymi strukturalnymi.
 
 ## Stack technologiczny
 
@@ -128,6 +129,8 @@ Kazda wartosc pochodzaca od uzytkownika lub z bazy musi byc escapowana w konteks
 ```php
 <?= htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') ?>
 ```
+
+**SEO (szczegoly i checklisty: `docs/seo.md`):** `components/head.html.php` wstawia `<title>` z `pageTitle`, `meta description` z `pageDescription` i reguly dla robotow. Strona do indeksowania podaje w kontrolerze `canonicalPath` (np. `'/'`): dostaje `index, follow, max-snippet:-1`, `<link rel="canonical">` (`AppController::appUrl()` + sciezka) i Open Graph z `images/og-komorebi.png`. Bez `canonicalPath` strona ma `noindex` (aplikacja po zalogowaniu, logowanie, bledy). Nowa strona publiczna wymaga `canonicalPath` i wpisu w `SeoController::PUBLIC_PAGES` (mapa witryny). Widok moze ustawic `$structuredData` (tablica schema.org), ktora trafia do JSON-LD w `<head>`; pytania na stronie glownej sa w jednej tablicy `$faqGroups` w `home.html.php`, ktora zasila i sekcje, i `FAQPage`. Nie dodawaj `nosnippet`, `max-snippet:0` ani `Disallow` dla botow AI. Opisy pisz konkretami (co zrobi uzytkownik, liczby z kodu), nie przymiotnikami.
 
 ## Uwierzytelnianie
 
