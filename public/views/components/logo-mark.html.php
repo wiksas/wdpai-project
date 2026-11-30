@@ -1,9 +1,7 @@
 <?php
 /**
- * Znak KOMOREBI: 木漏れ日 (światło między liśćmi) na bonsai w moyogi. Słońce zagląda między górną i prawą koronę,
- * promienie widać tylko w prześwitach (korony i pień je zasłaniają), a liście przy słońcu jaśnieją jak pod światło.
- * Barwy to tokeny rysunków (`--c-bark`, `--c-needle*`, `--c-pot`, `--c-sun`), więc znak zmienia się razem z motywem;
- * reguły `.logo-*` leżą w sekcji 11 style.css. Opcjonalnie: `$logoClass` (klasa kafelka).
+ * Znak KOMOREBI: 木漏れ日 (światło między liśćmi) na bonsai w moyogi; barwy z tokenów rysunków, więc zmienia się z motywem.
+ * Reguły `.logo-*`: sekcja 11 style.css. Opcjonalnie: `$logoClass` (klasa kafelka).
  */
 // Znak bywa kilka razy na stronie (np. pasek górny i panel boczny), a przycięcie ukrytego egzemplarza nie działa.
 $logoClip = 'logo-crowns-' . bin2hex(random_bytes(4));

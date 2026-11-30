@@ -232,7 +232,7 @@ class ClinicController extends AppController
         );
     }
 
-    // Obsługa trasy z parametrem: GET /clinic/scans/{id}, wynik skanu ze zdjęciem (lupa), ponowna ocena i usuwanie
+    // Obsługa trasy: GET /clinic/scans/{id}, wynik skanu ze zdjęciem (lupa), ponowna ocena i usuwanie
     public function show(string $id): void
     {
         $user = $this->requireLogin();

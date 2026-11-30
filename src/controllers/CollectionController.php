@@ -16,7 +16,7 @@ class CollectionController extends AppController
     private const MAX_JOURNAL_ENTRIES = 200;
     private const MAX_PHOTOS = 60;
 
-    // Obsługa trasy zwykłej: GET /collection?category=&status=&q=, panel kolekcji
+    // Obsługa trasy: GET /collection?category=&status=&q=, panel kolekcji
     public function index(): void
     {
         $user = $this->requireLogin();
@@ -49,7 +49,7 @@ class CollectionController extends AppController
         ]);
     }
 
-    // Obsługa trasy z parametrem: GET /collection/{id}, karta okazu
+    // Obsługa trasy: GET /collection/{id}, karta okazu
     public function show(string $id): void
     {
         $user = $this->requireLogin();
@@ -295,8 +295,6 @@ class CollectionController extends AppController
     }
 
     /**
-     * Dopisuje zdjęcie do karty okazu.
-     *
      * @return array<string, mixed> zapisany wpis
      */
     private function savePhoto(int $userId, int $treeId, string $file, int $at, string $caption = ''): array

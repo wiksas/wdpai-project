@@ -1,5 +1,4 @@
 <?php
-// Układ: layouts/app.html.php
 $layout = 'app';
 $mainClass = 'studio';
 $pageStyles = ['studio'];
@@ -55,7 +54,6 @@ $techniques = [
     </nav>
 </header>
 
-<!-- Style klasyczne -->
 <section class="studio-section" aria-labelledby="studio-styles-title">
     <header class="studio-head">
         <h2 class="studio-head__title" id="studio-styles-title">Pięć stylów klasycznych</h2>
@@ -121,7 +119,6 @@ $techniques = [
     </article>
 </section>
 
-<!-- Kalendarz zabiegów -->
 <section class="studio-section" aria-labelledby="studio-calendar-title">
     <header class="studio-head">
         <h2 class="studio-head__title" id="studio-calendar-title">Kalendarz zabiegów</h2>
@@ -180,7 +177,6 @@ $techniques = [
     </article>
 </section>
 
-<!-- Drutowanie -->
 <section class="studio-section" aria-labelledby="studio-wiring-title">
     <header class="studio-head">
         <h2 class="studio-head__title" id="studio-wiring-title">Drutowanie bez wrastania</h2>
@@ -280,7 +276,6 @@ $techniques = [
     </div>
 </section>
 
-<!-- Próbne cięcie -->
 <section class="studio-section" aria-labelledby="studio-simulator-title">
     <header class="studio-head">
         <h2 class="studio-head__title" id="studio-simulator-title">Próbne cięcie</h2>
@@ -333,7 +328,6 @@ $techniques = [
     </article>
 </section>
 
-<!-- Techniki na zdjęciach -->
 <section class="studio-section" aria-labelledby="studio-cases-title">
     <header class="studio-head">
         <h2 class="studio-head__title" id="studio-cases-title">Techniki na zdjęciach</h2>
