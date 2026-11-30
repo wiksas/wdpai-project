@@ -14,8 +14,8 @@ $layout = 'auth';
     <?php include __DIR__ . '/components/theme-toggle.html.php'; ?>
 </div>
 
-<h1 class="auth-title">Wróć do swojego ogrodu</h1>
-<p class="auth-lead">Zaloguj się, aby sprawdzić stan i dzisiejsze potrzeby swoich drzew.</p>
+<h1 class="auth-title">Zaloguj się do dziennika bonsai</h1>
+<p class="auth-lead">Po zalogowaniu zobaczysz drzewka do podlania i zabiegi zaplanowane na dziś.</p>
 
 <form action="/login" method="POST" class="auth-form">
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>

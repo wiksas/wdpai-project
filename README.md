@@ -6,7 +6,8 @@ Aplikacja webowa (czysty PHP 8.3, MVC bez frameworka) pomagająca opiekunom bons
 
 | Obszar | Trasa | Dostęp | Co robi |
 |---|---|---|---|
-| Strona startowa | `/` | publiczny | Przewodnik: szybka ocena ryzyka, najczęstsze błędy, protokół pierwszej pomocy, style formowania |
+| Strona startowa | `/` | publiczny | Przewodnik: szybka ocena ryzyka, najczęstsze błędy, protokół pierwszej pomocy, style formowania, pytania o aplikację i pielęgnację (`/#pytania`) |
+| Pliki dla robotów | `/robots.txt`, `/sitemap.xml` | publiczny | Reguły dla wyszukiwarek i botów AI oraz mapa witryny; adresy z `APP_URL`. Meta, adresy kanoniczne i dane strukturalne opisuje [`docs/seo.md`](docs/seo.md) |
 | Logowanie | `/login` | gość | Logowanie loginem lub e-mailem, komunikaty o błędach |
 | Rejestracja | `/register` | gość | Założenie konta hodowcy (walidacja, hasło hashowane); konto aktywuje link wysłany e-mailem |
 | Potwierdzenie e-maila | `/verify-email` | wszyscy | „Sprawdź skrzynkę” po rejestracji, obsługa linku aktywacyjnego (24 h, jednorazowy), ponowna wysyłka (raz na minutę) |

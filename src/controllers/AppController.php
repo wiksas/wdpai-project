@@ -52,8 +52,16 @@ class AppController
             new EmailVerificationRepository(Database::connection()),
             $this->users(),
             Mailer::fromEnv(),
-            (string) (getenv('APP_URL') ?: 'http://localhost:8080'),
+            $this->appUrl(),
         );
+    }
+
+    /**
+     * Publiczny adres aplikacji bez końcowego `/` (APP_URL): linki w e-mailach, adres kanoniczny, mapa witryny.
+     */
+    protected function appUrl(): string
+    {
+        return rtrim((string) (getenv('APP_URL') ?: 'http://localhost:8080'), '/');
     }
 
     protected function csrf(): Csrf
@@ -227,6 +235,7 @@ class AppController
             'sidebarSummary' => $user !== null ? $this->collection()->summary($user['id']) : null,
             'theme' => $this->theme(),
             'currentPath' => (string) ($_SERVER['REQUEST_URI'] ?? '/'),
+            'appUrl' => $this->appUrl(),
             'asset' => static function (string $path): string {
                 $file = dirname(__DIR__, 2) . '/public' . $path;
 

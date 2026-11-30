@@ -782,6 +782,63 @@
     text-decoration-color: currentColor;
 }
 
+/* 5b. Pytania */
+/* Odpowiedzi są widoczne bez klikania: treść leży w HTML dla czytelnika i robotów, nie za akordeonem.
+   Nazwa grupy zostaje przy lewej krawędzi, gdy czyta się dłuższą listę odpowiedzi obok. */
+.home-faq {
+    scroll-margin-top: 96px;
+}
+
+.home-faq__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 56px;
+    padding-block: 40px;
+    border-top: 1px solid var(--c-outline-variant);
+}
+
+.home-faq__label {
+    position: sticky;
+    top: 112px;
+    align-self: start;
+}
+
+.home-faq__group-title {
+    font-size: 26px;
+    line-height: 1.25;
+}
+
+.home-faq__group-text {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+.home-faq__list {
+    display: grid;
+    gap: 32px;
+}
+
+.home-faq__item + .home-faq__item {
+    padding-top: 32px;
+    border-top: 1px solid var(--c-divider);
+}
+
+.home-faq__question {
+    font-size: 20px;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+.home-faq__answer {
+    max-width: 64ch;
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--c-on-surface-variant);
+}
+
 /* 6. Zaproszenie na koniec */
 .home-cta {
     display: flex;
@@ -1025,6 +1082,24 @@
     .home-cta__title {
         font-size: 28px;
     }
+
+    .home-faq__group {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        padding-block: 32px;
+    }
+
+    .home-faq__label {
+        position: static;
+    }
+
+    .home-faq__group-title {
+        font-size: 24px;
+    }
+
+    .home-faq__question {
+        font-size: 19px;
+    }
 }
 
 /* Odsłanianie prowadzi wzrok sekcja po sekcji; kaskada w listach podkreśla kolejność czytania. */
@@ -1037,6 +1112,7 @@
         .home-rescue__intro,
         .home-step,
         .home-style,
+        .home-faq__item,
         .home-cta {
             animation: var(--sd-reveal);
             animation-timeline: view();

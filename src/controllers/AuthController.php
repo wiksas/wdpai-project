@@ -66,7 +66,9 @@ class AuthController extends AppController
         $this->redirectIfLoggedIn();
 
         $this->render('register', [
-            'pageTitle' => 'Nowe konto | KOMOREBI',
+            'pageTitle' => 'Załóż konto: dziennik i kalendarz bonsai | KOMOREBI',
+            'pageDescription' => 'Konto zakładasz jednym formularzem: login, imię, e-mail i hasło. Aktywujesz je linkiem z e-maila, ważnym 24 godziny, i od razu dodajesz pierwsze drzewko.',
+            'canonicalPath' => '/register',
             'errors' => [],
             'old' => $this->registerDefaults(),
         ]);
