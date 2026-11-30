@@ -1,5 +1,4 @@
 <?php
-// Układ: layouts/app.html.php
 $layout = 'app';
 $mainClass = 'clinic';
 $pageStyles = ['clinic'];

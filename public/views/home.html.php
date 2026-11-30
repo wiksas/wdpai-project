@@ -1,5 +1,4 @@
 <?php
-// Układ: layouts/site.html.php
 $layout = 'site';
 $mainClass = 'home container';
 $pageStyles = ['home'];

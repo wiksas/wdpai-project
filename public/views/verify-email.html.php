@@ -1,5 +1,4 @@
 <?php
-// Układ: layouts/auth.html.php
 $layout = 'auth';
 
 /**
