@@ -649,7 +649,7 @@ input[type="range"],
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    height: 40px;
+    height: 44px;
     padding-inline: 0.875rem;
     background-color: var(--c-surface-low);
     border: 1px solid var(--c-outline-variant);
@@ -1403,6 +1403,13 @@ input[type="range"],
         border-top: 1px solid var(--c-divider);
     }
 
+    /* Na tablecie pozycje zostają blisko siebie zamiast rozjeżdżać się na całą szerokość. */
+    @media (min-width: 600px) {
+        .bottom-nav {
+            padding-inline: max(0px, calc((100% - 560px) / 2));
+        }
+    }
+
     .bottom-nav__link {
         display: flex;
         flex-direction: column;
@@ -2052,7 +2059,7 @@ input[type="range"],
 .notif__item {
     position: relative;
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 32px;
+    grid-template-columns: 36px minmax(0, 1fr) 44px;
     gap: 12px;
     align-items: start;
     padding: 14px 12px 14px 16px;
@@ -2147,15 +2154,15 @@ input[type="range"],
 
 .notif__dot {
     position: relative;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
 }
 
 .notif__dot::after {
     content: "";
     position: absolute;
-    inset: 12px;
+    inset: 18px;
     border-radius: 50%;
     background-color: var(--c-tertiary);
     transition: transform 200ms ease, opacity 200ms ease;
