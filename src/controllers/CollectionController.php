@@ -2,8 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Model\Tree;
 use App\Repository\SensorRepository;
-use App\Repository\TreeRepository;
 use App\Service\CollectionService;
 use App\Service\MediaStorage;
 use App\Service\PlantVision;
@@ -318,7 +318,7 @@ class CollectionController extends AppController
             $this->redirect('/collection');
         }
 
-        $this->renderTreeForm([], ['name' => '', 'commonName' => '', 'species' => '', 'category' => 'conifer', 'style' => 'Moyogi', 'pot' => '', 'age' => '']);
+        $this->renderTreeForm([], ['name' => '', 'commonName' => '', 'species' => '', 'category' => 'conifer', 'style' => 'Moyogi', 'pot' => '', 'age' => ''], null);
     }
 
     // Obsługa trasy: POST /collection, dodaj własne drzewko (multipart, opcjonalne pole `photo`)
@@ -327,65 +327,18 @@ class CollectionController extends AppController
         $user = $this->requireLogin();
         $this->requireCsrf();
 
-        $old = [];
-        foreach (['name', 'commonName', 'species', 'category', 'style', 'pot', 'age'] as $field) {
-            $old[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
-        }
-
-        $errors = [];
-        $length = static fn (string $value): int => mb_strlen($value);
-        if ($length($old['name']) < 1 || $length($old['name']) > 40) {
-            $errors['name'] = 'Podaj nazwę drzewka (do 40 znaków).';
-        }
-        if ($length($old['commonName']) < 2 || $length($old['commonName']) > 60) {
-            $errors['commonName'] = 'Podaj gatunek po polsku (2-60 znaków), np. Jałowiec chiński.';
-        }
-        if ($length($old['species']) > 60) {
-            $errors['species'] = 'Nazwa łacińska może mieć do 60 znaków.';
-        }
-        if (!in_array($old['category'], ['conifer', 'deciduous'], true)) {
-            $errors['category'] = 'Wybierz, czy drzewko jest iglaste, czy liściaste.';
-        }
-        if (!isset(TreeRepository::STYLES[$old['style']])) {
-            $errors['style'] = 'Wybierz styl z listy.';
-        }
-        if ($length($old['pot']) > 40) {
-            $errors['pot'] = 'Opis donicy może mieć do 40 znaków.';
-        }
-        if (!ctype_digit($old['age']) || (int) $old['age'] < 1 || (int) $old['age'] > 500) {
-            $errors['age'] = 'Podaj przybliżony wiek w latach (1-500).';
-        }
-
-        $storage = new MediaStorage();
-        $photo = null;
-        if ($errors === [] && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            try {
-                $photo = $storage->store($user['id'], $_FILES['photo']);
-            } catch (\InvalidArgumentException $exception) {
-                $errors['photo'] = $exception->getMessage();
-            }
-        }
-
+        [$data, $photo, $errors, $old] = $this->treeInput($user['id']);
         if ($errors !== []) {
             http_response_code(422);
-            $this->renderTreeForm($errors, $old);
+            $this->renderTreeForm($errors, $old, null);
 
             return;
         }
 
-        $tree = $this->collection()->add($user['id'], [
-            'name' => $old['name'],
-            'commonName' => $old['commonName'],
-            'species' => $old['species'],
-            'category' => $old['category'],
-            'style' => $old['style'],
-            'pot' => $old['pot'],
-            'age' => (int) $old['age'],
-        ], $photo);
-
+        $tree = $this->collection()->add($user['id'], $data, $photo);
         if ($tree === null) {
             if ($photo !== null) {
-                $storage->delete($user['id'], $photo);
+                (new MediaStorage())->delete($user['id'], $photo);
             }
             $this->flash('error', 'Kolekcja jest pełna (' . CollectionService::CAPACITY . ' okazów). Usuń któryś okaz, żeby dodać nowy.');
             $this->redirect('/collection');
@@ -393,6 +346,67 @@ class CollectionController extends AppController
 
         $this->flash('success', 'Dodano do kolekcji: ' . $tree['name'] . '.');
         $this->redirect('/collection/' . $tree['id']);
+    }
+
+    // Obsługa trasy: GET /collection/{id}/edit, formularz edycji własnego drzewka (przykładowych nie da się edytować)
+    public function edit(string $id): void
+    {
+        $user = $this->requireLogin();
+        $tree = ctype_digit($id) ? $this->collection()->editable($user['id'], (int) $id) : null;
+        if ($tree === null) {
+            $this->treeNotFound();
+
+            return;
+        }
+
+        $this->renderTreeForm([], [
+            'name' => $tree->name,
+            'commonName' => $tree->commonName,
+            'species' => $tree->species,
+            'category' => $tree->category,
+            'style' => $tree->style,
+            'pot' => $tree->pot,
+            'age' => (string) $tree->age,
+        ], $tree);
+    }
+
+    // Obsługa trasy: POST /collection/{id}/edit, zapisz zmiany własnego drzewka (multipart, opcjonalne nowe `photo`)
+    public function update(string $id): void
+    {
+        $user = $this->requireLogin();
+        $this->requireCsrf();
+
+        $tree = ctype_digit($id) ? $this->collection()->editable($user['id'], (int) $id) : null;
+        if ($tree === null) {
+            $this->treeNotFound();
+
+            return;
+        }
+
+        [$data, $photo, $errors, $old] = $this->treeInput($user['id']);
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderTreeForm($errors, $old, $tree);
+
+            return;
+        }
+
+        $storage = new MediaStorage();
+        $updated = $this->collection()->update($user['id'], (int) $tree->id, $data, $photo);
+        if ($updated === null) {
+            if ($photo !== null) {
+                $storage->delete($user['id'], $photo);
+            }
+            $this->flash('error', 'Nie ma już takiego okazu w Twojej kolekcji.');
+            $this->redirect('/collection');
+        }
+
+        if ($updated['oldPhoto'] !== null) {
+            $storage->delete($user['id'], $updated['oldPhoto']);
+        }
+
+        $this->flash('success', 'Zapisano zmiany: ' . $updated['tree']['name'] . '.');
+        $this->redirect('/collection/' . $tree->id);
     }
 
     // Obsługa trasy: POST /collection/{id}/delete, usuń okaz z kolekcji użytkownika (wraz ze zdjęciami i zabiegami)
@@ -416,17 +430,86 @@ class CollectionController extends AppController
     }
 
     /**
+     * Dane formularza drzewka (dodawanie i edycja): walidacja pól i opcjonalne zdjęcie (zapisywane tylko przy
+     * poprawnych polach).
+     *
+     * @return array{0: array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int}, 1: ?string, 2: array<string, string>, 3: array<string, string>}
+     */
+    private function treeInput(int $userId): array
+    {
+        $old = [];
+        foreach (['name', 'commonName', 'species', 'category', 'style', 'pot', 'age'] as $field) {
+            $old[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
+        }
+
+        $errors = [];
+        $length = static fn (string $value): int => mb_strlen($value);
+        if ($length($old['name']) < 1 || $length($old['name']) > 40) {
+            $errors['name'] = 'Podaj nazwę drzewka (do 40 znaków).';
+        }
+        if ($length($old['commonName']) < 2 || $length($old['commonName']) > 60) {
+            $errors['commonName'] = 'Podaj gatunek po polsku (2-60 znaków), np. Jałowiec chiński.';
+        }
+        if ($length($old['species']) > 60) {
+            $errors['species'] = 'Nazwa łacińska może mieć do 60 znaków.';
+        }
+        if (!in_array($old['category'], Tree::CATEGORIES, true)) {
+            $errors['category'] = 'Wybierz, czy drzewko jest iglaste, czy liściaste.';
+        }
+        if (!isset(Tree::STYLES[$old['style']])) {
+            $errors['style'] = 'Wybierz styl z listy.';
+        }
+        if ($length($old['pot']) > 40) {
+            $errors['pot'] = 'Opis donicy może mieć do 40 znaków.';
+        }
+        if (!ctype_digit($old['age']) || (int) $old['age'] < 1 || (int) $old['age'] > 500) {
+            $errors['age'] = 'Podaj przybliżony wiek w latach (1-500).';
+        }
+
+        $photo = null;
+        if ($errors === [] && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $photo = (new MediaStorage())->store($userId, $_FILES['photo']);
+            } catch (\InvalidArgumentException $exception) {
+                $errors['photo'] = $exception->getMessage();
+            }
+        }
+
+        $data = [
+            'name' => $old['name'],
+            'commonName' => $old['commonName'],
+            'species' => $old['species'],
+            'category' => $old['category'],
+            'style' => $old['style'],
+            'pot' => $old['pot'],
+            'age' => (int) $old['age'],
+        ];
+
+        return [$data, $photo, $errors, $old];
+    }
+
+    private function treeNotFound(): void
+    {
+        http_response_code(404);
+        $this->render('not-found', [
+            'pageTitle' => 'Nie znaleziono okazu | KOMOREBI',
+            'errorMessage' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji albo jest okazem przykładowym (tych nie można edytować).',
+        ]);
+    }
+
+    /**
      * @param array<string, string> $errors
      * @param array<string, string> $old
      */
-    private function renderTreeForm(array $errors, array $old): void
+    private function renderTreeForm(array $errors, array $old, ?Tree $tree): void
     {
         $this->render('tree-new', [
-            'pageTitle' => 'Nowe drzewko | KOMOREBI',
+            'pageTitle' => ($tree === null ? 'Nowe drzewko' : 'Edycja: ' . $tree->name) . ' | KOMOREBI',
             'activeNav' => 'collection',
             'errors' => $errors,
             'old' => $old,
-            'styles' => TreeRepository::STYLES,
+            'styles' => Tree::STYLES,
+            'editTree' => $tree === null ? null : ['id' => (int) $tree->id, 'name' => $tree->name, 'image' => $tree->toRecord()['image']],
         ]);
     }
 

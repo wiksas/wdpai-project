@@ -266,7 +266,13 @@ $term = static function (string $value) use ($e, $termKanji): string {
         </section>
 
         <section class="passport-remove" aria-labelledby="passport-remove-title">
-            <h2 class="passport-remove__title" id="passport-remove-title">Usuń okaz z kolekcji</h2>
+            <h2 class="passport-remove__title" id="passport-remove-title"><?= !empty($tree['editable']) ? 'Edytuj lub usuń okaz' : 'Usuń okaz z kolekcji' ?></h2>
+            <?php if (!empty($tree['editable'])): ?>
+                <a href="<?= $treeUrl ?>/edit" class="btn btn--secondary passport-remove__edit">
+                    <span class="ms" aria-hidden="true">edit</span>
+                    Edytuj dane okazu
+                </a>
+            <?php endif; ?>
             <details class="passport-remove__box">
                 <summary class="btn btn--secondary passport-remove__toggle">
                     <span class="ms" aria-hidden="true">delete</span>
@@ -276,7 +282,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
                     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                     <p class="passport-remove__text">
                         „<?= $e($tree['name']) ?>” zniknie z Twojej kolekcji razem z dodanymi zdjęciami i zapisanymi zabiegami.
-                        <?= (int) $tree['id'] < \App\Service\CollectionService::FIRST_CUSTOM_ID ? 'To okaz przykładowy: dla innych kont zostaje.' : '' ?>
+                        <?= empty($tree['editable']) ? 'To okaz przykładowy: dla innych kont zostaje.' : '' ?>
                         Tej operacji nie można cofnąć.
                     </p>
                     <button type="submit" class="btn btn--tertiary">Tak, usuń okaz</button>

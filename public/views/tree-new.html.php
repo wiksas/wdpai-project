@@ -3,13 +3,15 @@ $layout = 'app';
 $mainClass = 'treeform';
 $pageStyles = ['tree-form'];
 $pageScripts = ['tree-new'];
-$topbarBack = ['href' => '/collection', 'title' => 'Nowe drzewko'];
 
 /**
  * @var array<string, string> $errors  komunikaty błędów pól (klucz = nazwa pola)
  * @var array<string, string> $old     wpisane wartości
  * @var array<string, string> $styles  styl => opis
+ * @var array{id: int, name: string, image: string}|null $editTree  edytowany okaz albo null (nowe drzewko)
  */
+$backUrl = $editTree === null ? '/collection' : '/collection/' . $editTree['id'];
+$topbarBack = ['href' => $backUrl, 'title' => $editTree === null ? 'Nowe drzewko' : 'Edycja okazu'];
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 $errorTargets = [
@@ -27,22 +29,27 @@ $fieldError = static fn (string $field, string $id): string => isset($errors[$fi
     : '';
 $invalid = static fn (string $field, string $id): string => isset($errors[$field]) ? ' aria-invalid="true" aria-describedby="' . $id . '-error"' : '';
 ?>
-<a href="/collection" class="treeform-back">
+<a href="<?= $e($backUrl) ?>" class="treeform-back">
     <span class="ms" aria-hidden="true">arrow_back</span>
-    Wróć do kolekcji
+    <?= $editTree === null ? 'Wróć do kolekcji' : 'Wróć do karty okazu' ?>
 </a>
 
 <header class="treeform-head">
-    <h1 class="treeform-head__title">Dodaj drzewko do kolekcji</h1>
-    <p class="treeform-head__lead">Podaj, co wiesz o okazie. Karta okazu zacznie od wartości startowych (wilgotność 60%), a zapisy podlania i zdjęcia w skanerze Kliniki uzupełnią resztę.</p>
+    <?php if ($editTree === null): ?>
+        <h1 class="treeform-head__title">Dodaj drzewko do kolekcji</h1>
+        <p class="treeform-head__lead">Podaj, co wiesz o okazie. Karta okazu zacznie od wartości startowych (wilgotność 60%), a zapisy podlania i zdjęcia w skanerze Kliniki uzupełnią resztę.</p>
+    <?php else: ?>
+        <h1 class="treeform-head__title">Edytuj: <?= $e($editTree['name']) ?></h1>
+        <p class="treeform-head__lead">Zmiana danych nie usuwa zapisanych zabiegów, zdjęć ani skanów okazu.</p>
+    <?php endif; ?>
 </header>
 
-<form class="treeform-form" action="/collection" method="POST" enctype="multipart/form-data" novalidate>
+<form class="treeform-form" action="<?= $editTree === null ? '/collection' : $e($backUrl . '/edit') ?>" method="POST" enctype="multipart/form-data" novalidate>
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
 
     <?php if ($errors !== []): ?>
         <div class="treeform-errors" role="alert" tabindex="-1" data-error-summary>
-            <p class="treeform-errors__title">Drzewko nie zostało dodane. Popraw <?= count($errors) === 1 ? 'jedno pole' : count($errors) . ' pola' ?>:</p>
+            <p class="treeform-errors__title"><?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?> Popraw <?= count($errors) === 1 ? 'jedno pole' : count($errors) . ' pola' ?>:</p>
             <ul>
                 <?php foreach ($errorTargets as $field => [$label, $target]): ?>
                     <?php if (isset($errors[$field])): ?>
@@ -51,7 +58,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
                 <?php endforeach; ?>
             </ul>
             <?php if (isset($errors['photo'])): ?>
-                <p class="treeform-errors__note">Zdjęcia nie da się zachować w formularzu: wybierz je ponownie albo dodaj okaz bez zdjęcia.</p>
+                <p class="treeform-errors__note">Zdjęcia nie da się zachować w formularzu: wybierz je ponownie albo zapisz okaz bez nowego zdjęcia.</p>
             <?php endif; ?>
         </div>
     <?php endif; ?>
@@ -115,14 +122,14 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     </div>
 
     <div class="field">
-        <label class="field__label" for="tree-photo">Zdjęcie <span class="treeform-optional">(opcjonalnie)</span></label>
+        <label class="field__label" for="tree-photo"><?= $editTree === null ? 'Zdjęcie' : 'Nowe zdjęcie' ?> <span class="treeform-optional">(opcjonalnie)</span></label>
         <input class="input treeform-file" type="file" id="tree-photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="tree-photo-hint<?= isset($errors['photo']) ? ' tree-photo-error' : '' ?>"<?= isset($errors['photo']) ? ' aria-invalid="true"' : '' ?> data-tree-photo>
-        <p class="treeform-hint" id="tree-photo-hint">JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem (limit 2 MB). Bez zdjęcia okaz dostanie zdjęcie zastępcze.</p>
+        <p class="treeform-hint" id="tree-photo-hint">JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem (limit 2 MB). <?= $editTree === null ? 'Bez zdjęcia okaz dostanie zdjęcie zastępcze.' : 'Bez wyboru zostaje obecne zdjęcie; nowe je zastąpi.' ?></p>
         <?= $fieldError('photo', 'tree-photo') ?>
     </div>
 
     <div class="treeform-actions">
-        <button type="submit" class="btn btn--primary">Dodaj do kolekcji</button>
-        <a href="/collection" class="btn btn--ghost">Anuluj</a>
+        <button type="submit" class="btn btn--primary"><?= $editTree === null ? 'Dodaj do kolekcji' : 'Zapisz zmiany' ?></button>
+        <a href="<?= $e($backUrl) ?>" class="btn btn--ghost">Anuluj</a>
     </div>
 </form>

@@ -60,12 +60,12 @@ class VerificationController extends AppController
         if ($result['status'] === EmailVerification::STATUS_VERIFIED && $user !== null) {
             $this->session()->forget(self::PENDING_EMAIL);
             $this->flash('success', 'Adres e-mail potwierdzony. Zaloguj się, aby zacząć.');
-            $this->redirect('/login?login=' . rawurlencode((string) $user['login']));
+            $this->redirect('/login?login=' . rawurlencode($user->login));
         }
 
         if ($result['status'] === EmailVerification::STATUS_EXPIRED && $user !== null) {
             http_response_code(410);
-            $this->renderPage('expired', (string) $user['email']);
+            $this->renderPage('expired', $user->email);
             return;
         }
 

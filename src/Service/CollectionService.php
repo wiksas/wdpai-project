@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Model\Tree;
+use App\Repository\DemoTreeRepository;
 use App\Repository\SensorRepository;
 use App\Repository\TreeRepository;
 use App\Repository\UserStateRepository;
@@ -11,13 +13,12 @@ use App\Support\PolishDate;
 use DateTimeImmutable;
 
 /**
- * Kolekcja drzewek użytkownika: dane bazowe z `TreeRepository` nałożone na zapisany stan
- * (podlania i korekty z bieżącego dnia), filtry, statystyki i rejestrowanie zabiegów.
+ * Kolekcja drzewek użytkownika: okazy przykładowe (`DemoTreeRepository`) i własne (tabela `trees`, `TreeRepository`)
+ * nałożone na zapisany stan (podlania i korekty z bieżącego dnia), filtry, statystyki i rejestrowanie zabiegów.
  */
 final class CollectionService
 {
     public const CAPACITY = 12;
-    public const FIRST_CUSTOM_ID = 100;
 
     /** Wilgotność bryły po podlaniu. */
     private const WATERED_MOISTURE = 88;
@@ -28,6 +29,7 @@ final class CollectionService
     private const SENSOR_CRITICAL = 25;
 
     public function __construct(
+        private readonly DemoTreeRepository $demoTrees,
         private readonly TreeRepository $trees,
         private readonly UserStateRepository $states,
         private readonly SensorRepository $sensors,
@@ -44,7 +46,7 @@ final class CollectionService
 
         $sensors = $this->sensors->latestForUser($userId);
 
-        return array_map(fn (array $tree): array => $this->applyState($tree, $state, $now, $sensors[$tree['id']] ?? null), $this->owned($state));
+        return array_map(fn (array $tree): array => $this->applyState($tree, $state, $now, $sensors[$tree['id']] ?? null), $this->owned($userId, $state));
     }
 
     /**
@@ -53,7 +55,7 @@ final class CollectionService
     public function find(int $userId, int $id): ?array
     {
         $state = $this->states->get($userId);
-        $tree = $this->ownedById($state, $id);
+        $tree = $this->ownedById($userId, $state, $id);
 
         return $tree === null ? null : $this->applyState($tree, $state, PolishDate::now(), $this->sensors->latestForUser($userId)[$id] ?? null);
     }
@@ -160,7 +162,7 @@ final class CollectionService
      */
     public function care(int $userId, int $treeId, string $type): ?array
     {
-        $tree = $this->ownedById($this->states->get($userId), $treeId);
+        $tree = $this->ownedById($userId, $this->states->get($userId), $treeId);
         if ($tree === null || !in_array($type, ['water', 'adjust'], true)) {
             return null;
         }
@@ -187,19 +189,44 @@ final class CollectionService
      */
     public function add(int $userId, array $data, ?string $photoFile): ?array
     {
-        $created = null;
-        $this->states->update($userId, function (array $state) use ($data, $photoFile, &$created): array {
-            if (count($this->owned($state)) >= self::CAPACITY) {
-                return $state;
-            }
+        if (count($this->owned($userId, $this->states->get($userId))) >= self::CAPACITY) {
+            return null;
+        }
 
-            $created = TreeRepository::custom(max([99, ...array_column($state['customTrees'], 'id')]) + 1, $data, $photoFile);
-            $state['customTrees'][] = $created;
+        $draft = new Tree(null, $userId, '', '', '', '', '', '', 1, null);
+        $created = $this->trees->insert($draft->withDetails($data, $photoFile));
 
-            return $state;
-        });
+        return $this->find($userId, (int) $created->id);
+    }
 
-        return $created === null ? null : $this->find($userId, $created['id']);
+    /**
+     * Zmienia dane własnego okazu. Nowe zdjęcie zastępuje poprzednie (zwracane w `oldPhoto` do skasowania).
+     * Null, gdy okazu nie ma albo jest przykładowy (tych nie da się edytować).
+     *
+     * @param array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int} $data
+     * @return array{tree: array<string, mixed>, oldPhoto: ?string}|null
+     */
+    public function update(int $userId, int $treeId, array $data, ?string $photoFile): ?array
+    {
+        $tree = $this->editable($userId, $treeId);
+        if ($tree === null || !$this->trees->update($tree->withDetails($data, $photoFile))) {
+            return null;
+        }
+
+        return [
+            'tree' => (array) $this->find($userId, $treeId),
+            'oldPhoto' => $photoFile !== null ? $tree->photoFile : null,
+        ];
+    }
+
+    /**
+     * Własny okaz do formularza edycji albo null (brak okazu lub okaz przykładowy).
+     */
+    public function editable(int $userId, int $treeId): ?Tree
+    {
+        $this->importLegacy($userId, $this->states->get($userId));
+
+        return $this->trees->findForUser($userId, $treeId);
     }
 
     /**
@@ -210,67 +237,95 @@ final class CollectionService
      */
     public function remove(int $userId, int $treeId): ?array
     {
-        $result = null;
-        $this->states->update($userId, function (array $state) use ($treeId, &$result): array {
-            $tree = $this->ownedById($state, $treeId);
-            if ($tree === null) {
-                return $state;
-            }
+        $tree = $this->ownedById($userId, $this->states->get($userId), $treeId);
+        if ($tree === null) {
+            return null;
+        }
 
-            $files = array_values(array_filter(array_map(
-                static fn (array $photo): string => (int) ($photo['treeId'] ?? 0) === $treeId ? (string) ($photo['file'] ?? '') : '',
-                $state['photos'],
-            )));
-            if (is_string($tree['photoFile'] ?? null)) {
-                $files[] = $tree['photoFile'];
-            }
-            foreach ($state['scans'] as $scan) {
-                if ((int) ($scan['treeId'] ?? 0) === $treeId && is_string($scan['file'] ?? null)) {
-                    $files[] = $scan['file'];
+        $custom = !empty($tree['editable']);
+        if ($custom && !$this->trees->delete($userId, $treeId)) {
+            return null;
+        }
+
+        $files = is_string($tree['photoFile'] ?? null) ? [$tree['photoFile']] : [];
+        $this->states->update($userId, static function (array $state) use ($treeId, $custom, &$files): array {
+            foreach ([...$state['photos'], ...$state['scans']] as $item) {
+                if ((int) ($item['treeId'] ?? 0) === $treeId && is_string($item['file'] ?? null) && $item['file'] !== '') {
+                    $files[] = $item['file'];
                 }
             }
 
-            if ($treeId >= self::FIRST_CUSTOM_ID) {
-                $state['customTrees'] = array_values(array_filter($state['customTrees'], static fn (array $t): bool => $t['id'] !== $treeId));
-            } else {
+            if (!$custom) {
                 $state['removedTrees'][] = $treeId;
             }
             unset($state['care'][(string) $treeId]);
             $state['photos'] = array_values(array_filter($state['photos'], static fn (array $photo): bool => (int) ($photo['treeId'] ?? 0) !== $treeId));
             $state['scans'] = array_values(array_filter($state['scans'], static fn (array $scan): bool => (int) ($scan['treeId'] ?? 0) !== $treeId));
 
-            $result = ['tree' => $tree, 'files' => $files];
-
             return $state;
         });
 
-        if ($result !== null) {
-            $this->sensors->delete($userId, $treeId);
-        }
+        $this->sensors->delete($userId, $treeId);
 
-        return $result;
+        return ['tree' => $tree, 'files' => $files];
     }
 
     /**
-     * Okazy użytkownika: przykładowe bez ukrytych oraz własne.
+     * Okazy użytkownika: przykładowe bez ukrytych oraz własne z bazy.
      *
      * @param array<string, mixed> $state
      * @return list<array<string, mixed>>
      */
-    private function owned(array $state): array
+    private function owned(int $userId, array $state): array
     {
-        $demo = array_filter($this->trees->findAll(), static fn (array $tree): bool => !in_array($tree['id'], $state['removedTrees'], true));
+        $this->importLegacy($userId, $state);
+        $demo = array_filter($this->demoTrees->findAll(), static fn (array $tree): bool => !in_array($tree['id'], $state['removedTrees'], true));
 
-        return [...array_values($demo), ...$state['customTrees']];
+        return [...array_values($demo), ...array_map(static fn (Tree $tree): array => $tree->toRecord(), $this->trees->findAllForUser($userId))];
+    }
+
+    /**
+     * Przenosi do tabeli `trees` okazy zapisane wcześniej w stanie użytkownika (`customTrees`), z tymi samymi
+     * numerami, więc zabiegi, zdjęcia i skany dalej do nich pasują.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function importLegacy(int $userId, array $state): void
+    {
+        if ($state['customTrees'] === []) {
+            return;
+        }
+
+        foreach ($state['customTrees'] as $legacy) {
+            $this->trees->insert(new Tree(
+                id: (int) $legacy['id'],
+                userId: $userId,
+                name: (string) $legacy['name'],
+                commonName: (string) $legacy['commonName'],
+                species: $legacy['species'] === 'gatunek nieokreślony' ? '' : (string) $legacy['species'],
+                category: (string) $legacy['category'],
+                style: (string) $legacy['style'],
+                pot: $legacy['pot'] === 'nieokreślona' ? '' : (string) $legacy['pot'],
+                age: max(1, min(500, (int) $legacy['ageLabel'])),
+                photoFile: is_string($legacy['photoFile'] ?? null) ? $legacy['photoFile'] : null,
+                createdAt: new DateTimeImmutable((int) ($legacy['inCollectionSince'] ?? date('Y')) . '-01-01'),
+            ));
+        }
+
+        $this->states->update($userId, static function (array $state): array {
+            $state['customTrees'] = [];
+
+            return $state;
+        });
     }
 
     /**
      * @param array<string, mixed> $state
      * @return array<string, mixed>|null
      */
-    private function ownedById(array $state, int $id): ?array
+    private function ownedById(int $userId, array $state, int $id): ?array
     {
-        foreach ($this->owned($state) as $tree) {
+        foreach ($this->owned($userId, $state) as $tree) {
             if ($tree['id'] === $id) {
                 return $tree;
             }
