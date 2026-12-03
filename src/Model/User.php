@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Model;
+
+/**
+ * Konto użytkownika: wiersz tabeli `users` z gatunkami z `user_species`. Hash hasła nie opuszcza modelu,
+ * repozytorium i `AuthService`: widoki dostają `toView()`.
+ */
+final class User
+{
+    private const LEVEL_LABELS = [
+        'beginner' => 'Początkujący',
+        'enthusiast' => 'Pasjonat',
+        'master' => 'Mistrz',
+    ];
+
+    /**
+     * @param list<string> $species
+     */
+    public function __construct(
+        public readonly int $id,
+        public readonly string $login,
+        public readonly string $email,
+        public readonly string $name,
+        public readonly string $passwordHash,
+        public readonly string $role,
+        public readonly string $level,
+        public readonly bool $verified,
+        public readonly array $species,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $row wiersz z `users`
+     * @param list<string> $species
+     */
+    public static function fromRow(array $row, array $species): self
+    {
+        return new self(
+            id: (int) $row['id'],
+            login: (string) $row['login'],
+            email: (string) $row['email'],
+            name: (string) $row['name'],
+            passwordHash: (string) $row['password_hash'],
+            role: (string) $row['role'],
+            level: (string) $row['level'],
+            verified: $row['email_verified_at'] !== null,
+            species: $species,
+        );
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /** Do dwóch pierwszych liter imienia i nazwiska (awatar), „?” dla pustego imienia. */
+    public function initials(): string
+    {
+        $initials = '';
+        foreach (array_slice(preg_split('/\s+/u', trim($this->name)) ?: [], 0, 2) as $word) {
+            $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+        }
+
+        return $initials !== '' ? $initials : '?';
+    }
+
+    public function label(): string
+    {
+        return $this->isAdmin() ? 'Administrator' : (self::LEVEL_LABELS[$this->level] ?? 'Opiekun kolekcji');
+    }
+
+    /**
+     * Dane bezpieczne dla widoków (`$currentUser`): bez hasha hasła.
+     *
+     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string}
+     */
+    public function toView(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'login' => $this->login,
+            'email' => $this->email,
+            'role' => $this->role,
+            'initials' => $this->initials(),
+            'label' => $this->label(),
+        ];
+    }
+}

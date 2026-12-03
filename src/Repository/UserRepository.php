@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Model\User;
 use PDO;
 use PDOException;
 
 /**
- * Konta użytkowników (`users`, `user_species`).
- * Hash hasła nie opuszcza repozytorium i AuthService: widoki dostają AuthService::present().
- *
- * @phpstan-type User array{id: int, login: string, email: string, name: string, passwordHash: string, role: string, level: string, species: list<string>}
+ * Konta użytkowników (`users`, `user_species`); wiersze mapuje na model `User`.
+ * Hash hasła nie opuszcza repozytorium i AuthService: widoki dostają User::toView().
  */
 final class UserRepository
 {
@@ -23,10 +22,7 @@ final class UserRepository
     {
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function findById(int $id): ?array
+    public function findById(int $id): ?User
     {
         $statement = $this->db->prepare('SELECT ' . self::COLUMNS . ' FROM users WHERE id = :id');
         $statement->execute(['id' => $id]);
@@ -36,10 +32,8 @@ final class UserRepository
 
     /**
      * Szuka po loginie lub adresie e-mail (bez rozróżniania wielkości liter).
-     *
-     * @return array<string, mixed>|null
      */
-    public function findByLogin(string $login): ?array
+    public function findByLogin(string $login): ?User
     {
         $needle = mb_strtolower(trim($login));
         if ($needle === '') {
@@ -73,9 +67,8 @@ final class UserRepository
      * Gdy login lub e-mail zajęto w międzyczasie, rzuca DuplicateUserException z nazwą pola.
      *
      * @param list<string> $species
-     * @return array<string, mixed>
      */
-    public function create(string $login, string $name, string $email, string $passwordHash, string $level, array $species): array
+    public function create(string $login, string $name, string $email, string $passwordHash, string $level, array $species): User
     {
         $this->db->beginTransaction();
 
@@ -102,7 +95,7 @@ final class UserRepository
             throw $exception;
         }
 
-        return (array) $this->findById($id);
+        return $this->findById($id) ?? throw new \LogicException('Konto ' . $id . ' zniknęło tuż po zapisie.');
     }
 
     /** Po udanym logowaniu: czas logowania i (opcjonalnie) hash przeliczony silniejszym algorytmem. */
@@ -128,9 +121,8 @@ final class UserRepository
 
     /**
      * @param array<string, mixed>|false $row
-     * @return array<string, mixed>|null
      */
-    private function hydrate(array|false $row): ?array
+    private function hydrate(array|false $row): ?User
     {
         if ($row === false) {
             return null;
@@ -139,16 +131,6 @@ final class UserRepository
         $statement = $this->db->prepare('SELECT species FROM user_species WHERE user_id = :id ORDER BY species');
         $statement->execute(['id' => $row['id']]);
 
-        return [
-            'id' => (int) $row['id'],
-            'login' => (string) $row['login'],
-            'email' => (string) $row['email'],
-            'name' => (string) $row['name'],
-            'verified' => $row['email_verified_at'] !== null,
-            'passwordHash' => (string) $row['password_hash'],
-            'role' => (string) $row['role'],
-            'level' => (string) $row['level'],
-            'species' => $statement->fetchAll(PDO::FETCH_COLUMN),
-        ];
+        return User::fromRow($row, $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 }

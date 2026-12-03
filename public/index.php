@@ -41,6 +41,8 @@ Routing::get('collection', 'CollectionController', 'index');
 Routing::get('collection/new', 'CollectionController', 'create');
 Routing::post('collection', 'CollectionController', 'store');
 Routing::get('collection/{id}', 'CollectionController', 'show');
+Routing::get('collection/{id}/edit', 'CollectionController', 'edit');
+Routing::post('collection/{id}/edit', 'CollectionController', 'update');
 Routing::post('collection/{id}/care', 'CollectionController', 'care');
 Routing::post('collection/{id}/delete', 'CollectionController', 'destroy');
 Routing::post('collection/{id}/scan', 'CollectionController', 'scan');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Model\User;
 use App\Repository\EmailVerificationRepository;
 use App\Repository\UserRepository;
 
@@ -31,26 +32,25 @@ final class EmailVerification
     /**
      * Tworzy nowy link i wysyła go na adres konta.
      *
-     * @param array<string, mixed> $user
      * @throws MailerException
      */
-    public function send(array $user): void
+    public function send(User $user): void
     {
         $token = bin2hex(random_bytes(32));
-        $this->tokens->replace((int) $user['id'], hash('sha256', $token), self::TTL_SECONDS);
+        $this->tokens->replace($user->id, hash('sha256', $token), self::TTL_SECONDS);
 
         $link = rtrim($this->appUrl, '/') . '/verify-email?token=' . $token;
 
         try {
             $this->mailer->send(
-                (string) $user['email'],
+                $user->email,
                 'Potwierdź adres e-mail w KOMOREBI',
-                $this->textBody((string) $user['name'], (string) $user['login'], $link),
-                $this->htmlBody((string) $user['name'], (string) $user['login'], $link),
+                $this->textBody($user->name, $user->login, $link),
+                $this->htmlBody($user->name, $user->login, $link),
             );
         } catch (MailerException $exception) {
             // Link, który nie dotarł, nie powinien blokować ponownej wysyłki limitem czasu.
-            $this->tokens->deleteForUser((int) $user['id']);
+            $this->tokens->deleteForUser($user->id);
             throw $exception;
         }
     }
@@ -58,7 +58,7 @@ final class EmailVerification
     /**
      * Sprawdza token z linku i potwierdza adres.
      *
-     * @return array{status: string, user: array<string, mixed>|null}
+     * @return array{status: string, user: User|null}
      */
     public function verify(string $token): array
     {
@@ -76,8 +76,8 @@ final class EmailVerification
             return ['status' => self::STATUS_EXPIRED, 'user' => $user];
         }
 
-        $this->users->markEmailVerified((int) $user['id']);
-        $this->tokens->deleteForUser((int) $user['id']);
+        $this->users->markEmailVerified($user->id);
+        $this->tokens->deleteForUser($user->id);
 
         return ['status' => self::STATUS_VERIFIED, 'user' => $user];
     }
@@ -91,11 +91,11 @@ final class EmailVerification
     public function resend(string $loginOrEmail): void
     {
         $user = $this->users->findByLogin($loginOrEmail);
-        if ($user === null || $user['verified']) {
+        if ($user === null || $user->verified) {
             return;
         }
 
-        $since = $this->tokens->secondsSinceLast((int) $user['id']);
+        $since = $this->tokens->secondsSinceLast($user->id);
         if ($since !== null && $since < self::RESEND_AFTER_SECONDS) {
             return;
         }

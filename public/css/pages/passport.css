@@ -485,10 +485,14 @@
     color: var(--c-on-surface-variant);
 }
 
-/* Usuwanie okazu: przycisk rozwija potwierdzenie, bez okna confirm(). */
+/* Edycja i usuwanie okazu: przycisk rozwija potwierdzenie, bez okna confirm(). */
 .passport-remove__title {
     font-size: 20px;
     line-height: 1.3;
+}
+
+.passport-remove__edit {
+    margin-top: 0.75rem;
 }
 
 .passport-remove__box {
