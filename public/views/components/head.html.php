@@ -14,7 +14,7 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <meta charset="UTF-8">
 <meta name="color-scheme" content="<?= in_array($theme ?? 'system', ['light', 'dark'], true) ? $theme : 'light dark' ?>">
 <meta name="csrf-token" content="<?= $headText($csrfToken ?? '') ?>">
-<script>document.documentElement.classList.add('js');</script>
+<script>(function(){var r=document.documentElement;r.classList.add('js');try{var k='komorebi-theme',t=localStorage.getItem(k),s=r.dataset.theme;if(s!=='system'){if(t!==s)localStorage.setItem(k,s);}else if(t==='light'||t==='dark'){r.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t;}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= $headText($headTitle) ?></title>
 <?php if (!empty($pageDescription)): ?>
