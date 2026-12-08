@@ -9,13 +9,26 @@ $path = trim($_SERVER['REQUEST_URI'], '/');
 $path = (string) parse_url($path, PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-// Sesja logowania: ciasteczko niedostępne dla JS i niewysyłane w żądaniach między witrynami.
+// Sesja logowania: własna nazwa ciasteczka, identyfikator tylko z ciasteczka (bez `?PHPSESSID=` w adresie),
+// tryb ścisły (serwer nie przyjmie identyfikatora, którego sam nie wydał), ciasteczko niedostępne dla JS
+// i niewysyłane w żądaniach między witrynami, a przez HTTPS tylko po szyfrowanym połączeniu.
 // Urządzenia (`api/…`) uwierzytelnia token, a robots.txt i mapę witryny czytają roboty, więc nie zakładamy im sesji,
 // które by tylko zalegały na dysku.
 if (!str_starts_with($path, 'api/') && !in_array($path, ['robots.txt', 'sitemap.xml'], true)) {
+    $https = str_starts_with((string) getenv('APP_URL'), 'https://')
+        || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
+    // Pliki sesji żyją co najmniej tyle, ile limit bezczynności w AuthService (2 h); wygaśnięcie pilnuje AuthService.
+    ini_set('session.gc_maxlifetime', '7200');
+    session_name('KOMOREBI_SID');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
+        'secure' => $https,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

@@ -10,6 +10,9 @@ namespace App\Service;
  */
 final class Session
 {
+    /** Po destroy() kolejny zapis (np. token CSRF, flash) zakłada nową sesję z nowym identyfikatorem. */
+    private bool $destroyed = false;
+
     public function get(string $key, mixed $default = null): mixed
     {
         return $_SESSION[$key] ?? $default;
@@ -17,6 +20,7 @@ final class Session
 
     public function set(string $key, mixed $value): void
     {
+        $this->resume();
         $_SESSION[$key] = $value;
     }
 
@@ -38,11 +42,52 @@ final class Session
 
     public function regenerate(): void
     {
+        // Po destroy() w tym samym żądaniu (np. wygasła sesja przy logowaniu) nie ma aktywnej sesji: nowa ma zawsze nowy identyfikator.
+        if ($this->destroyed) {
+            $this->resume();
+            return;
+        }
+
         session_regenerate_id(true);
     }
 
-    public function clear(): void
+    /**
+     * Koniec sesji: czyści dane, usuwa je z serwera i każe przeglądarce skasować ciasteczko
+     * (te same parametry co przy starcie, data ważności w przeszłości).
+     */
+    public function destroy(): void
     {
         $_SESSION = [];
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => 1,
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'],
+        ]);
+
+        $this->destroyed = true;
+    }
+
+    /**
+     * Zakłada nową sesję po destroy(), gdy to samo żądanie jeszcze coś zapisuje
+     * (np. strona logowania po wygaśnięciu sesji potrzebuje tokenu CSRF). Identyfikator jest zawsze nowy.
+     */
+    private function resume(): void
+    {
+        if (!$this->destroyed || session_status() !== PHP_SESSION_NONE || headers_sent()) {
+            return;
+        }
+
+        session_id((string) session_create_id());
+        session_start();
+        $this->destroyed = false;
     }
 }
