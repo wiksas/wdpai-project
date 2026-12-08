@@ -2,7 +2,8 @@
 /**
  * Układ logowania, rejestracji i potwierdzania e-maila: panel z hasłem marki obok karty z formularzem.
  *
- * Widok wybiera go przez `$layout = 'auth'`. Treść widoku trafia do `$content` (wnętrze karty).
+ * Widok wybiera go przez `$layout = 'auth'` i może podać `$pageScripts` (nazwy plików z js bez rozszerzenia).
+ * Treść widoku trafia do `$content` (wnętrze karty).
  */
 $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
@@ -21,5 +22,8 @@ $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $val
         </main>
     </div>
     <?php include __DIR__ . '/../components/foot.html.php'; ?>
+    <?php foreach (($pageScripts ?? []) as $script): ?>
+        <script src="<?= $asset('/js/' . $script . '.js') ?>" defer></script>
+    <?php endforeach; ?>
 </body>
 </html>

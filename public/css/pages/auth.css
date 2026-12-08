@@ -461,6 +461,86 @@
     font-size: 13px;
 }
 
+/* Lista ukryta, dopóki serwer lub form-validation.js nie wpisze do niej błędów. */
+.auth-alert[hidden] {
+    display: none;
+}
+
+/* Siła hasła (form-validation.js): odcinki, słowo i lista warunków, więc kolor nie jest jedynym sygnałem.
+   Słabe: terakota (ostrzeżenie), średnie: neutralny szary, mocne: mech (stan zdrowy). Nie blokuje wysłania. */
+.auth-strength {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.auth-strength__bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.auth-strength__bar span {
+    height: 4px;
+    border-radius: var(--radius-xs);
+    background-color: var(--c-surface-highest);
+    transition: background-color var(--transition);
+}
+
+.auth-strength[data-level="1"] .auth-strength__bar span:first-child {
+    background-color: var(--c-tertiary);
+}
+
+.auth-strength[data-level="2"] .auth-strength__bar span:nth-child(-n + 2) {
+    background-color: var(--c-on-surface-variant);
+}
+
+.auth-strength[data-level="3"] .auth-strength__bar span {
+    background-color: var(--c-secondary);
+}
+
+.auth-strength__label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+}
+
+.auth-strength[data-level="1"] .auth-strength__label {
+    color: var(--c-tertiary);
+}
+
+.auth-strength[data-level="3"] .auth-strength__label {
+    color: var(--c-secondary);
+}
+
+.auth-strength__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--c-on-surface-variant);
+}
+
+.auth-strength__list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.auth-strength__list .ms {
+    font-size: 16px;
+    color: var(--c-outline);
+}
+
+.auth-strength__list [data-met="true"] {
+    color: var(--c-on-surface);
+}
+
+.auth-strength__list [data-met="true"] .ms {
+    color: var(--c-secondary);
+}
+
 /* Błąd pola: ikona + pogrubiony tekst, nie sam drobny kolor (WCAG 1.4.1: nie tylko kolorem). */
 .auth-error {
     display: flex;
