@@ -125,6 +125,17 @@ final class UserStateRepository
         }
     }
 
+    /** Usuwa starsze pliki stanu konta (`user-{id}.json` i `.json.migrated`), np. przy usuwaniu konta przez administratora. */
+    public function deleteLegacy(int $userId): void
+    {
+        $path = $this->legacyPath($userId);
+        foreach ([$path, $path . '.migrated'] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+    }
+
     private function withTable(callable $operation): mixed
     {
         return Database::withMigration($this->migrationFile, $operation);

@@ -87,6 +87,12 @@ Routing::post('notifications/read', 'NotificationController', 'read');
 
 Routing::post('theme', 'ThemeController', 'update');
 
+// Panel administratora (rola admin): konta, role, blokady i dziennik zmian
+Routing::get('admin/users', 'AdminController', 'users');
+Routing::post('admin/users/{id}/role', 'AdminController', 'role');
+Routing::post('admin/users/{id}/block', 'AdminController', 'block');
+Routing::post('admin/users/{id}/delete', 'AdminController', 'destroy');
+
 try {
     Routing::run($path, $method);
 } catch (PDOException $exception) {

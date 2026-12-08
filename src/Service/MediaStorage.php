@@ -85,6 +85,26 @@ final class MediaStorage
     }
 
     /**
+     * Usuwa katalog zdjęć konta (przy usuwaniu konta przez administratora): tylko zwykłe pliki w środku, potem sam katalog.
+     */
+    public function deleteUser(int $userId): void
+    {
+        $directory = $this->directory($userId);
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        foreach (scandir($directory) ?: [] as $name) {
+            $path = $directory . '/' . $name;
+            if (is_file($path) && !is_link($path)) {
+                @unlink($path);
+            }
+        }
+
+        @rmdir($directory);
+    }
+
+    /**
      * Kopiuje zapisany plik użytkownika pod nową, losową nazwą (skan ma własny plik, więc usunięcie zdjęcia go nie psuje).
      */
     public function copy(int $userId, string $name): ?string
