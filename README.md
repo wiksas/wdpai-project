@@ -11,7 +11,8 @@ Aplikacja webowa (czysty PHP 8.3, MVC bez frameworka) pomagająca opiekunom bons
 | Logowanie | `/login` | gość | Logowanie loginem lub e-mailem, komunikaty o błędach |
 | Rejestracja | `/register` | gość | Założenie konta hodowcy (walidacja, hasło hashowane); konto aktywuje link wysłany e-mailem |
 | Potwierdzenie e-maila | `/verify-email` | wszyscy | „Sprawdź skrzynkę” po rejestracji, obsługa linku aktywacyjnego (24 h, jednorazowy), ponowna wysyłka (raz na minutę) |
-| Wylogowanie | `POST /logout` | zalogowany | Menu konta w nagłówku |
+| Wylogowanie | `POST /logout` | zalogowany | Menu konta w nagłówku; niszczy sesję i wygasza ciasteczko `KOMOREBI_SID` |
+| Administracja | `/admin/users` | rola `admin` | Lista kont (`?q=` szukanie po loginie, imieniu i e-mailu, `?role=`), liczba drzewek i czujników z widoku `user_overview`, zmiana roli, blokada i odblokowanie, usuwanie konta z jego zdjęciami, dziennik ostatnich 20 zmian. Użytkownik bez roli dostaje 403, gość 401 lub przekierowanie na logowanie |
 | Moja Kolekcja | `/collection` | zalogowany | Panel kolekcji: filtry (iglaste/liściaste/do podlania) i wyszukiwarka na żywo, podlewanie, dziennik obserwacji, nadchodzące zabiegi, przycisk „Dodaj drzewko” (maks. 12 okazów) |
 | Nowe drzewko | `/collection/new` | zalogowany | Formularz własnego okazu: nazwa, gatunek, rodzaj, styl, wiek, donica i opcjonalne zdjęcie; błędy przy polach, działa bez JS |
 | Karta okazu | `/collection/{id}` | zalogowany | Paszport drzewka: status biologiczny, zalecenia, podlanie z animowanym paskiem, harmonogram okazu na 7 dni z odhaczaniem, czujnik wilgotności, galeria zdjęć z pełną datą dodania w aplikacji, skan kondycji okazu (nowe lub zapisane zdjęcie, przyczyna, kroki z przyciskiem „Dodaj do harmonogramu”, postępy względem poprzedniego skanu), druk i udostępnianie, usuwanie z kolekcji z potwierdzeniem (404 dla nieznanego id) |
@@ -25,13 +26,14 @@ Niezalogowany użytkownik wchodzący na stronę aplikacji jest przekierowywany n
 
 Strona startowa ma kalkulator ryzyka utraty turgoru liczony na żywo. Nawigacja, zapisy i filtry działają także bez JavaScriptu (formularze i linki z przeładowaniem); kalkulatory i symulator w Studio oraz kalkulator ryzyka wymagają JS. Każdy `POST` wymaga tokenu CSRF. Przejścia między stronami korzystają z View Transitions API.
 
-## Konto demonstracyjne
+## Konta demonstracyjne i role
 
-| Login | Hasło |
-|---|---|
-| `admin` | `admin` |
+| Login | Hasło | Rola | Co może |
+|---|---|---|---|
+| `admin` | `admin` | `admin` | Wszystko, co użytkownik, oraz panel `/admin/users`: role, blokady, usuwanie kont, dziennik zmian |
+| `hodowca` | `hodowca` | `user` | Własna kolekcja, Klinika, Studio, Harmonogram; `/admin/users` zwraca 403 |
 
-Konta są zapisywane w bazie PostgreSQL (usługa `db`, tabele `users` i `user_species`). Hasła przechowujemy wyłącznie jako skrót Argon2id (`password_hash`), e-mail i login są unikalne bez względu na wielkość liter. Schemat (`docker/db/01-schema.sql`) tworzy się automatycznie przy pierwszym starcie bazy, razem z kontem demonstracyjnym, które należy usunąć przed wdrożeniem produkcyjnym. Dane bazy leżą w wolumenie `pg-data`, więc przetrwają `docker compose down`. Przykładowe okazy 1-4 są demonstracyjne (`src/Repository/DemoTreeRepository.php`); drzewka dodane przez użytkownika są w tabeli `trees` (dodawanie, karta okazu, edycja pod `/collection/{id}/edit`, usuwanie).
+Konta są zapisywane w bazie PostgreSQL (usługa `db`, tabele `users` i `user_species`). Hasła przechowujemy wyłącznie jako skrót Argon2id (`password_hash`), e-mail i login są unikalne bez względu na wielkość liter. Rola jest w kolumnie `users.role` i backend sprawdza ją przy każdej akcji panelu (`AppController::requireAdmin()`), a nie tylko ukrywa link. Sesja: ciasteczko `KOMOREBI_SID` (`HttpOnly`, `SameSite=Lax`, `Secure` przy HTTPS), nowy identyfikator po zalogowaniu, wygaśnięcie po 2 h bezczynności lub 12 h od logowania, `Cache-Control: no-store` na stronach zalogowanego. Schemat (`docker/db/01-schema.sql`) i migracja `07-roles.sql` tworzą się automatycznie przy pierwszym starcie bazy razem z kontami demonstracyjnymi, które należy usunąć przed wdrożeniem produkcyjnym. Dane bazy leżą w wolumenie `pg-data`, więc przetrwają `docker compose down`. Przykładowe okazy 1-4 są demonstracyjne (`src/Repository/DemoTreeRepository.php`); drzewka dodane przez użytkownika są w tabeli `trees` (dodawanie, karta okazu, edycja pod `/collection/{id}/edit`, usuwanie).
 
 ## Uruchomienie
 
@@ -62,6 +64,8 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/04-user-state.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/05-sensors.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/06-trees.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/07-roles.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/08-admin-audit.sql
 ```
 
 `02-login-format.sql` nadaje kontom założonym przed dodaniem pola „Login” login z części adresu e-mail przed `@` (przy kolizji z numerem na końcu) i dodaje regułę formatu loginu. `03-email-verification.sql` dodaje potwierdzanie adresu e-mail; istniejące wtedy konta uznaje za potwierdzone. `04-user-state.sql` tworzy tabelę `user_state`: cały stan konta (własne drzewka, zabiegi, skany, zdjęcia, dziennik, rozmowa z konsultantem) leży w bazie, więc przetrwa restart kontenerów. `05-sensors.sql` tworzy tabele `sensors` i `sensor_readings` (czujniki wilgotności i ich odczyty). Aplikacja sama zakłada tabele z migracji 04 i 05 oraz importuje stare pliki `storage/state/user-{id}.json` przy pierwszym użyciu konta. Zdjęcia zostają w `storage/uploads/`. Wolumen `pg-data` znika dopiero po `docker compose down -v`.
