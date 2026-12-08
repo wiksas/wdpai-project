@@ -10,6 +10,10 @@ namespace App\Model;
  */
 final class User
 {
+    /** Role z kolumny `users.role` (ograniczenie CHECK w bazie). */
+    public const ROLE_USER = 'user';
+    public const ROLE_ADMIN = 'admin';
+
     private const LEVEL_LABELS = [
         'beginner' => 'Początkujący',
         'enthusiast' => 'Pasjonat',
@@ -28,6 +32,7 @@ final class User
         public readonly string $role,
         public readonly string $level,
         public readonly bool $verified,
+        public readonly bool $blocked,
         public readonly array $species,
     ) {
     }
@@ -47,13 +52,14 @@ final class User
             role: (string) $row['role'],
             level: (string) $row['level'],
             verified: $row['email_verified_at'] !== null,
+            blocked: $row['blocked_at'] !== null,
             species: $species,
         );
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === self::ROLE_ADMIN;
     }
 
     /** Do dwóch pierwszych liter imienia i nazwiska (awatar), „?” dla pustego imienia. */
@@ -75,7 +81,7 @@ final class User
     /**
      * Dane bezpieczne dla widoków (`$currentUser`): bez hasha hasła.
      *
-     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string}
+     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string, isAdmin: bool}
      */
     public function toView(): array
     {
@@ -87,6 +93,7 @@ final class User
             'role' => $this->role,
             'initials' => $this->initials(),
             'label' => $this->label(),
+            'isAdmin' => $this->isAdmin(),
         ];
     }
 }

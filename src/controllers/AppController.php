@@ -37,21 +37,22 @@ class AppController
         return $this->session ??= new Session();
     }
 
-    protected function users(): UserRepository
+    // Nie `users()`: tak nazywa się akcja AdminController (GET /admin/users).
+    private function userRepository(): UserRepository
     {
         return $this->users ??= new UserRepository(Database::connection());
     }
 
     protected function auth(): AuthService
     {
-        return $this->auth ??= new AuthService($this->users(), $this->session());
+        return $this->auth ??= new AuthService($this->userRepository(), $this->session());
     }
 
     protected function emailVerification(): EmailVerification
     {
         return new EmailVerification(
             new EmailVerificationRepository(Database::connection()),
-            $this->users(),
+            $this->userRepository(),
             Mailer::fromEnv(),
             $this->appUrl(),
         );
@@ -106,22 +107,53 @@ class AppController
     }
 
     /**
-     * Zwraca zalogowanego użytkownika albo przekierowuje gościa na stronę logowania
-     * (dla zapytań `fetch` zwraca JSON 401).
+     * Zwraca zalogowanego użytkownika (z bazy, nie z danych klienta). Gość dostaje:
+     * przy GET przekierowanie na logowanie z powrotem na bieżący adres (`next`), przy `fetch` JSON 401,
+     * a przy innym żądaniu (np. ręcznie wysłany POST) stronę błędu 401.
      *
      * @return array<string, mixed>
      */
     protected function requireLogin(): array
     {
         $user = $this->auth()->currentUser();
-        if ($user === null) {
-            if ($this->isAjax()) {
-                $this->json(['ok' => false, 'message' => 'Sesja wygasła. Zaloguj się ponownie.', 'redirect' => '/login'], 401);
-            }
-            $this->redirect('/login');
+        if ($user !== null) {
+            return $user;
+        }
+
+        if ($this->isAjax()) {
+            $this->json(['ok' => false, 'message' => 'Sesja wygasła. Zaloguj się ponownie.', 'redirect' => '/login'], 401);
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $this->redirect('/login?next=' . rawurlencode((string) ($_SERVER['REQUEST_URI'] ?? '/')));
+        }
+
+        $this->abort(401, 'Ta operacja wymaga zalogowania. Zaloguj się i spróbuj ponownie.');
+    }
+
+    /**
+     * Jak requireLogin(), a do tego rola administratora odczytana z bazy; inny użytkownik dostaje 403.
+     *
+     * @return array<string, mixed>
+     */
+    protected function requireAdmin(): array
+    {
+        $user = $this->requireLogin();
+        if ($user['isAdmin'] !== true) {
+            $this->abort(403, 'Ta część aplikacji jest dostępna tylko dla administratora.');
         }
 
         return $user;
+    }
+
+    /**
+     * Strony i dane zalogowanego użytkownika nie trafiają do pamięci podręcznej przeglądarki ani pośredników,
+     * więc przycisk Wstecz po wylogowaniu nie pokaże ich ponownie.
+     */
+    protected function preventCaching(): void
+    {
+        header('Cache-Control: no-store, private');
+        header('Pragma: no-cache');
     }
 
     /**
@@ -151,6 +183,9 @@ class AppController
         ];
         extract($variables, EXTR_SKIP);
 
+        if ($currentUser !== null) {
+            $this->preventCaching();
+        }
         header('Content-Type: text/html; charset=UTF-8');
         include __DIR__ . '/../../public/views/' . $partial . '.html.php';
         exit;
@@ -165,11 +200,14 @@ class AppController
     }
 
     /**
+     * Odpowiedź JSON; dane są zawsze świeże i należą do sesji, więc nigdy nie trafiają do pamięci podręcznej.
+     *
      * @param array<string, mixed> $data
      */
     protected function json(array $data, int $status = 200): never
     {
         http_response_code($status);
+        $this->preventCaching();
         header('Content-Type: application/json; charset=UTF-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
@@ -227,6 +265,9 @@ class AppController
 
         // Widok może podać `currentUser` sam (np. strona 503, gdy baza nie odpowiada i nie da się go odczytać).
         $user = array_key_exists('currentUser', $variables) ? $variables['currentUser'] : $this->auth()->currentUser();
+        if ($user !== null) {
+            $this->preventCaching();
+        }
 
         $variables += [
             'currentUser' => $user,

@@ -16,7 +16,7 @@ final class UserRepository
 {
     private const UNIQUE_VIOLATION = '23505';
 
-    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at';
+    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at';
 
     public function __construct(private readonly PDO $db)
     {

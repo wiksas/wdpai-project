@@ -15,8 +15,16 @@ final class AuthService
     public const LOGIN_OK = 'ok';
     public const LOGIN_INVALID = 'invalid';
     public const LOGIN_UNVERIFIED = 'unverified';
+    public const LOGIN_BLOCKED = 'blocked';
+
+    /** Bezczynność, po której logowanie wygasa (2 h), i najdłuższy czas logowania mimo aktywności (12 h). */
+    public const IDLE_TIMEOUT = 2 * 60 * 60;
+    public const ABSOLUTE_LIFETIME = 12 * 60 * 60;
 
     private const SESSION_KEY = 'user_id';
+    /** Znaczniki czasu w sesji (sekundy Unix): chwila zalogowania i ostatnie żądanie. */
+    private const SIGNED_IN_AT_KEY = 'auth_signed_in_at';
+    private const LAST_SEEN_AT_KEY = 'auth_last_seen_at';
 
     /** Argon2id: odporny na łamanie na GPU; starsze hashe (bcrypt) są przeliczane przy logowaniu. */
     private const HASH_ALGORITHM = PASSWORD_ARGON2ID;
@@ -36,8 +44,10 @@ final class AuthService
 
     /**
      * Zalogowany użytkownik w postaci bezpiecznej dla widoków (bez hasha hasła) albo null.
+     * Rolę i blokadę czytamy z bazy przy każdym żądaniu: sesja trzyma tylko id konta.
+     * Wygasłe logowanie (bezczynność, limit całkowity) oraz konto zablokowane lub usunięte kończą sesję.
      *
-     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string}|null
+     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string, isAdmin: bool}|null
      */
     public function currentUser(): ?array
     {
@@ -45,24 +55,35 @@ final class AuthService
             return $this->current;
         }
 
-        $this->resolved = true;
         $id = $this->session->get(self::SESSION_KEY);
         if (!is_int($id)) {
-            return $this->current = null;
+            return $this->resolveAs(null);
+        }
+
+        $now = time();
+        $signedInAt = $this->session->get(self::SIGNED_IN_AT_KEY);
+        $lastSeenAt = $this->session->get(self::LAST_SEEN_AT_KEY);
+        if (!is_int($signedInAt) || !is_int($lastSeenAt)
+            || $now - $lastSeenAt > self::IDLE_TIMEOUT
+            || $now - $signedInAt > self::ABSOLUTE_LIFETIME) {
+            $this->logout();
+            return $this->resolveAs(null);
         }
 
         $user = $this->users->findById($id);
-        if ($user === null) {
-            $this->session->forget(self::SESSION_KEY);
-            return $this->current = null;
+        if ($user === null || $user->blocked) {
+            $this->logout();
+            return $this->resolveAs(null);
         }
 
-        return $this->current = $user->toView();
+        $this->session->set(self::LAST_SEEN_AT_KEY, $now);
+
+        return $this->resolveAs($user->toView());
     }
 
     /**
      * Sprawdza dane logowania; przy sukcesie otwiera sesję i przelicza hash starszego algorytmu.
-     * LOGIN_UNVERIFIED zwracamy dopiero po poprawnym haśle.
+     * LOGIN_BLOCKED i LOGIN_UNVERIFIED zwracamy dopiero po poprawnym haśle.
      *
      * @return self::LOGIN_* status logowania
      */
@@ -75,6 +96,10 @@ final class AuthService
 
         if ($user === null || !$valid) {
             return self::LOGIN_INVALID;
+        }
+
+        if ($user->blocked) {
+            return self::LOGIN_BLOCKED;
         }
 
         if (!$user->verified) {
@@ -111,17 +136,32 @@ final class AuthService
         return $this->users->loginExists($login);
     }
 
+    /**
+     * Nowy identyfikator sesji (ochrona przed fiksacją sesji), id konta i znaczniki czasu logowania.
+     */
     public function signIn(int $userId): void
     {
         $this->session->regenerate();
+        $now = time();
         $this->session->set(self::SESSION_KEY, $userId);
+        $this->session->set(self::SIGNED_IN_AT_KEY, $now);
+        $this->session->set(self::LAST_SEEN_AT_KEY, $now);
         $this->resolved = false;
     }
 
+    /**
+     * Usuwa dane sesji z serwera i wygasza ciasteczko; stary identyfikator nie przywróci już logowania.
+     */
     public function logout(): void
     {
-        $this->session->clear();
-        $this->session->regenerate();
+        $this->session->destroy();
         $this->resolved = false;
+    }
+
+    private function resolveAs(?array $user): ?array
+    {
+        $this->resolved = true;
+
+        return $this->current = $user;
     }
 }
