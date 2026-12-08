@@ -2,7 +2,7 @@
 $layout = 'app';
 $mainClass = 'schedule';
 $pageStyles = ['schedule'];
-$pageScripts = ['schedule'];
+$pageScripts = ['form-validation', 'schedule'];
 
 /**
  * @var DateTimeImmutable $selected
@@ -156,14 +156,18 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                 <span class="ms" aria-hidden="true">add</span>
                 Dodaj własny zabieg
             </summary>
-            <form class="schedule-add__form" action="/schedule/tasks" method="POST" data-add-form>
+            <form class="schedule-add__form" action="/schedule/tasks" method="POST" data-add-form data-validate data-error-class="schedule-add__error">
                 <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                 <input type="hidden" name="date" value="<?= $e($selectedIso) ?>">
                 <input type="hidden" name="_back" value="<?= $e($self) ?>">
+                <div class="schedule-add__summary" role="alert" tabindex="-1" data-error-summary data-lead="Zabieg nie został dodany." hidden>
+                    <p class="schedule-add__summary-title" data-summary-title></p>
+                    <ul class="schedule-add__summary-list" data-summary-list></ul>
+                </div>
                 <p class="schedule-add__hint">Dzień: <strong><?= $e(PolishDate::full($selected)) ?></strong></p>
                 <div class="field">
                     <label class="field__label" for="add-title">Nazwa zabiegu</label>
-                    <input class="input" id="add-title" name="title" type="text" maxlength="80" minlength="3" placeholder="np. Przesadzenie wiązu" required>
+                    <input class="input" id="add-title" name="title" type="text" maxlength="80" minlength="3" placeholder="np. Przesadzenie wiązu" required data-msg="Podaj nazwę zabiegu (3–80 znaków).">
                 </div>
                 <div class="schedule-add__row">
                     <div class="field">
@@ -176,12 +180,12 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                     </div>
                     <div class="field">
                         <label class="field__label" for="add-time">Godzina (opcjonalnie)</label>
-                        <input class="input" id="add-time" name="time" type="time">
+                        <input class="input" id="add-time" name="time" type="time" data-label="Godzina" data-msg-bad="Wpisz pełną godzinę albo zostaw pole puste.">
                     </div>
                 </div>
                 <div class="field">
                     <label class="field__label" for="add-note">Notatka (opcjonalnie)</label>
-                    <textarea class="textarea" id="add-note" name="note" rows="2" maxlength="240" placeholder="Co przygotować, na co uważać"></textarea>
+                    <textarea class="textarea" id="add-note" name="note" rows="2" maxlength="240" placeholder="Co przygotować, na co uważać" data-label="Notatka" data-msg="Sprawdź opis (maks. 240 znaków) i rodzaj zabiegu."></textarea>
                 </div>
                 <button type="submit" class="btn btn--primary btn--block">Dodaj do harmonogramu</button>
             </form>

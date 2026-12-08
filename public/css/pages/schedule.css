@@ -639,6 +639,72 @@
     font-size: 15px;
 }
 
+/* Walidacja formularza (form-validation.js): lista błędów, komunikat pod polem i licznik znaków notatki. */
+.schedule-add__summary {
+    padding: 12px 14px;
+    border: 1px solid var(--c-tertiary);
+    border-radius: var(--radius-sm);
+    background-color: var(--c-tertiary-soft);
+    color: var(--c-on-surface);
+    font-size: 14px;
+    line-height: 1.45;
+    outline: none;
+}
+
+.schedule-add__summary-title {
+    font-weight: 700;
+    color: var(--c-tertiary);
+}
+
+.schedule-add__summary-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.schedule-add__summary-list a {
+    font-weight: 700;
+    color: var(--c-tertiary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.schedule-add__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-tertiary);
+}
+
+.schedule-add__error .ms {
+    margin-top: 1px;
+    font-size: 16px;
+}
+
+.schedule-add__error[hidden] {
+    display: none;
+}
+
+.schedule-add [aria-invalid="true"] {
+    border-color: var(--c-tertiary);
+}
+
+.field-counter {
+    align-self: flex-end;
+    margin-top: -2px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface-variant);
+}
+
+.field-counter.is-near {
+    font-weight: 700;
+    color: var(--c-tertiary);
+}
+
 /* 5. Okno sezonowe (ciemny pas w obu motywach) */
 .schedule-window {
     padding: 20px;

@@ -198,6 +198,11 @@
     font-size: 18px;
 }
 
+/* app.js chowa błąd serwera przy poprawianiu pola (atrybut hidden), a display: flex by go nadpisał. */
+.treeform-error[hidden] {
+    display: none;
+}
+
 .treeform [aria-invalid="true"] {
     border-color: var(--c-tertiary);
 }
