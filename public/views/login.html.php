@@ -18,6 +18,9 @@ $layout = 'auth';
 
 <form action="/login" method="POST" class="auth-form">
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+    <?php if (($next ?? '') !== ''): ?>
+        <input type="hidden" name="next" value="<?= htmlspecialchars((string) $next, ENT_QUOTES, 'UTF-8') ?>">
+    <?php endif; ?>
     <?php if (isset($errors['form'])): ?>
         <p class="auth-alert" role="alert">
             <span class="ms" aria-hidden="true">error</span>

@@ -16,7 +16,8 @@ class AuthController extends AppController
     private const LEVELS = ['beginner', 'enthusiast', 'master'];
     private const SPECIES = ['pinus', 'acer', 'juniperus', 'ficus', 'ulmus'];
 
-    // Obsługa trasy: GET /login (opcjonalnie ?login=…: wpisany login po potwierdzeniu adresu e-mail)
+    // Obsługa trasy: GET /login (opcjonalnie ?login=…: wpisany login po potwierdzeniu adresu e-mail;
+    // ?next=…: strona, na którą wrócić po zalogowaniu)
     public function login(): void
     {
         $this->redirectIfLoggedIn();
@@ -27,6 +28,7 @@ class AuthController extends AppController
             'pageTitle' => 'Logowanie | KOMOREBI',
             'errors' => [],
             'old' => ['login' => is_string($prefill) ? mb_substr(trim($prefill), 0, 120) : ''],
+            'next' => $this->nextPath() ?? '',
         ]);
     }
 
@@ -47,6 +49,11 @@ class AuthController extends AppController
 
         $status = $this->auth()->attempt($login, $password);
 
+        if ($status === AuthService::LOGIN_BLOCKED) {
+            $this->renderLoginError('To konto zostało zablokowane przez administratora.', $login, status: 403);
+            return;
+        }
+
         if ($status === AuthService::LOGIN_UNVERIFIED) {
             $this->renderLoginError('Najpierw potwierdź adres e-mail: kliknij link z wiadomości, którą wysłaliśmy po rejestracji.', $login, true);
             return;
@@ -57,7 +64,7 @@ class AuthController extends AppController
             return;
         }
 
-        $this->redirect('/collection');
+        $this->redirect($this->nextPath() ?? '/collection');
     }
 
     // Obsługa trasy: GET /register
@@ -170,18 +177,40 @@ class AuthController extends AppController
     private function redirectIfLoggedIn(): void
     {
         if ($this->auth()->currentUser() !== null) {
-            $this->redirect('/collection');
+            $this->redirect($this->nextPath() ?? '/collection');
         }
     }
 
-    private function renderLoginError(string $message, string $login, bool $unverified = false): void
+    /**
+     * Adres powrotu po zalogowaniu (`next` z formularza lub adresu), o ile prowadzi do strony tej aplikacji:
+     * ścieżka od pojedynczego `/` (bez `//` i `\`, więc bez innej domeny), bez znaków sterujących,
+     * i nie do samego logowania, rejestracji ani wylogowania.
+     */
+    private function nextPath(): ?string
     {
-        http_response_code(401);
+        $next = $_POST['next'] ?? $_GET['next'] ?? null;
+        if (!is_string($next) || strlen($next) > 2048 || !str_starts_with($next, '/') || str_starts_with($next, '//')
+            || preg_match('/[\x00-\x1F\x7F\\\\]/', $next) === 1) {
+            return null;
+        }
+
+        $path = parse_url($next, PHP_URL_PATH);
+        if (!is_string($path) || in_array(strtolower(rtrim($path, '/')), ['/login', '/register', '/logout'], true)) {
+            return null;
+        }
+
+        return $next;
+    }
+
+    private function renderLoginError(string $message, string $login, bool $unverified = false, int $status = 401): void
+    {
+        http_response_code($status);
         $this->render('login', [
             'pageTitle' => 'Logowanie | KOMOREBI',
             'errors' => ['form' => $message],
             'unverified' => $unverified,
             'old' => ['login' => $login],
+            'next' => $this->nextPath() ?? '',
         ]);
     }
 
