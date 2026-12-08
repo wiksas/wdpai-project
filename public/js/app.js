@@ -346,13 +346,34 @@
         });
     }
 
+    const THEME_KEY = 'komorebi-theme';
+
+    /** Zapisuje wybór w localStorage (`system` usuwa klucz); prywatny tryb przeglądarki może rzucić wyjątek. */
+    function storeTheme(theme) {
+        try {
+            if (['light', 'dark'].includes(theme)) {
+                localStorage.setItem(THEME_KEY, theme);
+            } else {
+                localStorage.removeItem(THEME_KEY);
+            }
+        } catch {
+            // Bez localStorage zostaje ciasteczko z serwera.
+        }
+    }
+
     function applyTheme(theme) {
         root.dataset.theme = theme;
         doc.querySelector('meta[name="color-scheme"]')?.setAttribute('content', ['light', 'dark'].includes(theme) ? theme : 'light dark');
         syncThemeToggles();
     }
 
+    // Skrypt w <head> już nałożył motyw z localStorage; tu tylko przyciski i druga karta.
     syncThemeToggles();
+    window.addEventListener('storage', (event) => {
+        if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(['light', 'dark'].includes(event.newValue) ? event.newValue : 'system');
+        }
+    });
     // Bez wymuszonego wyboru strona zmienia motyw razem z systemem (CSS robi to sam przez color-scheme).
     systemDark.addEventListener('change', syncThemeToggles);
 
@@ -375,9 +396,12 @@
             applyTheme(choice);
         }
 
+        storeTheme(choice);
+        // Ciasteczko na serwerze trzyma ten sam wybór dla renderowania bez JS.
         const result = await post(form, { theme: choice });
         if (!result.ok) {
             applyTheme(previous);
+            storeTheme(previous);
             toast(result.data.message ?? 'Nie udało się zapisać motywu.', 'error');
         }
     });
