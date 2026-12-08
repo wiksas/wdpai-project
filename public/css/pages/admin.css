@@ -1,0 +1,339 @@
+/* Panel administratora (/admin/users): wyszukiwarka, tabela kont, dziennik zmian. Kolory tylko z tokenów (style.css, sekcja 1). */
+
+.admin {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.admin-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 62ch;
+}
+
+.admin-head__title {
+    font-size: 32px;
+}
+
+.admin-head__lead {
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+/* Wyszukiwarka: pole tekstowe dostaje resztę szerokości, przycisk stoi w linii pól. */
+.admin-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+    align-items: end;
+    gap: 1rem;
+}
+
+.admin-filter__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-filter__actions .btn {
+    min-height: 52px;
+}
+
+.admin-section-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 22px;
+}
+
+.admin-section-title__meta {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--c-on-surface-variant);
+}
+
+/* Tabela: administrator porównuje konta w kolumnach (rola, stan, drzewka), więc na szerokim ekranie to tabela. */
+.admin-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: var(--c-surface-lowest);
+    border: 1px solid var(--c-divider);
+    border-radius: var(--radius-lg);
+    font-size: 14px;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--c-divider);
+}
+
+.admin-table thead th {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--c-on-surface-variant);
+    background-color: var(--c-surface-low);
+}
+
+/* Przy border-collapse: separate zaokrąglenie tabeli widać tylko, gdy narożne komórki też je mają. */
+.admin-table thead th:first-child {
+    border-top-left-radius: var(--radius-lg);
+}
+
+.admin-table thead th:last-child {
+    border-top-right-radius: var(--radius-lg);
+}
+
+.admin-table tbody tr:last-child > :first-child {
+    border-bottom-left-radius: var(--radius-lg);
+}
+
+.admin-table tbody tr:last-child > :last-child {
+    border-bottom-right-radius: var(--radius-lg);
+}
+
+.admin-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.admin-row.is-self {
+    background-color: var(--c-surface-low);
+}
+
+.admin-row__who {
+    font-weight: 400;
+}
+
+.admin-row__identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.admin-row__login {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    color: var(--c-primary);
+    overflow-wrap: anywhere;
+}
+
+.admin-row__you {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--c-secondary);
+}
+
+.admin-row__name,
+.admin-row__email {
+    color: var(--c-on-surface-variant);
+    overflow-wrap: anywhere;
+}
+
+.admin-row__actions > * + * {
+    margin-top: 0.5rem;
+}
+
+.admin-row__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-row__buttons .btn {
+    white-space: normal;
+}
+
+.admin-row__reason {
+    max-width: 36ch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--c-on-surface-variant);
+}
+
+.admin-row .btn[aria-busy="true"] {
+    cursor: progress;
+}
+
+.admin-delete summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 500;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+}
+
+.admin-delete summary:hover {
+    color: var(--c-primary);
+}
+
+.admin-delete p {
+    max-width: 40ch;
+    margin: 0.25rem 0 0.75rem;
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+/* Jedyny akcent terakoty w wierszu: nieodwracalne usunięcie. */
+.admin-delete__button {
+    color: var(--c-tertiary);
+}
+
+.admin-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    background-color: var(--c-surface-low);
+    border: 1px solid var(--c-divider);
+    border-radius: var(--radius-lg);
+    line-height: 1.6;
+}
+
+.admin-empty .ms {
+    font-size: 28px;
+    color: var(--c-secondary);
+}
+
+/* Dziennik: oś czasu jak zapiski tuszem, data po lewej, cienka linia między wpisami. */
+.admin-log__list {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+}
+
+.admin-log__item {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    gap: 0.25rem 1.25rem;
+    padding-block: 0.75rem;
+    font-size: 14px;
+    line-height: 1.5;
+    border-bottom: 1px solid var(--c-divider);
+}
+
+.admin-log__time,
+.admin-log__who {
+    color: var(--c-on-surface-variant);
+}
+
+.admin-log__what {
+    overflow-wrap: anywhere;
+}
+
+.admin-log__what strong {
+    font-weight: 500;
+    color: var(--c-primary);
+}
+
+.admin-log__empty {
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+/* Do 1100 px tabela staje się listą kont: każdy wiersz to blok, a komórki dostają etykiety z data-label. */
+@media (max-width: 1100px) {
+    .admin-table,
+    .admin-table tbody,
+    .admin-table tr,
+    .admin-table th,
+    .admin-table td {
+        display: block;
+    }
+
+    .admin-table {
+        background: none;
+        border: 0;
+    }
+
+    .admin-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .admin-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    /* Dwie klasy, żeby wygrać z resetem `.admin-table tr` (display: block) powyżej. */
+    .admin-table .admin-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem 1rem;
+        padding: 1rem;
+        background-color: var(--c-surface-lowest);
+        border: 1px solid var(--c-divider);
+        border-radius: var(--radius-lg);
+    }
+
+    .admin-table .admin-row.is-self {
+        background-color: var(--c-surface-low);
+    }
+
+    .admin-table .admin-row > * {
+        padding: 0;
+        border: 0;
+    }
+
+    .admin-row__who,
+    .admin-row__actions {
+        grid-column: 1 / -1;
+    }
+
+    .admin-table .admin-row > .admin-row__actions {
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--c-divider);
+    }
+
+    .admin-row td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.125rem;
+        font-size: 12px;
+        color: var(--c-on-surface-variant);
+    }
+
+    .admin-row td[data-label="Ostatnie logowanie"] {
+        grid-column: 1 / -1;
+    }
+
+    .admin-log__item {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-filter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-head__title {
+        font-size: 28px;
+    }
+
+    .admin-table .admin-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-row__buttons > * {
+        flex: 1 1 100%;
+    }
+
+    .admin-row__buttons .btn {
+        width: 100%;
+    }
+}

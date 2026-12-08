@@ -7,6 +7,10 @@ $sidebarLinks = [
     'schedule' => ['href' => '/schedule', 'icon' => 'calendar_month', 'label' => 'Harmonogram'],
     'home' => ['href' => '/', 'icon' => 'home', 'label' => 'Strona główna'],
 ];
+// Pozycja tylko dla administratora; prawdziwą ochroną jest requireAdmin() w AdminController.
+if (($currentUser['role'] ?? null) === 'admin') {
+    $sidebarLinks['admin'] = ['href' => '/admin/users', 'icon' => 'admin_panel_settings', 'label' => 'Administracja'];
+}
 ?>
 <aside class="app-sidebar" aria-label="Panel boczny">
     <a href="/" class="brand" aria-label="KOMOREBI, strona główna">

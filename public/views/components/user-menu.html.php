@@ -28,6 +28,12 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
             <span class="ms" aria-hidden="true">potted_plant</span>
             Moja Kolekcja
         </a>
+        <?php if (($currentUser['role'] ?? null) === 'admin'): ?>
+            <a href="/admin/users" class="user-menu__item">
+                <span class="ms" aria-hidden="true">admin_panel_settings</span>
+                Administracja
+            </a>
+        <?php endif; ?>
         <form action="/logout" method="POST">
             <?php include __DIR__ . '/../partials/csrf.html.php'; ?>
             <button type="submit" class="user-menu__item user-menu__item--danger">
