@@ -2,7 +2,7 @@
 $layout = 'app';
 $mainClass = 'treeform';
 $pageStyles = ['tree-form'];
-$pageScripts = ['tree-new'];
+$pageScripts = ['form-validation', 'tree-new'];
 
 /**
  * @var array<string, string> $errors  komunikaty błędów pól (klucz = nazwa pola)
@@ -44,34 +44,33 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     <?php endif; ?>
 </header>
 
-<form class="treeform-form" action="<?= $editTree === null ? '/collection' : $e($backUrl . '/edit') ?>" method="POST" enctype="multipart/form-data" novalidate>
+<form class="treeform-form" action="<?= $editTree === null ? '/collection' : $e($backUrl . '/edit') ?>" method="POST" enctype="multipart/form-data" novalidate data-validate data-error-class="treeform-error">
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
 
-    <?php if ($errors !== []): ?>
-        <div class="treeform-errors" role="alert" tabindex="-1" data-error-summary>
-            <p class="treeform-errors__title"><?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?> Popraw <?= count($errors) === 1 ? 'jedno pole' : count($errors) . ' pola' ?>:</p>
-            <ul>
-                <?php foreach ($errorTargets as $field => [$label, $target]): ?>
-                    <?php if (isset($errors[$field])): ?>
-                        <li><a href="#<?= $target ?>"><?= $e($label) ?>:</a> <?= $e($errors[$field]) ?></li>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </ul>
-            <?php if (isset($errors['photo'])): ?>
-                <p class="treeform-errors__note">Zdjęcia nie da się zachować w formularzu: wybierz je ponownie albo zapisz okaz bez nowego zdjęcia.</p>
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
+    <?php /* Lista błędów: wypełnia ją serwer albo form-validation.js (bez błędów jest ukryta). */ ?>
+    <div class="treeform-errors" role="alert" tabindex="-1" data-error-summary data-lead="<?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?>"<?= $errors === [] ? ' hidden' : '' ?>>
+        <p class="treeform-errors__title" data-summary-title><?php if ($errors !== []): ?><?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?> Popraw <?= count($errors) === 1 ? 'jedno pole' : count($errors) . ' ' . \App\Support\PolishDate::plural(count($errors), 'pole', 'pola', 'pól') ?>:<?php endif; ?></p>
+        <ul data-summary-list>
+            <?php foreach ($errorTargets as $field => [$label, $target]): ?>
+                <?php if (isset($errors[$field])): ?>
+                    <li><a href="#<?= $target ?>"><?= $e($label) ?>:</a> <?= $e($errors[$field]) ?></li>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </ul>
+        <?php if (isset($errors['photo'])): ?>
+            <p class="treeform-errors__note">Zdjęcia nie da się zachować w formularzu: wybierz je ponownie albo zapisz okaz bez nowego zdjęcia.</p>
+        <?php endif; ?>
+    </div>
 
     <div class="treeform-row">
         <div class="field">
             <label class="field__label" for="tree-name">Nazwa drzewka</label>
-            <input class="input" type="text" id="tree-name" name="name" value="<?= $e($old['name']) ?>" maxlength="40" required placeholder="np. Matsu"<?= $invalid('name', 'tree-name') ?>>
+            <input class="input" type="text" id="tree-name" name="name" value="<?= $e($old['name']) ?>" maxlength="40" required placeholder="np. Matsu" data-label="Nazwa" data-msg="Podaj nazwę drzewka (do 40 znaków)."<?= $invalid('name', 'tree-name') ?>>
             <?= $fieldError('name', 'tree-name') ?>
         </div>
         <div class="field">
             <label class="field__label" for="tree-age">Przybliżony wiek (lata)</label>
-            <input class="input" type="number" id="tree-age" name="age" value="<?= $e($old['age']) ?>" min="1" max="500" inputmode="numeric" required<?= $invalid('age', 'tree-age') ?>>
+            <input class="input" type="number" id="tree-age" name="age" value="<?= $e($old['age']) ?>" min="1" max="500" inputmode="numeric" required data-label="Wiek" data-msg="Podaj przybliżony wiek w latach (1-500)."<?= $invalid('age', 'tree-age') ?>>
             <?= $fieldError('age', 'tree-age') ?>
         </div>
     </div>
@@ -79,25 +78,25 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     <div class="treeform-row">
         <div class="field">
             <label class="field__label" for="tree-common">Gatunek</label>
-            <input class="input" type="text" id="tree-common" name="commonName" value="<?= $e($old['commonName']) ?>" maxlength="60" required placeholder="np. Jałowiec chiński"<?= $invalid('commonName', 'tree-common') ?>>
+            <input class="input" type="text" id="tree-common" name="commonName" value="<?= $e($old['commonName']) ?>" minlength="2" maxlength="60" required placeholder="np. Jałowiec chiński" data-msg="Podaj gatunek po polsku (2-60 znaków), np. Jałowiec chiński."<?= $invalid('commonName', 'tree-common') ?>>
             <?= $fieldError('commonName', 'tree-common') ?>
         </div>
         <div class="field">
             <label class="field__label" for="tree-species">Nazwa łacińska <span class="treeform-optional">(opcjonalnie)</span></label>
-            <input class="input" type="text" id="tree-species" name="species" value="<?= $e($old['species']) ?>" maxlength="60" placeholder="np. Juniperus chinensis"<?= $invalid('species', 'tree-species') ?>>
+            <input class="input" type="text" id="tree-species" name="species" value="<?= $e($old['species']) ?>" maxlength="60" placeholder="np. Juniperus chinensis" data-label="Nazwa łacińska" data-msg="Nazwa łacińska może mieć do 60 znaków."<?= $invalid('species', 'tree-species') ?>>
             <?= $fieldError('species', 'tree-species') ?>
         </div>
     </div>
 
-    <fieldset class="treeform-choices" id="tree-category">
+    <fieldset class="treeform-choices" id="tree-category" data-field-group data-msg="Wybierz, czy drzewko jest iglaste, czy liściaste."<?= isset($errors['category']) ? ' aria-describedby="tree-category-error"' : '' ?>>
         <legend class="field__label">Rodzaj</legend>
         <label class="treeform-choice">
-            <input class="visually-hidden" type="radio" name="category" value="conifer"<?= $old['category'] === 'conifer' ? ' checked' : '' ?>>
+            <input class="visually-hidden" type="radio" name="category" value="conifer" required<?= $old['category'] === 'conifer' ? ' checked' : '' ?><?= isset($errors['category']) ? ' aria-invalid="true"' : '' ?>>
             <span class="treeform-choice__name">Iglaste</span>
             <span class="treeform-choice__text">sosna, jałowiec, cis</span>
         </label>
         <label class="treeform-choice">
-            <input class="visually-hidden" type="radio" name="category" value="deciduous"<?= $old['category'] === 'deciduous' ? ' checked' : '' ?>>
+            <input class="visually-hidden" type="radio" name="category" value="deciduous" required<?= $old['category'] === 'deciduous' ? ' checked' : '' ?><?= isset($errors['category']) ? ' aria-invalid="true"' : '' ?>>
             <span class="treeform-choice__name">Liściaste</span>
             <span class="treeform-choice__text">klon, wiąz, zelkowa</span>
         </label>
@@ -107,7 +106,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     <div class="treeform-row">
         <div class="field">
             <label class="field__label" for="tree-style">Styl</label>
-            <select class="select" id="tree-style" name="style"<?= $invalid('style', 'tree-style') ?>>
+            <select class="select" id="tree-style" name="style" required data-msg="Wybierz styl z listy."<?= $invalid('style', 'tree-style') ?>>
                 <?php foreach ($styles as $name => $description): ?>
                     <option value="<?= $e($name) ?>"<?= $old['style'] === $name ? ' selected' : '' ?>><?= $e($name) ?>: <?= $e(mb_strtolower($description)) ?></option>
                 <?php endforeach; ?>
@@ -116,7 +115,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
         </div>
         <div class="field">
             <label class="field__label" for="tree-pot">Donica <span class="treeform-optional">(opcjonalnie)</span></label>
-            <input class="input" type="text" id="tree-pot" name="pot" value="<?= $e($old['pot']) ?>" maxlength="40" placeholder="np. Tokoname"<?= $invalid('pot', 'tree-pot') ?>>
+            <input class="input" type="text" id="tree-pot" name="pot" value="<?= $e($old['pot']) ?>" maxlength="40" placeholder="np. Tokoname" data-label="Donica" data-msg="Opis donicy może mieć do 40 znaków."<?= $invalid('pot', 'tree-pot') ?>>
             <?= $fieldError('pot', 'tree-pot') ?>
         </div>
     </div>
