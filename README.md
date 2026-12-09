@@ -26,6 +26,19 @@ Niezalogowany użytkownik wchodzący na stronę aplikacji jest przekierowywany n
 
 Strona startowa ma kalkulator ryzyka utraty turgoru liczony na żywo. Nawigacja, zapisy i filtry działają także bez JavaScriptu (formularze i linki z przeładowaniem); kalkulatory i symulator w Studio oraz kalkulator ryzyka wymagają JS. Każdy `POST` wymaga tokenu CSRF. Przejścia między stronami korzystają z View Transitions API.
 
+## API JSON (Fetch)
+
+Przeglądarka rozmawia z serwerem przez `fetch` bez przeładowania strony. Zapisy (`POST`) wysyłają formularz z tokenem CSRF w nagłówku `X-CSRF-Token` i dostają JSON `{ok, message, ...}`; odczyty to osobne endpointy `GET`:
+
+| Endpoint | Kto | Odpowiedź | Statusy | Gdzie użyty |
+|---|---|---|---|---|
+| `GET /api/collection?q=&limit=` | zalogowany | `{ok, query, total, items: [{id, name, commonName, species, style, status, statusLabel, thirsty, url, photo}]}` | 200, 400, 401 | Wyszukiwarka w pasku górnym: podpowiedzi na żywo (ładowanie, brak wyników, błąd z ponowieniem, klawiatura) |
+| `GET /api/collection/{id}` | zalogowany | `{ok, item, moisture}` | 200, 400, 401, 404 | Odczyt jednego okazu |
+| `GET /api/register/check?login=&email=` | wszyscy | `{ok, login: {value, valid, available, message}, email: {...}}` | 200, 400, 429 | Rejestracja: „Login wolny” albo „Ten login jest już zajęty” przed wysłaniem formularza |
+| `POST /collection/{id}/care`, `POST /schedule/tasks`, `POST /admin/users/{id}/role` i inne zapisy | zalogowany | `{ok, message, ...}` | 200, 401, 403, 404, 419, 422 | Podlewanie, zadania, panel administratora bez przeładowania |
+
+Bez JavaScriptu te same funkcje działają przez zwykłe formularze i linki (`/collection?q=`).
+
 ## Konta demonstracyjne i role
 
 | Login | Hasło | Rola | Co może |
