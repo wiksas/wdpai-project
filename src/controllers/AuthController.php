@@ -7,12 +7,10 @@ namespace App\Controllers;
 use App\Repository\DuplicateUserException;
 use App\Service\AuthService;
 use App\Service\MailerException;
+use App\Service\RegistrationRules;
 
 class AuthController extends AppController
 {
-    /** Login: zaczyna się literą, potem litery, cyfry, `.`, `_`, `-` (razem 3–30). Bez `@`, więc nie pomyli się z e-mailem. */
-    private const LOGIN_PATTERN = '/^[a-z][a-z0-9._-]{2,29}$/';
-    private const RESERVED_LOGINS = ['admin', 'administrator', 'root', 'komorebi', 'support', 'system'];
     private const LEVELS = ['beginner', 'enthusiast', 'master'];
     private const SPECIES = ['pinus', 'acer', 'juniperus', 'ficus', 'ulmus'];
 
@@ -88,9 +86,9 @@ class AuthController extends AppController
 
         $this->redirectIfLoggedIn();
 
-        $login = mb_strtolower(trim((string) ($_POST['login'] ?? '')));
+        $login = RegistrationRules::normalize((string) ($_POST['login'] ?? ''));
         $name = trim((string) ($_POST['name'] ?? ''));
-        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $email = RegistrationRules::normalize((string) ($_POST['email'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
         $passwordRepeat = (string) ($_POST['password_repeat'] ?? '');
         $level = (string) ($_POST['experience'] ?? '');
@@ -98,19 +96,20 @@ class AuthController extends AppController
         $termsAccepted = ($_POST['terms'] ?? '') === '1';
 
         $errors = [];
+        $rules = new RegistrationRules($this->auth());
 
-        if (preg_match(self::LOGIN_PATTERN, $login) !== 1) {
-            $errors['login'] = 'Login musi mieć 3–30 znaków: litery bez polskich znaków, cyfry, kropka, _ lub -, na początku litera.';
-        } elseif (in_array($login, self::RESERVED_LOGINS, true) || $this->auth()->loginTaken($login)) {
-            $errors['login'] = 'Ten login jest już zajęty. Wybierz inny.';
+        $loginCheck = $rules->checkLogin($login);
+        if ($loginCheck['message'] !== '') {
+            $errors['login'] = $loginCheck['message'];
         }
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
             $errors['name'] = 'Podaj imię (od 2 do 60 znaków).';
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
-            $errors['email'] = 'Podaj poprawny adres e-mail.';
+        $emailCheck = $rules->checkEmail($email);
+        if ($emailCheck['message'] !== '') {
+            $errors['email'] = $emailCheck['message'];
         }
 
         if (mb_strlen($password) < 8 || mb_strlen($password) > 128) {
@@ -127,19 +126,13 @@ class AuthController extends AppController
             $errors['terms'] = 'Zaznacz to pole, aby założyć konto.';
         }
 
-        if (!isset($errors['email']) && $this->auth()->emailTaken($email)) {
-            $errors['email'] = 'Konto z tym adresem e-mail już istnieje. Zaloguj się albo użyj innego adresu.';
-        }
-
         // Unikalne indeksy w bazie łapią też wyścig dwóch rejestracji tym samym loginem lub adresem.
         $user = null;
         if ($errors === []) {
             try {
                 $user = $this->auth()->register($login, $name, $email, $password, $level, $species);
             } catch (DuplicateUserException $duplicate) {
-                $errors[$duplicate->field] = $duplicate->field === 'login'
-                    ? 'Ten login jest już zajęty. Wybierz inny.'
-                    : 'Konto z tym adresem e-mail już istnieje. Zaloguj się albo użyj innego adresu.';
+                $errors[$duplicate->field] = $duplicate->field === 'login' ? RegistrationRules::LOGIN_TAKEN : RegistrationRules::EMAIL_TAKEN;
             }
         }
 
