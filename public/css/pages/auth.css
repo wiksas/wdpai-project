@@ -561,6 +561,31 @@
     display: none;
 }
 
+/* Dostępność loginu i adresu (register-check.js): ikona + tekst, jak błąd pola, ale w kolorze mchu. */
+.auth-available {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-secondary);
+}
+
+.auth-available:empty {
+    display: none;
+}
+
+.auth-available[data-state="checking"] {
+    font-weight: 400;
+    color: var(--c-on-surface-variant);
+}
+
+.auth-available .ms {
+    margin-top: 1px;
+    font-size: 16px;
+}
+
 .auth-form .input[aria-invalid="true"] {
     border-color: var(--c-tertiary);
     border-width: 2px;

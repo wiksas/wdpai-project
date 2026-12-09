@@ -1,6 +1,6 @@
 <?php
 $layout = 'auth';
-$pageScripts = ['form-validation'];
+$pageScripts = ['form-validation', 'register-check'];
 ?>
 <div class="auth-card__top">
     <a href="/" class="brand auth-logo" aria-label="KOMOREBI, strona główna">
