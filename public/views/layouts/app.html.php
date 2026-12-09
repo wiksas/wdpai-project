@@ -31,6 +31,7 @@ $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $val
 
     <?php include __DIR__ . '/../components/bottom-nav.html.php'; ?>
     <?php include __DIR__ . '/../components/foot.html.php'; ?>
+    <script src="<?= $asset('/js/search.js') ?>" defer></script>
     <?php foreach (($pageScripts ?? []) as $script): ?>
         <script src="<?= $asset('/js/' . $script . '.js') ?>" defer></script>
     <?php endforeach; ?>

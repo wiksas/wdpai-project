@@ -1274,7 +1274,181 @@ input[type="range"],
 }
 
 .app-topbar__search {
+    position: relative;
     flex: 0 1 545px;
+}
+
+/* Podpowiedzi wyszukiwarki (search.js): warstwa nad treścią, więc cień jak panel powiadomień. */
+.search-panel {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: -1px;
+    z-index: 60;
+    width: calc(100% + 2px);
+    min-width: min(360px, calc(100vw - 2rem));
+    max-height: min(30rem, calc(100vh - var(--topbar-height) - 1.5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.375rem;
+    background-color: var(--c-surface-lowest);
+    border: 1px solid var(--c-divider);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    color: var(--c-on-surface);
+    transform-origin: 1.5rem 0;
+    animation: notif-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.search-panel[hidden],
+.search-panel__status[hidden],
+.search-panel__total[hidden] {
+    display: none;
+}
+
+.search-panel__status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem 0.75rem 0.5rem;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--c-on-surface-variant);
+}
+
+.search-panel__status[data-kind="error"] {
+    font-weight: 500;
+    color: var(--c-tertiary);
+}
+
+.search-panel__status .ms {
+    margin-top: 1px;
+    font-size: 18px;
+}
+
+.search-panel__list:empty {
+    display: none;
+}
+
+.search-panel__total {
+    padding: 0.5rem 0.75rem 0.375rem;
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--c-divider);
+    font-size: 12px;
+    color: var(--c-on-surface-variant);
+}
+
+.search-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.625rem;
+    font: inherit;
+    text-align: left;
+    color: var(--c-on-surface);
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.search-option:hover {
+    background-color: var(--c-surface-container);
+}
+
+/* Wybór strzałkami: fokus zostaje w polu, więc pozycja dostaje własną obwódkę, nie tylko tło. */
+.search-option[aria-selected="true"] {
+    background-color: var(--c-surface-container);
+    box-shadow: inset 0 0 0 2px var(--c-secondary);
+}
+
+.search-option__thumb {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: var(--c-surface-container);
+    color: var(--c-secondary);
+}
+
+.search-option__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.search-option__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Nazwa okazu kursywą szeryfową, jak romaji w motywie `.term`. */
+.search-option__name {
+    overflow: hidden;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-style: italic;
+    line-height: 1.35;
+    color: var(--c-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-option__meta {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--c-on-surface-variant);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-option__status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--c-on-surface-variant);
+}
+
+.search-option__status.is-alert {
+    color: var(--c-tertiary);
+}
+
+.search-option--all,
+.search-option--retry {
+    gap: 0.625rem;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-secondary);
+}
+
+.search-option--all .search-option__name,
+.search-option--retry .search-option__name {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-style: normal;
+    color: inherit;
+}
+
+.search-option--all .ms,
+.search-option--retry .ms {
+    font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search-panel {
+        animation: none;
+    }
 }
 
 .app-topbar__actions {
