@@ -48,6 +48,38 @@ Bez JavaScriptu te same funkcje działają przez zwykłe formularze i linki (`/c
 
 Konta są zapisywane w bazie PostgreSQL (usługa `db`, tabele `users` i `user_species`). Hasła przechowujemy wyłącznie jako skrót Argon2id (`password_hash`), e-mail i login są unikalne bez względu na wielkość liter. Rola jest w kolumnie `users.role` i backend sprawdza ją przy każdej akcji panelu (`AppController::requireAdmin()`), a nie tylko ukrywa link. Sesja: ciasteczko `KOMOREBI_SID` (`HttpOnly`, `SameSite=Lax`, `Secure` przy HTTPS), nowy identyfikator po zalogowaniu, wygaśnięcie po 2 h bezczynności lub 12 h od logowania, `Cache-Control: no-store` na stronach zalogowanego. Schemat (`docker/db/01-schema.sql`) i migracja `07-roles.sql` tworzą się automatycznie przy pierwszym starcie bazy razem z kontami demonstracyjnymi, które należy usunąć przed wdrożeniem produkcyjnym. Dane bazy leżą w wolumenie `pg-data`, więc przetrwają `docker compose down`. Przykładowe okazy 1-4 są demonstracyjne (`src/Repository/DemoTreeRepository.php`); drzewka dodane przez użytkownika są w tabeli `trees` (dodawanie, karta okazu, edycja pod `/collection/{id}/edit`, usuwanie).
 
+## Security Bingo
+
+Karta 5x5 z laboratorium 12: zaznaczone 25 z 25 pól. Pełne dowody (pliki, linie i komendy `curl` do pokazania każdego pola) są w [docs/security.md](docs/security.md).
+
+| Pole | Jak | Dowód |
+|---|---|---|
+| Hashowanie haseł Argon2id | `password_hash(..., PASSWORD_ARGON2ID)`, rehash starszych hashy przy logowaniu | `src/Service/AuthService.php` (`HASH_ALGORITHM`, `register()`, `attempt()`) |
+| Zapytania parametryzowane | PDO `prepare()` + parametry, `ATTR_EMULATE_PREPARES => false`, do SQL sklejane tylko stałe | `src/Repository/*`, `src/Repository/Database.php` |
+| Walidacja wejścia po stronie serwera | reguły loginu, e-maila, hasła, identyfikatorów; JS tylko pomaga | `src/Service/RegistrationRules.php`, `AuthController::store()`, `ctype_digit` w kontrolerach |
+| Kodowanie wyjścia (XSS) | `htmlspecialchars(ENT_QUOTES, 'UTF-8')` przy każdym `<?=`, `textContent` w JS | `public/views/**` (`$e`), `public/js/*` |
+| CSRF | token sesji, pole `_csrf` lub nagłówek `X-CSRF-Token`, 419 bez tokenu | `src/Service/Csrf.php`, `AppController::requireCsrf()` |
+| Ciasteczko HttpOnly, SameSite, Secure | `KOMOREBI_SID`, `use_strict_mode`, tylko ciasteczka | `public/index.php` (`session_set_cookie_params`) |
+| Regeneracja ID sesji | `session_regenerate_id(true)` po logowaniu | `AuthService::signIn()`, `Session::regenerate()` |
+| Wygasanie sesji | 2 h bezczynności, 12 h od logowania | `AuthService::IDLE_TIMEOUT`, `ABSOLUTE_LIFETIME`, `currentUser()` |
+| Wylogowanie niszczy sesję | `POST /logout` z CSRF, `session_destroy()` i wygaszenie ciasteczka | `AuthController::logout()`, `Session::destroy()` |
+| Autoryzacja po stronie serwera | gość 401 (lub przekierowanie), brak roli 403, dane filtrowane po `user_id` | `AppController::requireLogin()`, `requireAdmin()` |
+| Role | `users.role` (`user`, `admin`) czytana z bazy przy każdym żądaniu | `docker/db/07-roles.sql`, `AdminController`, `UserAdministration` |
+| Ochrona przed open redirect | tylko ścieżki wewnętrzne, bez `//` i nowych linii | `AppController::redirect()`, `AuthController::nextPath()` |
+| Bezpieczny upload | 2 MB, lista rozszerzeń jpg/jpeg/png/webp, MIME z `finfo`, 6000 px, losowa nazwa, ścisły regex w `path()` | `src/Service/MediaStorage.php` (`validate()`, `store()`, `path()`) |
+| Pliki poza `public/` | `storage/uploads/{userId}/`, serwowane tylko właścicielowi | `MediaStorage`, `MediaController::show()` |
+| Limit prób logowania | 5 błędów na login lub e-mail w 15 min (100 na IP jako ochrona przed zalewem), potem 429 z `Retry-After` | `src/Service/LoginThrottle.php`, `LoginAttemptRepository`, `docker/db/09-login-attempts.sql` |
+| Limit zapytań API | `/api/register/check`: 20 na sesję i 20/min na IP w nginx; czujnik co 30 s | `RegistrationApiController`, `docker/nginx/nginx.conf` (`limit_req`) |
+| Nagłówki bezpieczeństwa i CSP | CSP z nonce na żądanie, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` | `src/Service/SecurityHeaders.php`, `docker/nginx/security-headers.conf` |
+| Brak sekretów w repozytorium | `.env` ignorowany, w repo tylko `.env.example` | `.gitignore`, `.env.example` |
+| Błędy bez szczegółów | `display_errors = Off`, wyjątek do logu, użytkownik widzi stronę 500/503 | `docker/php/security.ini`, `public/index.php` (`catch`) |
+| Ochrona przed enumeracją kont | jeden komunikat logowania, `password_verify` na atrapie, ta sama odpowiedź ponownej wysyłki linku | `AuthService::attempt()` (`DUMMY_HASH`), `VerificationController::resend()` |
+| Jednorazowe tokeny e-mail | 32 losowe bajty, w bazie SHA-256, 24 h, usuwane po użyciu | `src/Service/EmailVerification.php`, `docker/db/03-email-verification.sql` |
+| Tokeny urządzeń jako skrót | token czujnika widoczny raz, w bazie SHA-256 | `src/Repository/SensorRepository.php`, `docker/db/05-sensors.sql` |
+| Transakcje i blokady wierszy | `beginTransaction()` + `SELECT … FOR UPDATE` | `UserStateRepository`, `AdminRepository::mutate()`, `TreeRepository` |
+| Dziennik zmian administratora | wpis w `admin_actions` w tej samej transakcji co zmiana | `docker/db/08-admin-audit.sql`, `AdminRepository` |
+| `nosniff` i `no-store` | `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` dla stron zalogowanego | `docker/nginx/security-headers.conf`, `AppController::preventCaching()`, `MediaController` |
+
 ## Uruchomienie
 
 Na nowym urządzeniu potrzebne są tylko Git i Docker (Docker Desktop albo Docker Engine z Compose); PHP, Composer, PostgreSQL i Nginx działają w kontenerach.
