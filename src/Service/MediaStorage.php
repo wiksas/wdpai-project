@@ -6,12 +6,14 @@ namespace App\Service;
 
 /**
  * Zdjęcia użytkowników trafiają do `storage/uploads/{userId}/` (poza `public/`) i są serwowane tylko właścicielowi
- * przez `GET /media/{nazwa}`. Typ pliku weryfikujemy po zawartości (finfo), nie po rozszerzeniu.
+ * przez `GET /media/{nazwa}`. Rozszerzenie oryginalnej nazwy musi być na liście dozwolonych, a typ pliku weryfikujemy
+ * po zawartości (finfo); zapisane rozszerzenie wynika z typu MIME, nie z nazwy od klienta.
  */
 final class MediaStorage
 {
     public const MAX_BYTES = 2 * 1024 * 1024;
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    private const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
     private const MAX_SIDE = 6000;
 
     private readonly string $root;
@@ -137,6 +139,11 @@ final class MediaStorage
         $size = (int) ($file['size'] ?? 0);
         if ($size <= 0 || $size > self::MAX_BYTES) {
             throw new \InvalidArgumentException('Zdjęcie jest zbyt duże (maks. 2 MB).');
+        }
+
+        $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
+            throw new \InvalidArgumentException('Dozwolone są tylko zdjęcia JPG, PNG lub WebP.');
         }
 
         $path = (string) $file['tmp_name'];
