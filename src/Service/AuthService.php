@@ -137,7 +137,7 @@ final class AuthService
     }
 
     /**
-     * Nowy identyfikator sesji (ochrona przed fiksacją sesji), id konta i znaczniki czasu logowania.
+     * Nowy identyfikator sesji (ochrona przed fiksacją sesji), nowy token CSRF, id konta i znaczniki czasu logowania.
      */
     public function signIn(int $userId): void
     {
@@ -146,6 +146,7 @@ final class AuthService
         $this->session->set(self::SESSION_KEY, $userId);
         $this->session->set(self::SIGNED_IN_AT_KEY, $now);
         $this->session->set(self::LAST_SEEN_AT_KEY, $now);
+        (new Csrf($this->session))->rotate();
         $this->resolved = false;
     }
 
