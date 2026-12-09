@@ -31,4 +31,17 @@ final class Csrf
     {
         return is_string($candidate) && $candidate !== '' && hash_equals($this->token(), $candidate);
     }
+
+    /**
+     * Nowy token po zmianie poziomu uprawnień (zalogowanie). Token z formularza otwartego przed zalogowaniem
+     * przestaje działać. Wylogowanie nie potrzebuje tej metody: Session::destroy() usuwa token razem z sesją,
+     * a następna strona dostaje nowy przez token().
+     */
+    public function rotate(): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $this->session->set(self::KEY, $token);
+
+        return $token;
+    }
 }

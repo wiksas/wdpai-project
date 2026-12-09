@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Repository\Database;
 use App\Repository\DuplicateUserException;
+use App\Repository\LoginAttemptRepository;
 use App\Service\AuthService;
+use App\Service\LoginThrottle;
 use App\Service\MailerException;
 use App\Service\RegistrationRules;
+use App\Support\PolishDate;
 
 class AuthController extends AppController
 {
@@ -45,7 +49,29 @@ class AuthController extends AppController
             return;
         }
 
+        // Limit sprawdzamy przed hasłem: zablokowany klient nie dostaje odpowiedzi na żadną próbę (także poprawną),
+        // a 429 wygląda tak samo dla istniejących i nieistniejących loginów.
+        $throttle = new LoginThrottle(new LoginAttemptRepository(Database::connection()));
+        $ip = LoginThrottle::clientIp();
+        $wait = $throttle->check($login, $ip);
+        if ($wait !== null) {
+            $minutes = (int) ceil($wait / 60);
+            header('Retry-After: ' . $wait);
+            $this->renderLoginError(
+                sprintf('Za dużo nieudanych prób logowania. Spróbuj ponownie za %d %s.', $minutes, PolishDate::plural($minutes, 'minutę', 'minuty', 'minut')),
+                $login,
+                status: 429,
+            );
+            return;
+        }
+
         $status = $this->auth()->attempt($login, $password);
+
+        if ($status === AuthService::LOGIN_INVALID) {
+            $throttle->recordFailure($login, $ip);
+            $this->renderLoginError('Nieprawidłowy login lub hasło.', $login);
+            return;
+        }
 
         if ($status === AuthService::LOGIN_BLOCKED) {
             $this->renderLoginError('To konto zostało zablokowane przez administratora.', $login, status: 403);
@@ -57,11 +83,7 @@ class AuthController extends AppController
             return;
         }
 
-        if ($status !== AuthService::LOGIN_OK) {
-            $this->renderLoginError('Nieprawidłowy login lub hasło.', $login);
-            return;
-        }
-
+        $throttle->clear($login);
         $this->redirect($this->nextPath() ?? '/collection');
     }
 
