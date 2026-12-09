@@ -12,9 +12,9 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 // Sesja logowania: własna nazwa ciasteczka, identyfikator tylko z ciasteczka (bez `?PHPSESSID=` w adresie),
 // tryb ścisły (serwer nie przyjmie identyfikatora, którego sam nie wydał), ciasteczko niedostępne dla JS
 // i niewysyłane w żądaniach między witrynami, a przez HTTPS tylko po szyfrowanym połączeniu.
-// Urządzenia (`api/…`) uwierzytelnia token, a robots.txt i mapę witryny czytają roboty, więc nie zakładamy im sesji,
-// które by tylko zalegały na dysku.
-if (!str_starts_with($path, 'api/') && !in_array($path, ['robots.txt', 'sitemap.xml'], true)) {
+// Czujniki (`api/sensor/…`) uwierzytelnia token urządzenia, a robots.txt i mapę witryny czytają roboty, więc nie zakładamy im sesji,
+// które by tylko zalegały na dysku. Pozostałe adresy `api/…` woła przeglądarka i potrzebują sesji (logowanie, limit sprawdzeń).
+if (!str_starts_with($path, 'api/sensor/') && !in_array($path, ['robots.txt', 'sitemap.xml'], true)) {
     $https = str_starts_with((string) getenv('APP_URL'), 'https://')
         || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
@@ -86,6 +86,11 @@ Routing::get('notifications', 'NotificationController', 'index');
 Routing::post('notifications/read', 'NotificationController', 'read');
 
 Routing::post('theme', 'ThemeController', 'update');
+
+// JSON dla `fetch`: wyszukiwarka okazów, podgląd okazu, sprawdzanie loginu i e-maila przy rejestracji
+Routing::get('api/collection', 'CollectionApiController', 'index');
+Routing::get('api/collection/{id}', 'CollectionApiController', 'show');
+Routing::get('api/register/check', 'RegistrationApiController', 'check');
 
 // Panel administratora (rola admin): konta, role, blokady i dziennik zmian
 Routing::get('admin/users', 'AdminController', 'users');
