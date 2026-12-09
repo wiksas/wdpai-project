@@ -4,6 +4,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\AppController;
 use App\Routing;
+use App\Service\SecurityHeaders;
 
 $path = trim($_SERVER['REQUEST_URI'], '/');
 $path = (string) parse_url($path, PHP_URL_PATH);
@@ -33,6 +34,14 @@ if (!str_starts_with($path, 'api/sensor/') && !in_array($path, ['robots.txt', 's
         'samesite' => 'Lax',
     ]);
     session_start();
+}
+
+// Content Security Policy z nonce dla stron HTML; JSON dla `fetch`, zdjęcia z /media i pliki dla robotów dostają politykę,
+// która niczego nie wpuszcza. Gdy taki adres mimo to wyrenderuje stronę HTML (np. błąd), render() przełącza politykę na pełną.
+if (str_starts_with($path, 'api/') || str_starts_with($path, 'media/') || in_array($path, ['robots.txt', 'sitemap.xml'], true)) {
+    SecurityHeaders::sendMinimal();
+} else {
+    SecurityHeaders::send();
 }
 
 Routing::get('', 'DefaultController', 'index');

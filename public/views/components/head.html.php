@@ -14,7 +14,7 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <meta charset="UTF-8">
 <meta name="color-scheme" content="<?= in_array($theme ?? 'system', ['light', 'dark'], true) ? $theme : 'light dark' ?>">
 <meta name="csrf-token" content="<?= $headText($csrfToken ?? '') ?>">
-<script>(function(){var r=document.documentElement;r.classList.add('js');try{var k='komorebi-theme',t=localStorage.getItem(k),s=r.dataset.theme;if(s!=='system'){if(t!==s)localStorage.setItem(k,s);}else if(t==='light'||t==='dark'){r.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t;}}catch(e){}})();</script>
+<script nonce="<?= $headText($cspNonce) ?>">(function(){var r=document.documentElement;r.classList.add('js');try{var k='komorebi-theme',t=localStorage.getItem(k),s=r.dataset.theme;if(s!=='system'){if(t!==s)localStorage.setItem(k,s);}else if(t==='light'||t==='dark'){r.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t;}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= $headText($headTitle) ?></title>
 <?php if (!empty($pageDescription)): ?>
@@ -46,5 +46,5 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
 <link rel="stylesheet" href="<?= $asset('/css/style.css') ?>">
 <?php if (!empty($structuredData)): ?>
-<script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+<script type="application/ld+json" nonce="<?= $headText($cspNonce) ?>"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 <?php endif; ?>
