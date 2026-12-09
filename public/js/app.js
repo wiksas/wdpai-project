@@ -12,13 +12,15 @@
 
     /**
      * Wysyła żądanie z nagłówkami aplikacji; zwraca `{ ok, status, data }`.
-     * Wygasła sesja przekierowuje na logowanie, brak sieci pokazuje toast.
+     * Wygasła sesja przekierowuje na logowanie, brak sieci pokazuje toast (`quiet: true` go pomija,
+     * gdy wywołujący pokazuje błąd sam, np. w panelu podpowiedzi). Anulowanie (`signal`) zwraca `aborted: true`.
      */
-    async function request(url, { method = 'GET', body = null } = {}) {
+    async function request(url, { method = 'GET', body = null, signal = null, quiet = false } = {}) {
         try {
             const response = await fetch(url, {
                 method,
                 body,
+                signal,
                 credentials: 'same-origin',
                 headers: { 'X-Requested-With': 'fetch', 'X-CSRF-Token': csrf(), Accept: 'application/json' },
             });
@@ -30,13 +32,24 @@
                 data = {};
             }
 
+            // Anulowanie w trakcie czytania odpowiedzi: wynik jest nieaktualny jak przy anulowaniu żądania.
+            if (signal?.aborted) {
+                return { ok: false, status: 0, data: {}, aborted: true };
+            }
+
             if (response.status === 401 && data.redirect) {
                 window.location.href = data.redirect;
             }
 
             return { ok: response.ok && data.ok !== false, status: response.status, data };
-        } catch {
-            toast('Brak połączenia z serwerem. Spróbuj ponownie.', 'error');
+        } catch (error) {
+            // Żądanie anulowane przez wywołującego (AbortController): bez toastu, wynik i tak jest nieaktualny.
+            if (error.name === 'AbortError') {
+                return { ok: false, status: 0, data: {}, aborted: true };
+            }
+            if (!quiet) {
+                toast('Brak połączenia z serwerem. Spróbuj ponownie.', 'error');
+            }
             return { ok: false, status: 0, data: {} };
         }
     }

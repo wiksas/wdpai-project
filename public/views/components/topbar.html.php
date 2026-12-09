@@ -18,10 +18,17 @@ $topbarBack = $topbarBack ?? null;
         </span>
     </a>
 
-    <form class="search app-topbar__search" action="/collection" method="GET" role="search">
+    <?php /* Bez JS formularz prowadzi do /collection?q=; search.js dodaje podpowiedzi z GET /api/collection w panelu poniżej. */ ?>
+    <form class="search app-topbar__search" action="/collection" method="GET" role="search" data-live-search>
         <span class="ms" aria-hidden="true">search</span>
         <label class="visually-hidden" for="app-search">Szukaj okazu</label>
-        <input class="search__input" type="search" id="app-search" name="q" value="<?= htmlspecialchars((string) ($criteria['q'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Wyszukaj okaz w szklarni (drzewko, styl, donica)..." autocomplete="off">
+        <input class="search__input" type="search" id="app-search" name="q" value="<?= htmlspecialchars((string) ($criteria['q'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Wyszukaj okaz w szklarni (drzewko, styl, donica)..." maxlength="60" autocomplete="off">
+        <div class="search-panel" id="app-search-panel" hidden>
+            <p class="search-panel__status" data-search-status hidden></p>
+            <div class="search-panel__list" id="app-search-list" role="listbox" aria-label="Okazy pasujące do frazy"></div>
+            <p class="search-panel__total" data-search-total hidden></p>
+        </div>
+        <p class="visually-hidden" aria-live="polite" data-search-live></p>
     </form>
 
     <div class="app-topbar__actions">
