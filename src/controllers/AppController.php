@@ -18,6 +18,7 @@ use App\Service\Mailer;
 use App\Service\NotificationService;
 use App\Service\ScheduleService;
 use App\Service\Session;
+use App\Service\SecurityHeaders;
 
 class AppController
 {
@@ -180,12 +181,14 @@ class AppController
         $variables += [
             'currentUser' => $this->auth()->currentUser(),
             'csrfToken' => $this->csrf()->token(),
+            'cspNonce' => SecurityHeaders::nonce(),
         ];
         extract($variables, EXTR_SKIP);
 
         if ($currentUser !== null) {
             $this->preventCaching();
         }
+        SecurityHeaders::send();
         header('Content-Type: text/html; charset=UTF-8');
         include __DIR__ . '/../../public/views/' . $partial . '.html.php';
         exit;
@@ -208,6 +211,7 @@ class AppController
     {
         http_response_code($status);
         $this->preventCaching();
+        \App\Service\SecurityHeaders::sendMinimal(force: true);
         header('Content-Type: application/json; charset=UTF-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
@@ -268,10 +272,13 @@ class AppController
         if ($user !== null) {
             $this->preventCaching();
         }
+        // Strona HTML zawsze dostaje pełną politykę z nonce (bez znaczenia, gdy index.php już ją wysłał).
+        SecurityHeaders::send();
 
         $variables += [
             'currentUser' => $user,
             'csrfToken' => $this->csrf()->token(),
+            'cspNonce' => SecurityHeaders::nonce(),
             'flashes' => (new Flash($this->session()))->pull(),
             'notifications' => $user !== null ? $this->notifications()->forUser($user['id']) : ['items' => [], 'unread' => 0],
             'sidebarSummary' => $user !== null ? $this->collection()->summary($user['id']) : null,
