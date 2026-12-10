@@ -46,8 +46,8 @@
       # Adres w linkach z e-maili (np. potwierdzenie konta).
       APP_URL: ${APP_URL:-http://localhost:8080}
       # Poczta: Mailpit przechwytuje wiadomości (SMTP mailpit:1025, podgląd w przeglądarce).
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_FROM: ${MAIL_FROM:-no-reply@komorebi.local}
       MAIL_PREVIEW_URL: http://localhost:${MAILPIT_PORT:-8025}
       # Skaner zdjęć i konsultant: domyślnie usługa `ollama` z tego pliku (pierwsze użycie wymaga `ollama pull`).
