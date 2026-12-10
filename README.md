@@ -110,9 +110,9 @@ erDiagram
         int wet_raw
     }
     sensor_readings {
-        int sensor_id FK
+        int sensor_id PK,FK
         int raw
-        timestamptz at
+        timestamptz at PK
     }
     email_verifications {
         int id PK
