@@ -10,6 +10,8 @@ $latest = $treeScans[0] ?? null;
 $older = array_slice($treeScans, 1, 5);
 $scanDate = static fn (int $timestamp): string => PolishDate::dayMonthYear(PolishDate::now()->setTimestamp($timestamp));
 $progressIcons = ['improved' => 'trending_up', 'worse' => 'trending_down', 'unchanged' => 'trending_flat'];
+// Najnowsze zdjęcie (bez filmów, których skaner nie ocenia).
+$latestPhoto = current(array_filter($photos, static fn (array $photo): bool => !\App\Service\MediaStorage::isVideo((string) $photo['file']))) ?: null;
 ?>
 <section class="passport-scan" id="passport-scan" aria-labelledby="passport-scan-title" data-passport-scan>
     <header class="passport-section-header">
@@ -33,9 +35,9 @@ $progressIcons = ['improved' => 'trending_up', 'worse' => 'trending_down', 'unch
         </label>
         <input class="visually-hidden" id="passport-scan-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-scan-input required>
         <button type="submit" class="btn passport-scan__send">Skanuj zdjęcie</button>
-        <?php if ($photos !== []): ?>
-            <button type="submit" class="btn passport-scan__latest" name="photo_id" value="<?= $e($photos[0]['id']) ?>" formnovalidate data-scan-existing>
-                Skanuj ostatnie zdjęcie (<?= $e($scanDate((int) $photos[0]['at'])) ?>)
+        <?php if ($latestPhoto !== null): ?>
+            <button type="submit" class="btn passport-scan__latest" name="photo_id" value="<?= $e($latestPhoto['id']) ?>" formnovalidate data-scan-existing>
+                Skanuj ostatnie zdjęcie (<?= $e($scanDate((int) $latestPhoto['at'])) ?>)
             </button>
         <?php endif; ?>
     </form>

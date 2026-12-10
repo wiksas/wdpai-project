@@ -746,10 +746,22 @@
     aspect-ratio: 1;
 }
 
-.passport-photos__link img {
+.passport-photos__link img,
+.passport-photos__link video {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.passport-photos__link video {
+    background: var(--c-band);
+}
+
+/* Data nad filmem przy górnej krawędzi, żeby nie zasłaniała paska odtwarzacza. */
+.passport-photos__item--video .passport-photos__date {
+    top: 6px;
+    bottom: auto;
 }
 
 .passport-photos__date {
