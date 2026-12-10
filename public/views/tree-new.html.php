@@ -22,6 +22,8 @@ $errorTargets = [
     'style' => ['Styl', 'tree-style'],
     'age' => ['Wiek', 'tree-age'],
     'pot' => ['Donica', 'tree-pot'],
+    'latitude' => ['Szerokość geograficzna', 'tree-lat'],
+    'longitude' => ['Długość geograficzna', 'tree-lng'],
     'photo' => ['Zdjęcie', 'tree-photo'],
 ];
 $fieldError = static fn (string $field, string $id): string => isset($errors[$field])
@@ -119,6 +121,31 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
             <?= $fieldError('pot', 'tree-pot') ?>
         </div>
     </div>
+
+    <?php /* Stanowisko: obie współrzędne albo żadna. Przycisk lokalizacji pokazuje tree-new.js (bez JS pola wpisuje się ręcznie). */ ?>
+    <fieldset class="treeform-location" aria-describedby="tree-location-hint">
+        <legend class="field__label">Stanowisko <span class="treeform-optional">(opcjonalnie)</span></legend>
+        <p class="treeform-hint" id="tree-location-hint">Gdzie stoi drzewko: balkon, ogród, parapet. Od miejsca zależy, ile ma słońca i jak chronić je przed mrozem. Wpisz obie współrzędne w stopniach, np. 52.229 i 21.012, albo zostaw oba pola puste.</p>
+        <div class="treeform-row">
+            <div class="field">
+                <label class="field__label" for="tree-lat">Szerokość geograficzna</label>
+                <input class="input" type="number" id="tree-lat" name="latitude" value="<?= $e(str_replace(',', '.', $old['latitude'])) ?>" step="any" min="-90" max="90" inputmode="decimal" placeholder="np. 52.229" data-label="Szerokość geograficzna" data-msg="Szerokość geograficzna to liczba od -90 do 90, np. 52.229." data-coordinate<?= $invalid('latitude', 'tree-lat') ?>>
+                <?= $fieldError('latitude', 'tree-lat') ?>
+            </div>
+            <div class="field">
+                <label class="field__label" for="tree-lng">Długość geograficzna</label>
+                <input class="input" type="number" id="tree-lng" name="longitude" value="<?= $e(str_replace(',', '.', $old['longitude'])) ?>" step="any" min="-180" max="180" inputmode="decimal" placeholder="np. 21.012" data-label="Długość geograficzna" data-msg="Długość geograficzna to liczba od -180 do 180, np. 21.012." data-coordinate<?= $invalid('longitude', 'tree-lng') ?>>
+                <?= $fieldError('longitude', 'tree-lng') ?>
+            </div>
+        </div>
+        <div class="treeform-locate" data-locate hidden>
+            <button type="button" class="btn btn--secondary" data-locate-button>
+                <span class="ms" aria-hidden="true">my_location</span>
+                Użyj mojej lokalizacji
+            </button>
+            <p class="treeform-hint treeform-locate__status" role="status" aria-live="polite" data-locate-status></p>
+        </div>
+    </fieldset>
 
     <div class="field">
         <label class="field__label" for="tree-photo"><?= $editTree === null ? 'Zdjęcie' : 'Nowe zdjęcie' ?> <span class="treeform-optional">(opcjonalnie)</span></label>

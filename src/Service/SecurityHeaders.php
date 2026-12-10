@@ -15,8 +15,8 @@ namespace App\Service;
  */
 final class SecurityHeaders
 {
-    /** Źródła ramek `<iframe>`; mapa (np. OpenStreetMap) dopisze tu swój adres zamiast `'none'`. */
-    private const FRAME_SOURCES = ["'none'"];
+    /** Źródła ramek `<iframe>`: mapa stanowiska okazu na karcie okazu (osadzenie OpenStreetMap). */
+    private const FRAME_SOURCES = ['https://www.openstreetmap.org'];
 
     /** Polityka dla odpowiedzi bez HTML (JSON, obrazy, robots.txt, mapa witryny): niczego nie ładują ani nie osadzają. */
     private const MINIMAL_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
