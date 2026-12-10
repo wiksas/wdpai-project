@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>KOMOREBI: animacja znaku 7,5 s</title>
+<!--
+FILM 06 "ZNAK" · 1920x1080 · 60 kl./s · 7,5 s · 120 BPM (takt = 0,5 s, 15 taktów)
+
+Pomysł: znak składa się w kolejności, w jakiej rośnie bonsai: donica, pień, korony, na końcu światło (木漏れ日).
+Każda część znaku ma jedną barwę i wchodzi własnym gestem; nic nie pulsuje ani nie świeci, ruch kończy się w spoczynku.
+Kształty i barwy: public/views/components/logo-mark.html.php i tokeny rysunków (--c-pot, --c-bark, --c-needle,
+--c-needle-sunlit, --c-sun). Żółć słońca występuje tylko w znaku.
+
+SCENARIUSZ (takt po takcie; t = takt * 0,5 s)
+ 0  0,0  Białe tło, cisza.
+ 1  0,5  Uderzenie: brzeg donicy rozciąga się od środka na boki.
+ 1½ 0,8  Korpus donicy wysuwa się spod brzegu.
+ 3  1,5  Z donicy rośnie pień w kształcie litery S (odsłanianie od dołu, lekkie rozciągnięcie jak przy wzroście).
+ 5  2,5  Dolna lewa korona rozkłada się od pnia.
+ 5½ 2,75 Prawa korona.
+ 6  3,0  Korona szczytowa.
+ 7  3,5  Zza korony szczytowej wychodzi słońce; liście najbliżej słońca jaśnieją.
+ 7¼ 3,6  Promienie rozchodzą się od słońca (widać je tylko w prześwitach).
+ 8  4,0  Pełny znak w spoczynku.
+ 9  4,5  Znak zbiega się w kafelek po lewej; kafelek (papier, cienka linia) rozkłada się spod znaku.
+10  5,0  Uderzenie: „KOMOREBI” wysuwa się zza kafelka.
+11  5,5  „木漏れ日” wychodzi zza maski.
+12-14    Spoczynek do 7,5 s. Kamera przez cały film dojeżdża o ok. 4%.
+
+Render: node Marketing/_shared/render.mjs Marketing/06-film-logo --workers 4 --sub 5
+Podgląd taktów: node Marketing/_shared/render.mjs Marketing/06-film-logo --beats
+-->
+<link rel="stylesheet" href="../_shared/brand/tokens.css">
+<style>
+    html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--c-surface-lowest); }
+    #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--c-surface-lowest); }
+    #world { position: absolute; inset: 0; transform-origin: 960px 540px; }
+
+    #tile { position: absolute; box-sizing: border-box; background: var(--c-surface); border: 2px solid var(--c-divider); }
+    #mark { position: absolute; }
+    #mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+    .logo-bark { fill: var(--c-bark); }
+    .logo-crown { fill: var(--c-needle); }
+    .logo-sunlit { fill: var(--c-needle-sunlit); }
+    .logo-sun { fill: var(--c-sun); }
+    .logo-ray { fill: var(--c-sun); opacity: 0.3; }
+    .logo-pot { fill: var(--c-pot); }
+
+    .end { position: absolute; white-space: nowrap; }
+    #eName { font-family: var(--font-serif); font-weight: 400; line-height: 1.1; letter-spacing: 0.06em; color: var(--c-primary); }
+    #eTag { font-family: var(--font-sans); font-weight: 500; line-height: 1.2; letter-spacing: 0.08em; color: var(--c-on-surface-variant); }
+</style>
+</head>
+<body>
+<div id="stage">
+    <div id="world">
+        <div id="tile"></div>
+        <div id="mark">
+            <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <clipPath id="crowns">
+                    <path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+                    <path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+                    <path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+                </clipPath>
+                <clipPath id="rayClip"><circle id="rayCircle" cx="38.6" cy="15" r="0"/></clipPath>
+                <clipPath id="trunkClip"><rect id="trunkRect" x="0" y="36.6" width="48" height="12"/></clipPath>
+                <clipPath id="bodyClip"><rect x="0" y="38.4" width="48" height="9"/></clipPath>
+
+                <g clip-path="url(#rayClip)"><path class="logo-ray" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/></g>
+                <circle class="logo-sun" id="sun" cx="30.5" cy="10" r="2.6"/>
+                <g clip-path="url(#trunkClip)">
+                    <path class="logo-bark" id="trunk" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/>
+                </g>
+                <g class="logo-crown">
+                    <path id="crownLeft" d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>
+                    <path id="crownRight" d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>
+                    <path id="crownTop" d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/>
+                </g>
+                <circle class="logo-sunlit" id="sunlit" clip-path="url(#crowns)" cx="38.6" cy="15" r="0"/>
+                <!-- Korpus zachodzi pod brzeg (od 38,4), żeby między nimi nie było szwu po wygładzaniu krawędzi. -->
+                <g clip-path="url(#bodyClip)"><path class="logo-pot" id="potBody" d="M11.2 38.4H36.8V39.2L35.4 44.4H12.6L11.2 39.2Z"/></g>
+                <path class="logo-pot" id="potRim" d="M9.4 36.4H38.6V39.2H9.4Z"/>
+            </svg>
+        </div>
+        <div class="end" id="eName">KOMOREBI</div>
+        <div class="end" id="eTag" lang="ja">木漏れ日</div>
+    </div>
+</div>
+
+<script src="../_shared/lib/motion.js"></script>
+<script>
+window.COMP = { width: 1920, height: 1080, duration: 7.5, bpm: 120 };
+
+(async () => {
+    const { clamp, lerp, seg, easeOutExpo, easeOutCubic, easeInOutCubic, spring } = window.M;
+    const E = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]));
+
+    await Promise.all(['400 20px "Noto Serif"', '500 20px "Zen Kaku Gothic New"']
+        .map((font) => document.fonts.load(font, document.body.textContent)));
+    await document.fonts.ready;
+
+    // ---------- Układ ----------
+    // Budowa: duży znak na środku kadru. Plansza: kafelek po lewej, nazwa obok, cały zestaw na środku.
+    const BIG = 620;
+    const TS = 260;
+    E.eName.style.fontSize = `${0.44 * TS}px`;
+    E.eTag.style.fontSize = `${0.165 * TS}px`;
+    const gapX = 0.22 * TS;
+    const nameW = E.eName.offsetWidth;
+    const nameH = E.eName.offsetHeight;
+    const tagH = E.eTag.offsetHeight;
+    const T = { x: 960 - (TS + gapX + nameW) / 2, y: 540 - TS / 2 };
+    {
+        const gap = 0.03 * TS;
+        const top = T.y + (TS - (nameH + gap + tagH)) / 2;
+        E.eName.style.left = `${T.x + TS + gapX}px`;
+        E.eName.style.top = `${top}px`;
+        E.eTag.style.left = `${T.x + TS + gapX + 0.01 * TS}px`;
+        E.eTag.style.top = `${top + nameH + gap}px`;
+    }
+    Object.assign(E.tile.style, { left: `${T.x}px`, top: `${T.y}px`, width: `${TS}px`, height: `${TS}px`, borderRadius: `${(11 / 48) * TS}px` });
+
+    /** Skalowanie wokół punktu (ox, oy) w układzie 48 x 48. */
+    const scaleAt = (el, s, ox, oy) => {
+        el.setAttribute('transform', s >= 0.9995 && s <= 1.0005 ? '' : `translate(${ox} ${oy}) scale(${Math.max(0.0001, s)}) translate(${-ox} ${-oy})`);
+        el.style.visibility = s <= 0.001 ? 'hidden' : 'visible';
+    };
+    const scaleXY = (el, sx, sy, ox, oy) => el.setAttribute('transform', `translate(${ox} ${oy}) scale(${Math.max(0.0001, sx)} ${Math.max(0.0001, sy)}) translate(${-ox} ${-oy})`);
+
+    window.seek = (t) => {
+        // Kamera: powolny najazd o ok. 4% przez cały film.
+        E.world.style.transform = `scale(${1 + 0.04 * easeInOutCubic(t / 7.5)})`;
+
+        // Donica: brzeg rozciąga się od środka, korpus wysuwa się spod brzegu.
+        const rim = spring(t - 0.5, { frequency: 2.2, damping: 0.78 });
+        E.potRim.style.visibility = rim <= 0.001 ? 'hidden' : 'visible';
+        scaleXY(E.potRim, rim, lerp(0.4, 1, clamp(rim * 1.6)), 24, 37.8);
+        const body = spring(t - 0.8, { frequency: 2.4, damping: 0.86 });
+        E.potBody.setAttribute('transform', `translate(0 ${-5.4 * (1 - body)})`);
+
+        // Pień: odsłanianie od dołu (krawędź jedzie z 36,6 do 10,6) z lekkim rozciągnięciem przy wzroście.
+        const grow = spring(t - 1.5, { frequency: 1.1, damping: 0.95 });
+        E.trunkRect.setAttribute('y', lerp(36.6, 10.4, grow));
+        E.trunkRect.setAttribute('height', lerp(1, 27, grow) + 2);
+        scaleXY(E.trunk, 1, lerp(0.9, 1, clamp(grow)), 24, 36.6);
+
+        // Korony rozkładają się od miejsca, gdzie dotykają pnia: od dołu do góry.
+        scaleAt(E.crownLeft, spring(t - 2.5, { frequency: 2.1, damping: 0.72 }), 18.6, 29.6);
+        scaleAt(E.crownRight, spring(t - 2.75, { frequency: 2.1, damping: 0.72 }), 27.6, 23.6);
+        scaleAt(E.crownTop, spring(t - 3.0, { frequency: 2.0, damping: 0.72 }), 26.4, 13.6);
+
+        // Słońce wychodzi zza korony szczytowej (przed wejściem nie ma go w kadrze), liście przy nim jaśnieją,
+        // promienie rozchodzą się w prześwitach.
+        const sun = spring(t - 3.5, { frequency: 2.4, damping: 0.8 });
+        E.sun.style.visibility = t < 3.5 ? 'hidden' : 'visible';
+        E.sun.setAttribute('cx', lerp(30.5, 38.6, sun));
+        E.sun.setAttribute('cy', lerp(10, 15, sun));
+        E.sunlit.setAttribute('r', Math.max(0, 7.4 * spring(t - 3.58, { frequency: 2.2, damping: 0.82 })));
+        E.rayCircle.setAttribute('r', 42 * easeOutCubic(seg(t, 3.62, 4.1)));
+
+        // Znak zbiega się w kafelek; kafelek rozkłada się spod znaku.
+        const fold = easeInOutCubic(seg(t, 4.5, 5.0));
+        const size = lerp(BIG, TS, fold);
+        const cx = lerp(960, T.x + TS / 2, fold);
+        const cy = lerp(540, T.y + TS / 2, fold);
+        Object.assign(E.mark.style, { left: `${cx - size / 2}px`, top: `${cy - size / 2}px`, width: `${size}px`, height: `${size}px` });
+        // Jak w znaku: promienie kończą się na krawędzi kafelka (przycięcie zaciska się razem ze zbieganiem).
+        E.mark.style.clipPath = fold <= 0.001 ? 'none' : `inset(${-(1 - fold) * size * 0.2}px round ${(11 / 48) * size}px)`;
+        {
+            const p = easeOutExpo(seg(t, 4.78, 5.2));
+            const tile = E.tile.style;
+            tile.visibility = p > 0.002 ? 'visible' : 'hidden';
+            const inset = (1 - p) * TS * 0.18;
+            tile.clipPath = p >= 0.998 ? 'none' : `inset(${inset}px round ${(11 / 48) * TS}px)`;
+        }
+
+        // Nazwa wysuwa się zza kafelka (maska na jego prawej krawędzi), podpis wychodzi zza dolnej krawędzi linii.
+        {
+            const p = easeOutExpo(seg(t, 5.0, 5.55));
+            const shift = (1 - p) * (gapX + 0.5 * nameW);
+            const name = E.eName.style;
+            name.visibility = p > 0.002 ? 'visible' : 'hidden';
+            name.transform = `translateX(${-shift}px)`;
+            name.clipPath = p >= 0.998 ? 'none' : `inset(-40px -40px -40px ${shift - gapX * 0.6}px)`;
+        }
+        {
+            const p = easeOutExpo(seg(t, 5.5, 5.95));
+            const y = (1 - p) * (tagH + 6);
+            const tag = E.eTag.style;
+            tag.visibility = p > 0.002 ? 'visible' : 'hidden';
+            tag.transform = y < 0.01 ? '' : `translateY(${y}px)`;
+            tag.clipPath = y < 0.01 ? 'none' : `inset(-40px -40px ${y}px -40px)`;
+        }
+    };
+
+    // ---------- Dźwięk (te same instrumenty co filmy 03 i 05: koto, taiko, tło) ----------
+    window.renderAudio = async () => {
+        const rate = 48000;
+        const length = Math.round(rate * 7.5);
+        const left = new Float32Array(length);
+        const right = new Float32Array(length);
+        let state = 20261203;
+        const noise = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2147483648 - 1; };
+        const TAU = Math.PI * 2;
+        const voice = (start, duration, pan, fn) => {
+            const from = Math.max(0, Math.round(start * rate));
+            const count = Math.min(length - from, Math.round(duration * rate));
+            const gl = Math.cos((pan + 1) * Math.PI / 4);
+            const gr = Math.sin((pan + 1) * Math.PI / 4);
+            for (let i = 0; i < count; i++) {
+                const value = fn(i / rate, i);
+                left[from + i] += value * gl;
+                right[from + i] += value * gr;
+            }
+        };
+        const drum = (time, gain, pitch = 62) => {
+            let phase = 0;
+            let low = 0;
+            voice(time, 1.1, 0, (s) => {
+                phase += (TAU * (pitch + 46 * Math.exp(-s * 16))) / rate;
+                low += 0.22 * (noise() - low);
+                return gain * (Math.sin(phase) * Math.exp(-s * 4.6) * Math.min(1, s * 700) * 0.9 + low * 0.7 * Math.exp(-s * 34));
+            });
+        };
+        const pluck = (time, frequency, gain, pan = 0, duration = 1.9) => {
+            const partials = [];
+            for (let h = 1; h <= 9 && frequency * h < 9000; h++) {
+                partials.push({ h: h * (1 + 0.00035 * h * h), amp: Math.abs(Math.sin(Math.PI * h * 0.21)) / h ** 1.05, decay: 1.9 + 0.75 * h + frequency / 520, phase: 0 });
+            }
+            voice(time, duration, pan, (s) => {
+                const bend = 1 + 0.011 * Math.exp(-s * 34);
+                let sum = 0;
+                for (const partial of partials) {
+                    partial.phase += (TAU * frequency * partial.h * bend) / rate;
+                    sum += Math.sin(partial.phase) * partial.amp * Math.exp(-s * partial.decay);
+                }
+                return gain * (sum * Math.min(1, s * 1500) + noise() * 0.18 * Math.exp(-s * 520)) * Math.min(1, (duration - s) * 40);
+            });
+        };
+        const strum = (time, notes, gain) => notes.forEach((note, index) => pluck(time + index * 0.016, note, gain, -0.4 + (0.8 * index) / (notes.length - 1), 2.6));
+        const bass = (time, frequency, gain, duration = 1.6) => voice(time, duration, 0, (s) => {
+            const envelope = Math.min(1, s * 160) * Math.exp(-s * 2.4) * Math.min(1, (duration - s) * 30);
+            return gain * envelope * (Math.sin(TAU * frequency * s) + 0.42 * Math.sin(TAU * frequency * 2 * s) + 0.12 * Math.sin(TAU * frequency * 3 * s));
+        });
+        const pad = (start, end, frequencies, gain) => {
+            const duration = end - start;
+            frequencies.forEach((frequency, index) => voice(start, duration, index % 2 ? 0.35 : -0.35, (s) => {
+                const envelope = Math.min(1, s / 0.5) * Math.min(1, Math.max(0, (duration - s) / 0.8));
+                return gain * envelope * (Math.sin(TAU * frequency * 1.003 * s) + Math.sin(TAU * frequency * 0.997 * s + 1) + 0.25 * Math.sin(TAU * frequency * 2 * s));
+            }));
+        };
+        const whoosh = (start, duration, gain, f0, f1, shape = (x) => Math.sin(Math.PI * x) ** 2) => {
+            let lowpass = 0;
+            let band = 0;
+            voice(start, duration, 0, (s) => {
+                const x = s / duration;
+                const f = 2 * Math.sin((Math.PI * f0 * (f1 / f0) ** x) / rate);
+                const high = noise() - lowpass - 0.7 * band;
+                band += f * high;
+                lowpass += f * band;
+                return gain * band * shape(x);
+            });
+        };
+
+        const N = { D2: 73.42, D3: 146.83, A3: 220, D4: 293.66, Fs4: 369.99, A4: 440, B4: 493.88, D5: 587.33, E5: 659.26, Fs5: 739.99, A5: 880, D6: 1174.66 };
+
+        // Donica: bęben i dwie struny (brzeg, korpus).
+        drum(0.5, 0.6);
+        pluck(0.5, N.D4, 0.24, -0.2);
+        pluck(0.8, N.A4, 0.2, 0.2);
+        // Pień: narastający szum i wznosząca linia.
+        whoosh(1.45, 1.2, 0.26, 300, 3200, (x) => x ** 1.6 * (1 - x ** 10));
+        [N.D5, N.E5, N.Fs5, N.A5].forEach((note, index) => pluck(1.5 + index * 0.25, note, 0.13, index % 2 ? 0.3 : -0.3, 1.2));
+        // Korony: trzy struny od dołu do góry.
+        drum(2.5, 0.34, 70);
+        pluck(2.5, N.Fs5, 0.22, -0.35);
+        pluck(2.75, N.A5, 0.22, 0.35);
+        pluck(3.0, N.D6, 0.2, 0);
+        // Słońce: akord i tło.
+        strum(3.5, [N.D3, N.A3, N.D4, N.Fs4, N.A4, N.D5], 0.2);
+        pad(3.5, 7.5, [N.D3, N.A3, N.Fs4], 0.017);
+        // Zbiegnięcie w kafelek i nazwa.
+        whoosh(4.5, 0.5, 0.18, 3600, 600);
+        drum(5.0, 0.7);
+        bass(5.0, N.D2, 0.36);
+        strum(5.0, [N.D4, N.A4, N.D5, N.Fs5], 0.18);
+        pluck(5.5, N.A5, 0.18, 0.3, 2.2);
+
+        const context = new OfflineAudioContext(2, length, rate);
+        const buffer = context.createBuffer(2, length, rate);
+        buffer.copyToChannel(left, 0);
+        buffer.copyToChannel(right, 1);
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        const impulse = context.createBuffer(2, rate * 1.6, rate);
+        for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            let smooth = 0;
+            for (let i = 0; i < data.length; i++) {
+                smooth += 0.35 * (noise() - smooth);
+                data[i] = smooth * Math.exp((-i / rate) * 3.8) * (i < 200 ? i / 200 : 1);
+            }
+        }
+        const reverb = context.createConvolver();
+        reverb.buffer = impulse;
+        const wet = context.createGain();
+        wet.gain.value = 0.2;
+        const compressor = context.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 8;
+        compressor.ratio.value = 3.5;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.14;
+        const master = context.createGain();
+        master.gain.setValueAtTime(0.9, 0);
+        master.gain.setValueAtTime(0.9, 6.6);
+        master.gain.linearRampToValueAtTime(0, 7.5);
+        source.connect(compressor);
+        source.connect(reverb).connect(wet).connect(compressor);
+        compressor.connect(master).connect(context.destination);
+        source.start();
+        return context.startRendering();
+    };
+})();
+</script>
+</body>
+</html>
