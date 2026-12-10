@@ -318,7 +318,7 @@ class CollectionController extends AppController
             $this->redirect('/collection');
         }
 
-        $this->renderTreeForm([], ['name' => '', 'commonName' => '', 'species' => '', 'category' => 'conifer', 'style' => 'Moyogi', 'pot' => '', 'age' => ''], null);
+        $this->renderTreeForm([], ['name' => '', 'commonName' => '', 'species' => '', 'category' => 'conifer', 'style' => 'Moyogi', 'pot' => '', 'age' => '', 'latitude' => '', 'longitude' => ''], null);
     }
 
     // Obsługa trasy: POST /collection, dodaj własne drzewko (multipart, opcjonalne pole `photo`)
@@ -367,7 +367,15 @@ class CollectionController extends AppController
             'style' => $tree->style,
             'pot' => $tree->pot,
             'age' => (string) $tree->age,
+            'latitude' => $tree->latitude !== null ? self::coordinate($tree->latitude) : '',
+            'longitude' => $tree->longitude !== null ? self::coordinate($tree->longitude) : '',
         ], $tree);
+    }
+
+    /** Współrzędna do pola formularza bez notacji wykładniczej (`(string) 0.00005` dałoby `5.0E-5`). */
+    private static function coordinate(float $value): string
+    {
+        return rtrim(rtrim(sprintf('%.5F', $value), '0'), '.');
     }
 
     // Obsługa trasy: POST /collection/{id}/edit, zapisz zmiany własnego drzewka (multipart, opcjonalne nowe `photo`)
@@ -431,14 +439,14 @@ class CollectionController extends AppController
 
     /**
      * Dane formularza drzewka (dodawanie i edycja): walidacja pól i opcjonalne zdjęcie (zapisywane tylko przy
-     * poprawnych polach).
+     * poprawnych polach). Stanowisko to obie współrzędne albo żadna; zapisujemy je z dokładnością do 5 miejsc.
      *
-     * @return array{0: array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int}, 1: ?string, 2: array<string, string>, 3: array<string, string>}
+     * @return array{0: array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int, latitude: ?float, longitude: ?float}, 1: ?string, 2: array<string, string>, 3: array<string, string>}
      */
     private function treeInput(int $userId): array
     {
         $old = [];
-        foreach (['name', 'commonName', 'species', 'category', 'style', 'pot', 'age'] as $field) {
+        foreach (['name', 'commonName', 'species', 'category', 'style', 'pot', 'age', 'latitude', 'longitude'] as $field) {
             $old[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
         }
 
@@ -466,6 +474,30 @@ class CollectionController extends AppController
             $errors['age'] = 'Podaj przybliżony wiek w latach (1-500).';
         }
 
+        // Współrzędne w stopniach dziesiętnych; przecinek (polski zapis) traktujemy jak kropkę.
+        $coordinates = ['latitude' => null, 'longitude' => null];
+        $bounds = [
+            'latitude' => [90, 'Szerokość geograficzna to liczba od -90 do 90, np. 52.229.'],
+            'longitude' => [180, 'Długość geograficzna to liczba od -180 do 180, np. 21.012.'],
+        ];
+        foreach ($bounds as $field => [$limit, $message]) {
+            $value = str_replace(',', '.', $old[$field]);
+            if ($value === '') {
+                continue;
+            }
+            if (preg_match('/^[+-]?\d{1,3}(?:\.\d+)?$/', $value) !== 1 || abs((float) $value) > $limit) {
+                $errors[$field] = $message;
+                continue;
+            }
+            // 3 miejsca po przecinku (ok. 100 m): mapa pokazuje okolicę, nie dokładny adres.
+            $coordinates[$field] = round((float) $value, 3);
+        }
+        if ($old['latitude'] === '' && $old['longitude'] !== '') {
+            $errors['latitude'] = 'Podaj też szerokość geograficzną albo zostaw oba pola stanowiska puste.';
+        } elseif ($old['longitude'] === '' && $old['latitude'] !== '') {
+            $errors['longitude'] = 'Podaj też długość geograficzną albo zostaw oba pola stanowiska puste.';
+        }
+
         $photo = null;
         if ($errors === [] && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             try {
@@ -483,6 +515,8 @@ class CollectionController extends AppController
             'style' => $old['style'],
             'pot' => $old['pot'],
             'age' => (int) $old['age'],
+            'latitude' => $coordinates['latitude'],
+            'longitude' => $coordinates['longitude'],
         ];
 
         return [$data, $photo, $errors, $old];

@@ -13,6 +13,19 @@ $treeUrl = '/collection/' . (int) $tree['id'];
 $isWarning = in_array($tree['status'], ['attention', 'critical'], true);
 $nextStepParts = explode(':', (string) $tree['recommendation']['nextStep'], 2);
 
+// Stanowisko okazu (tylko własne drzewka z podanymi współrzędnymi): osadzona mapa OpenStreetMap z pinezką.
+$location = $tree['location'] ?? null;
+if ($location !== null) {
+    $lat = (float) $location['latitude'];
+    $lng = (float) $location['longitude'];
+    $coordinate = static fn (float $value): string => sprintf('%.5F', $value);
+    $bbox = implode(',', array_map($coordinate, [max(-180, $lng - 0.006), max(-90, $lat - 0.0035), min(180, $lng + 0.006), min(90, $lat + 0.0035)]));
+    $mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=' . $bbox . '&layer=mapnik&marker=' . $coordinate($lat) . ',' . $coordinate($lng);
+    $osmUrl = 'https://www.openstreetmap.org/?mlat=' . $coordinate($lat) . '&mlon=' . $coordinate($lng) . '#map=17/' . $coordinate($lat) . '/' . $coordinate($lng);
+    $locationLabel = number_format(abs($lat), 3, ',', '') . '° ' . ($lat < 0 ? 'S' : 'N') . ', '
+        . number_format(abs($lng), 3, ',', '') . '° ' . ($lng < 0 ? 'W' : 'E');
+}
+
 // Japońskie nazwy stylów, glin i podłoży z danych okazu: motyw tożsamości `.term` (romaji + kanji).
 $termKanji = [
     'Moyogi' => '模様木',
@@ -170,6 +183,21 @@ $term = static function (string $value) use ($e, $termKanji): string {
         </section>
 
         <?php include __DIR__ . '/partials/passport-schedule.html.php'; ?>
+
+        <?php if ($location !== null): ?>
+            <section class="passport-location" aria-labelledby="passport-location-title">
+                <header class="passport-section-header">
+                    <h2 class="passport-section-header__title" id="passport-location-title">Stanowisko</h2>
+                    <span class="passport-section-header__count"><?= $e($locationLabel) ?></span>
+                </header>
+                <p class="passport-location__lead">Miejsce, w którym stoi drzewko. Od niego zależy, ile ma słońca i jak chronić je przed mrozem. Zmienisz je w edycji danych okazu.</p>
+                <iframe class="passport-location__map" src="<?= $e($mapUrl) ?>" title="<?= $e('Mapa stanowiska okazu ' . $tree['name']) ?>" width="800" height="450" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <a class="passport-location__link" href="<?= $e($osmUrl) ?>" target="_blank" rel="noopener">
+                    Otwórz w OpenStreetMap
+                    <span class="ms" aria-hidden="true">open_in_new</span>
+                </a>
+            </section>
+        <?php endif; ?>
 
         <section class="passport-history" aria-labelledby="passport-history-title">
             <header class="passport-section-header">

@@ -7,7 +7,8 @@ namespace App\Repository;
 use App\Model\Tree;
 
 /**
- * CRUD drzewek użytkownika w tabeli `trees` (`docker/db/06-trees.sql`); wiersze mapuje na obiekty `Tree`.
+ * CRUD drzewek użytkownika w tabeli `trees` (`docker/db/06-trees.sql`, stanowisko: `10-tree-location.sql`);
+ * wiersze mapuje na obiekty `Tree`.
  * Każde zapytanie jest zawężone do konta (`user_id`), więc nie da się odczytać ani zmienić cudzego okazu.
  */
 final class TreeRepository
@@ -66,8 +67,8 @@ final class TreeRepository
                 }
 
                 $statement = $db->prepare(
-                    'INSERT INTO trees (user_id, id, name, common_name, species, category, style, pot, age, photo_file, created_at)
-                     VALUES (:user, :id, :name, :common_name, :species, :category, :style, :pot, :age, :photo_file, :created_at)
+                    'INSERT INTO trees (user_id, id, name, common_name, species, category, style, pot, age, photo_file, latitude, longitude, created_at)
+                     VALUES (:user, :id, :name, :common_name, :species, :category, :style, :pot, :age, :photo_file, :latitude, :longitude, :created_at)
                      ON CONFLICT (user_id, id) DO NOTHING
                      RETURNING *'
                 );
@@ -92,7 +93,8 @@ final class TreeRepository
         return Database::withMigration($this->migrationFile, function () use ($tree): bool {
             $statement = Database::connection()->prepare(
                 'UPDATE trees SET name = :name, common_name = :common_name, species = :species, category = :category,
-                        style = :style, pot = :pot, age = :age, photo_file = :photo_file, updated_at = now()
+                        style = :style, pot = :pot, age = :age, photo_file = :photo_file, latitude = :latitude,
+                        longitude = :longitude, updated_at = now()
                  WHERE user_id = :user AND id = :id'
             );
             $statement->execute(['user' => $tree->userId, 'id' => $tree->id, ...$this->columns($tree)]);
@@ -112,7 +114,7 @@ final class TreeRepository
     }
 
     /**
-     * @return array<string, int|string|null>
+     * @return array<string, int|float|string|null>
      */
     private function columns(Tree $tree): array
     {
@@ -125,6 +127,8 @@ final class TreeRepository
             'pot' => $tree->pot,
             'age' => $tree->age,
             'photo_file' => $tree->photoFile,
+            'latitude' => $tree->latitude,
+            'longitude' => $tree->longitude,
         ];
     }
 }

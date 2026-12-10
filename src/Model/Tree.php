@@ -9,7 +9,8 @@ use DateTimeImmutable;
 
 /**
  * Drzewko dodane przez użytkownika: jeden wiersz tabeli `trees`. `id` jest null, dopóki okazu nie zapisano
- * (numer nadaje `TreeRepository::insert()`).
+ * (numer nadaje `TreeRepository::insert()`). Stanowisko (`latitude`, `longitude`) jest opcjonalne: obie
+ * współrzędne albo żadna.
  */
 final class Tree
 {
@@ -38,6 +39,8 @@ final class Tree
         public readonly int $age,
         public readonly ?string $photoFile,
         public readonly DateTimeImmutable $createdAt = new DateTimeImmutable(),
+        public readonly ?float $latitude = null,
+        public readonly ?float $longitude = null,
     ) {
     }
 
@@ -58,18 +61,21 @@ final class Tree
             age: (int) $row['age'],
             photoFile: $row['photo_file'] !== null ? (string) $row['photo_file'] : null,
             createdAt: new DateTimeImmutable((string) $row['created_at']),
+            latitude: isset($row['latitude']) ? (float) $row['latitude'] : null,
+            longitude: isset($row['longitude']) ? (float) $row['longitude'] : null,
         );
     }
 
     /**
      * Kopia z nowymi danymi z formularza; zdjęcie zostaje, gdy `$photoFile` jest null.
      *
-     * @param array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int} $data
+     * @param array{name: string, commonName: string, species: string, category: string, style: string, pot: string, age: int, latitude: ?float, longitude: ?float} $data
      */
     public function withDetails(array $data, ?string $photoFile = null): self
     {
         return new self($this->id, $this->userId, $data['name'], $data['commonName'], $data['species'], $data['category'],
-            $data['style'], $data['pot'], $data['age'], $photoFile ?? $this->photoFile, $this->createdAt);
+            $data['style'], $data['pot'], $data['age'], $photoFile ?? $this->photoFile, $this->createdAt,
+            $data['latitude'], $data['longitude']);
     }
 
     /**
@@ -104,6 +110,9 @@ final class Tree
             'image' => $this->photoFile !== null ? '/media/' . $this->photoFile : self::DEFAULT_IMAGE,
             'photoFile' => $this->photoFile,
             'inCollectionSince' => (int) $this->createdAt->format('Y'),
+            'location' => $this->latitude !== null && $this->longitude !== null
+                ? ['latitude' => $this->latitude, 'longitude' => $this->longitude]
+                : null,
             'editable' => true,
             'alert' => null,
             'care' => null,
