@@ -2,6 +2,157 @@
 
 Aplikacja webowa (czysty PHP 8.3, MVC bez frameworka) pomagająca opiekunom bonsai monitorować kondycję drzewek, planować zabiegi formowania i reagować na objawy chorób. Kierunek wizualny i powody decyzji projektowych opisuje `DESIGN.md`. Historyjki użytkownika, specyfikacja i przypadki użycia są w katalogu [`docs/`](docs/README.md).
 
+## Autorzy i zakres odpowiedzialności
+
+| Autor | Zakres |
+|---|---|
+| Wiktor Sasnal (`wiksas`) | cały projekt: backend PHP (MVC, repozytoria, serwisy), baza PostgreSQL, interfejs (HTML, CSS, JS), Docker, dokumentacja |
+
+## Opis problemu
+
+Bonsai wymaga regularnych, ale różnych dla każdego gatunku zabiegów: podlewania zależnego od podłoża i pogody, cięcia i drutowania w wąskich oknach sezonu, szybkiej reakcji na objawy (przesuszenie, przelanie, szkodniki). Hobbyści prowadzą to w notesach i pamięci, więc zabiegi umykają, a objawy zauważa się za późno. KOMOREBI zbiera kolekcję w jednym miejscu: kartę każdego okazu z historią zdjęć i skanów, harmonogram zabiegów liczony z reguł gatunku, klinikę oceniającą zdjęcie i powiadomienia (w aplikacji i e-mailem) o drzewkach do podlania.
+
+## Zrzuty ekranu
+
+Desktop (1440×900, motyw jasny, konto demonstracyjne `admin`):
+
+| Strona główna | Kolekcja | Karta okazu |
+| --- | --- | --- |
+| ![Strona główna](docs/screenshots/desktop-home.png) | ![Kolekcja](docs/screenshots/desktop-collection.png) | ![Karta okazu Matsu](docs/screenshots/desktop-tree-card.png) |
+
+| Harmonogram | Panel administratora |
+| --- | --- |
+| ![Harmonogram](docs/screenshots/desktop-schedule.png) | ![Konta hodowców](docs/screenshots/desktop-admin-users.png) |
+
+Telefon (390×844, motyw jasny):
+
+| Strona główna | Kolekcja | Karta okazu | Harmonogram | Administracja |
+| --- | --- | --- | --- | --- |
+| ![Strona główna](docs/screenshots/mobile-home.png) | ![Kolekcja](docs/screenshots/mobile-collection.png) | ![Karta okazu](docs/screenshots/mobile-tree-card.png) | ![Harmonogram](docs/screenshots/mobile-schedule.png) | ![Administracja](docs/screenshots/mobile-admin-users.png) |
+
+## Architektura
+
+Własne, lekkie MVC bez frameworka. Zależności idą tylko w dół: kontroler zna serwisy i repozytoria, repozytorium zna PDO i modele, widok dostaje gotowe dane.
+
+```mermaid
+flowchart TD
+    B[Przeglądarka: HTML, CSS, JS fetch] --> N[nginx: pliki statyczne, nagłówki bezpieczeństwa, limit API]
+    N --> F[public/index.php: sesja, CSP, trasy]
+    F --> R[App\Routing: metoda HTTP + wzorzec, parametry ścieżki]
+    R --> C[Kontrolery src/controllers: walidacja wejścia, uprawnienia, CSRF]
+    C --> S[Serwisy src/Service: logika domeny, AuthService, CollectionService, Maintenance, Translator]
+    C --> V[Widoki public/views: układy, komponenty, partiale]
+    S --> P[Repozytoria src/Repository: SQL z parametrami]
+    P --> M[Modele src/Model: User, Tree]
+    P --> DB[(PostgreSQL)]
+    S --> X[Mailpit / SMTP, Ollama, storage/uploads]
+    CRON[bin/cron.php w usłudze cron] --> S
+```
+
+Przykładowy przepływ: `POST /collection/1/care` → `Routing` dopasowuje `collection/{id}/care` → `CollectionController::care('1')` sprawdza sesję (`requireLogin`), token CSRF i `ctype_digit` → `CollectionService::care()` zapisuje zabieg w `user_state` przez `UserStateRepository` (transakcja, `SELECT … FOR UPDATE`) → odpowiedź JSON dla `fetch` albo przekierowanie z komunikatem.
+
+## Diagram ERD
+
+```mermaid
+erDiagram
+    users ||--o{ user_species : "wybiera gatunki"
+    users ||--o| user_state : "ma stan (JSONB)"
+    users ||--o{ trees : "posiada"
+    users ||--o{ sensors : "rejestruje"
+    sensors ||--o{ sensor_readings : "wysyła"
+    users ||--o{ email_verifications : "potwierdza e-mail"
+    users ||--o{ reminder_log : "dostaje przypomnienia"
+    users |o--o{ admin_actions : "wykonuje (admin_id, SET NULL)"
+    users |o--o{ admin_actions : "dotyczy (target_id, SET NULL)"
+    users {
+        int id PK
+        varchar login UK "lower(login) unikalny"
+        varchar email UK "lower(email) unikalny"
+        varchar name
+        varchar password_hash "Argon2id"
+        varchar role "user | admin"
+        varchar level
+        timestamptz email_verified_at
+        timestamptz blocked_at
+        timestamptz last_login_at
+        timestamptz created_at
+    }
+    user_species {
+        int user_id PK,FK
+        varchar species PK
+    }
+    user_state {
+        int user_id PK,FK
+        jsonb state
+        timestamptz updated_at
+    }
+    trees {
+        int user_id PK,FK
+        int id PK "od 100 w obrębie konta"
+        varchar name
+        varchar common_name
+        varchar species
+        varchar category "conifer | deciduous"
+        varchar style
+        varchar pot
+        smallint age
+        varchar photo_file "nazwa pliku, nie zawartość"
+        numeric latitude
+        numeric longitude
+    }
+    sensors {
+        int id PK
+        int user_id FK
+        int tree_id
+        varchar name
+        char token_hash "SHA-256"
+        int dry_raw
+        int wet_raw
+    }
+    sensor_readings {
+        int sensor_id FK
+        int raw
+        timestamptz at
+    }
+    email_verifications {
+        int id PK
+        int user_id FK
+        char token_hash UK "SHA-256"
+        timestamptz expires_at
+    }
+    reminder_log {
+        int user_id PK,FK
+        date sent_on PK
+        smallint trees
+    }
+    admin_actions {
+        int id PK
+        int admin_id FK
+        int target_id FK
+        varchar target_login
+        varchar action "role | block | unblock | delete"
+        timestamptz created_at
+    }
+    login_attempts {
+        bigint id PK
+        varchar login
+        inet ip
+        timestamptz attempted_at
+    }
+    cron_runs {
+        int id PK
+        timestamptz started_at
+        boolean ok
+        varchar summary
+    }
+```
+
+Klucze obce do `users` mają `ON DELETE CASCADE` (dane konta znikają z kontem), poza `admin_actions`, gdzie `SET NULL` zachowuje historię zmian po usunięciu konta (login zostaje w `target_login`). `login_attempts` celowo nie ma klucza obcego: liczą się też próby na nieistniejące loginy. Widok `user_overview` łączy `users` z liczbą drzewek i czujników (`LEFT JOIN` z agregacją) dla panelu administratora; zmiany administratora i ich wpis w dzienniku idą w jednej transakcji z blokadą wierszy.
+
+## Routing / endpointy
+
+Router (`src/Routing.php`) rozróżnia metodę HTTP i dopasowuje wzorce z parametrami `{id}` (wyrażenie regularne `[a-zA-Z0-9_.-]+`); kontroler sam waliduje parametr (`ctype_digit`, `ctype_xdigit`) i zwraca 404 dla nieistniejącego lub cudzego obiektu, a API JSON 400 dla złego formatu. Przykłady: trasa statyczna `GET /schedule`, parametr ścieżki `GET /collection/{id}`, parametr zapytania `GET /collection?q=sosna&category=conifer`, `GET /studio?style=moyogi`. Pełna lista tras jest w `public/index.php`; najważniejsze opisuje tabela „Funkcje” poniżej, a endpointy JSON sekcja „API JSON (Fetch)”.
+
 ## Funkcje
 
 | Obszar | Trasa | Dostęp | Co robi |
@@ -20,7 +171,7 @@ Aplikacja webowa (czysty PHP 8.3, MVC bez frameworka) pomagająca opiekunom bons
 | Klinika | `/clinic` | zalogowany | Skaner zdjęcia: model wizyjny (Ollama) ogląda drzewko, rozpoznaje przesuszenie, przelanie, szkodniki lub niedobór składników, podaje pewność, co widać i co zrobić (kroki trafiają do harmonogramu); opis „co się ostatnio działo z drzewkiem” poprawia wybór przyczyny; skan można przypisać do okazu z kolekcji (trafia na jego kartę i jest porównywany z poprzednim skanem tego okazu); historia skanów, a po kliknięciu strona skanu (`/clinic/scans/{id}`) z wynikiem, zdjęciem z lupą, ponowną oceną tego samego zdjęcia i usuwaniem; konsultant (model z Ollama znający Twoją kolekcję i ostatni skan, rozmowa zapisuje się na koncie, awaryjnie baza porad); protokół ratunkowy, filtr archiwum |
 | Harmonogram | `/schedule` | zalogowany | Tydzień ze strzałkami (animowane przesuwanie, gest przeciągnięcia, „Dziś”), zadania dnia z odhaczaniem, własne zabiegi, okna sezonowe (sekki) |
 | Powiadomienia | dzwonek w pasku górnym | zalogowany | Panel powiadomień liczonych z danych (podlewanie, zadania, okna sezonowe), oznaczanie jako przeczytane |
-| Motyw jasny/ciemny | przycisk w nagłówku i pasku górnym | wszyscy | Domyślnie zgodny z motywem ustawionym w systemie (zmienia się razem z nim). Przycisk wymusza motyw inny niż systemowy i zapisuje go w ciasteczku `theme` (`POST /theme`); powrót do motywu systemowego usuwa ciasteczko. Zmiana bez przeładowania z JS, formularzem bez JS |
+| Motyw jasny/ciemny | przycisk w nagłówku i pasku górnym | wszyscy | `data-theme` na `<html>`; wybór zapisany w `localStorage` (klucz `komorebi-theme`) i w ciasteczku `theme` (`POST /theme`, dla stron bez JS); pierwszy wybór zgodny z `prefers-color-scheme`. Krótki skrypt w `<head>` ustawia motyw przed narysowaniem strony (bez FOUC) |
 
 Niezalogowany użytkownik wchodzący na stronę aplikacji jest przekierowywany na `/login`.
 
@@ -184,4 +335,76 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
 ## Filmy i mapa stanowiska
 
 - **Filmy w galerii okazu:** na karcie okazu „Dodaj zdjęcie lub film” przyjmuje też MP4 lub WebM do 20 MB (typ sprawdzany przez `finfo`, rozszerzenie z listy). `GET /media/{nazwa}` wysyła plik strumieniowo: obsługuje nagłówek `Range` (206 Partial Content, 416 poza plikiem), więc przewijanie filmu nie pobiera całości. Limity: `MediaStorage::MAX_VIDEO_BYTES`, `upload_max_filesize` w `docker/php/security.ini` i `client_max_body_size` w nginx.
-- **Mapa stanowiska:** własny okaz może mieć opcjonalną lokalizację (szerokość i długość geograficzna, przycisk „Użyj mojej lokalizacji” zaokrągla do 3 miejsc, czyli ok. 100 m). Karta okazu pokazuje wtedy mapę OpenStreetMap (ramka dozwolona w CSP przez `SecurityHeaders::FRAME_SOURCES`). Migracja: `docker/db/10-tree-location.sql`.
+- **Mapa stanowiska:** własny okaz może mieć opcjonalną lokalizację (szerokość i długość geograficzna zapisywane z dokładnością 3 miejsc po przecinku, czyli ok. 100 m; przycisk „Użyj mojej lokalizacji”). Karta okazu pokazuje wtedy mapę OpenStreetMap (ramka dozwolona w CSP przez `SecurityHeaders::FRAME_SOURCES`). Migracja: `docker/db/10-tree-location.sql`.
+
+## Zmienne środowiskowe
+
+Rozwój: `.env.example` (aplikacja działa też bez `.env`, wartości domyślne są w `docker-compose.yaml`). Produkcja: `.env.production.example`. Plik `.env` nie trafia do repozytorium.
+
+| Zmienna | Rozwój | Produkcja | Znaczenie |
+|---|---|---|---|
+| `APP_PORT`, `POSTGRES_PORT`, `MAILPIT_PORT`, `PGADMIN_PORT` | 8080, 5433, 8025, 5050 | nieużywane (tylko 80/443) | porty na komputerze |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | wdpai_db, wdpai_user, wdpai_password | wymagane | baza PostgreSQL |
+| `APP_URL` | http://localhost:8080 | wymagane, `https://…` | linki w e-mailach, mapa witryny, ciasteczko `Secure` |
+| `APP_DOMAIN` | nie | wymagane | domena certyfikatu (Caddy) |
+| `MAIL_FROM` | no-reply@komorebi.local | wymagane | nadawca e-maili |
+| `SMTP_RELAYHOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` | nie (Mailpit) | wymagane | dostawca SMTP dla przekaźnika `smtp-relay` |
+| `OLLAMA_URL`, `VISION_MODEL`, `CHAT_MODEL` | http://ollama:11434, qwen2.5vl:7b, gemma3:4b | opcjonalne | modele Kliniki |
+| `PGADMIN_*` | admin@example.com / admin | nieużywane | pgAdmin |
+| `COMPOSE_FILE` | opcjonalnie GPU | `docker-compose.yaml:docker-compose.prod.yaml` | pliki Compose bez `-f` |
+
+## Import bazy i dane demonstracyjne
+
+Plik [`database/komorebi.sql`](database/komorebi.sql) odtwarza schemat (tabele, klucze, ograniczenia, widok `user_overview`) i dane demonstracyjne: konta `admin` / `admin` (rola admin) i `hodowca` / `hodowca` (rola user) oraz jedno drzewko konta `hodowca` ze stanowiskiem. Hasła są jawne i służą tylko do pokazu; plik nie zawiera danych prawdziwych użytkowników ani sekretów.
+
+```bash
+# import do nowej, pustej bazy w kontenerze db
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" komorebi_demo'
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d komorebi_demo -v ON_ERROR_STOP=1' < database/komorebi.sql
+# wygenerowanie pliku od nowa (jednorazowy kontener PostgreSQL 16, migracje docker/db/*.sql, sprawdzenie importu)
+sh bin/export-db.sh
+```
+
+Przy zwykłym `docker compose up` baza zakłada się sama z `docker/db/*.sql` (te same konta demonstracyjne).
+
+## Testy
+
+Testy jednostkowe logiki backendu (bez bazy i sieci) uruchamia własny runner bez zależności zewnętrznych:
+
+```bash
+docker compose exec php php tests/run.php     # albo: docker compose exec php composer test
+```
+
+Runner wypisuje wynik każdego testu i podsumowanie (59 testów, 258 asercji); kod wyjścia 1 oznacza niezaliczony test. Pokryte: reguły rejestracji, nagłówek Range przy strumieniowaniu, odmiana i parsowanie dat, modele User i Tree, diagnoza Kliniki (PlantVision), polityka CSP, limit prób logowania i tokeny CSRF; każdy z przypadkami poprawnymi i niepoprawnymi. Szczegóły: [docs/tests.md](docs/tests.md).
+
+## Raport WCAG
+
+Audyt dostępności (WCAG 2.1 AA) z 2026-12-11: Lighthouse 13.8.0 (kategoria Accessibility) i axe-core 4.14.1 w Chrome 158, 10 stron (`/`, `/login`, `/register`, `/collection`, `/collection/1`, `/collection/new`, `/studio`, `/clinic`, `/schedule`, `/admin/users`) w motywie jasnym i ciemnym, na desktopie (1440×900) i telefonie (360 px), razem 40 przebiegów.
+
+**Wynik:** przed poprawkami trzy strony miały 96–97 punktów (`/collection`, `/collection/1`, `/schedule`), a axe zgłosił 168 naruszeń; po poprawkach wszystkie 40 przebiegów ma **100 punktów i 0 naruszeń axe**. Przejście klawiaturą (Tab, Enter, Spacja, Escape, strzałki) na 5 stronach: każdy element ma widoczny fokus, menu i dzwonek zamykają się Escape, bez pułapki fokusu. Nie testowano z prawdziwym czytnikiem ekranu.
+
+![Lighthouse i axe przed i po poprawkach](docs/screenshots/wcag-axe-summary.png)
+
+Poprawione problemy:
+- **Kontrast (1.4.3):** animacje odsłaniania przy przewijaniu zaczynały od przezroczystości, więc tekst pod zgięciem miał kontrast 1,2–4,4:1. Sekcje wjeżdżają teraz samym ruchem, bez rozjaśniania.
+- **Nazwa zgodna z etykietą (2.5.3):** znak KOMOREBI i dni tygodnia w harmonogramie miały `aria-label` bez widocznego tekstu. Nazwa jest teraz ukrytym wizualnie tekstem w linku.
+- **Unikalne punkty orientacyjne:** dwie nawigacje „Po zalogowaniu” na stronie głównej; nawigacja w treści ma własną nazwę.
+- **Zagnieżdżone kontrolki (4.1.2):** rysunek w Studio (`role="img"`) ukrywał przyciski gałęzi przed czytnikiem; teraz jest grupą.
+- **Pomijanie bloków (2.4.1):** link „Przejdź do treści” we wszystkich układach.
+- **Widoczny fokus (2.4.7):** wyszukiwarka dostała ten sam pierścień fokusu co reszta kontrolek.
+
+Pełny raport z tabelą wyników, checklistą klawiatury i znanymi brakami: [docs/wcag.md](docs/wcag.md).
+
+## Tłumaczenia (PL / EN)
+
+Strony publiczne (`/`), logowanie, rejestracja, potwierdzanie e-maila, wspólne elementy układu (nagłówek, stopka, menu konta, przełącznik motywu, dolna nawigacja) i strony błędów 401/403/404/419/500/503 działają po polsku i po angielsku. Strony aplikacji po zalogowaniu są po polsku.
+
+- Teksty leżą w katalogach `lang/pl.php` i `lang/en.php` (klucze z kropkami, np. `auth.login.title`), a nie w widokach i kontrolerach. Czyta je `App\Service\Translator` (parametry `{nazwa}`, liczba mnoga przez `count`; brakujący klucz w EN bierze tekst polski).
+- Język wybiera przełącznik PL / EN (nagłówek, stopka, strony logowania, menu konta). Formularz `POST /lang` zapisuje ciasteczko `lang` na rok i działa bez JavaScriptu. Domyślny język to polski.
+- Tłumaczone są także komunikaty walidacji i błędów: serwera (rejestracja, logowanie z limitem prób, `/api/register/check`, 419 CSRF, strony błędów) i przeglądarki (`form-validation.js` i inne skrypty czytają teksty z katalogu przez `Komorebi.t()`).
+
+## Deploy
+
+Produkcja: `docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --build` z plikiem `.env` na podstawie `.env.production.example`. Kod jest skopiowany do obrazów (bez montowania katalogu projektu), na zewnątrz działa tylko Caddy z automatycznym certyfikatem HTTPS, baza, Mailpit i pgAdmin nie mają opublikowanych portów, przesłane pliki są w wolumenie `app-storage`, a poczta idzie przez przekaźnik Postfix do dostawcy SMTP (`Mailer` aplikacji nie obsługuje TLS ani logowania SMTP). Przy pierwszym uruchomieniu najpierw startuje sama baza i konta demonstracyjne są blokowane SQL-em, dopiero potem cała aplikacja. Instrukcja krok po kroku (VPS, zmienne, migracje, kopie zapasowe, aktualizacja): [docs/deploy.md](docs/deploy.md).
+
+Adres publiczny: *(do uzupełnienia po wdrożeniu przez właściciela projektu; aplikacja nie jest jeszcze wdrożona)*.

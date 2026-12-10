@@ -34,15 +34,15 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** w panelu administratora wpisz w wyszukiwarkę `' OR 1=1 --` albo `%`: lista pokazuje „Żadne konto nie pasuje”, zapytanie nie zmienia znaczenia. `curl -s -b cj.txt "http://localhost:8080/api/collection?q=%27%20OR%201%3D1--" -H "X-Requested-With: fetch"` zwraca pustą listę.
 
 ### 3. Walidacja wejścia po stronie serwera
-- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 17, e-mail `FILTER_VALIDATE_EMAIL` l. 59), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 128, hasło 8-128 znaków l. 137), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
+- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 15, e-mail `FILTER_VALIDATE_EMAIL` l. 65), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 123, hasło 8-128 znaków l. 132), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
 - **Pokaz:** `curl -s -c cj2.txt http://localhost:8080/register` po token, potem POST z `login=A&email=zly&password=123`: strona wraca z listą błędów (bez JS, z wyłączoną walidacją przeglądarki).
 
 ### 4. Kodowanie wyjścia (XSS)
-- **Kod:** każde `<?=` w `public/views/**` wypisuje dane przez `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` (pomocnicze `$e`, `$escape`, `$layoutHtml`, `$notifEscape`, `$scanEscape`, `$headText`) albo wartości liczbowe `(int)` i stałe z widoku. Adresy w `href`/`src` są wewnętrzne: `/media/` + nazwa pliku z `MediaStorage`, `/collection/{int}`, stałe ścieżki `/images/…`. JSON-LD w `components/head.html.php` ma `JSON_HEX_TAG | JSON_HEX_AMP`. W JS dane z serwera trafiają do DOM przez `textContent`; `innerHTML` dostaje tylko stałe szablony (`app.js` toast, `clinic.js`, `collection.js`, `studio.js`) albo HTML już wyrenderowany i zakodowany przez serwer (`schedule.js` l. 95, `Komorebi.swap`).
+- **Kod:** każde `<?=` w `public/views/**` wypisuje dane przez `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` (pomocnicze `$e`, `$escape`, `$layoutHtml`, `$notifEscape`, `$scanEscape`, `$headText`, a teksty z katalogu tłumaczeń `$t()`, który escapuje tekst razem z parametrami; `$translator->html()` escapuje tekst katalogu i wstawia tylko HTML złożony w widoku z escapowanych części) albo wartości liczbowe `(int)` i stałe z widoku. Adresy w `href`/`src` są wewnętrzne: `/media/` + nazwa pliku z `MediaStorage`, `/collection/{int}`, stałe ścieżki `/images/…`. JSON-LD i blok tekstów dla JS (`#komorebi-i18n`) w `components/head.html.php` mają `JSON_HEX_TAG | JSON_HEX_AMP`. W JS dane z serwera trafiają do DOM przez `textContent`; `innerHTML` dostaje tylko stałe szablony (`app.js` toast, `clinic.js`, `collection.js`, `studio.js`) albo HTML już wyrenderowany i zakodowany przez serwer (`schedule.js` l. 95, `Komorebi.swap`).
 - **Pokaz:** dodaj drzewko o nazwie `<img src=x onerror=alert(1)>` (`/collection/new`): na karcie i w kolekcji widać dosłowny tekst, w źródle strony `&lt;img src=x onerror=alert(1)&gt;`. Dodatkowo CSP (pole 17) blokuje skrypty inline bez nonce.
 
 ### 5. Tokeny CSRF
-- **Kod:** `src/Service/Csrf.php` (`token()` 32 losowe bajty, `isValid()` z `hash_equals` l. 32), `AppController::requireCsrf()` (l. 163) na początku każdej akcji POST (pole `_csrf` z `public/views/partials/csrf.html.php` albo nagłówek `X-CSRF-Token` dla `fetch`). Jedyny wyjątek: `POST /api/sensor/readings`, uwierzytelniany tokenem urządzenia, bez sesji.
+- **Kod:** `src/Service/Csrf.php` (`token()` 32 losowe bajty, `isValid()` z `hash_equals` l. 32), `AppController::requireCsrf()` (l. 183) na początku każdej akcji POST (pole `_csrf` z `public/views/partials/csrf.html.php` albo nagłówek `X-CSRF-Token` dla `fetch`). Jedyny wyjątek: `POST /api/sensor/readings`, uwierzytelniany tokenem urządzenia, bez sesji.
 - **Pokaz:** `curl -s -o /dev/null -w '%{http_code}\n' -b cj.txt -X POST http://localhost:8080/logout` zwraca `419`; z `-d "_csrf=$tok"` zwraca `303`.
 
 ### 6. Ciasteczko sesji HttpOnly, SameSite, Secure
@@ -58,11 +58,11 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** ustaw w kodzie `IDLE_TIMEOUT = 10`, zaloguj się, odczekaj 11 s i odśwież `/collection`: przekierowanie na `/login?next=…`.
 
 ### 9. Wylogowanie niszczy sesję
-- **Kod:** `AuthController::logout()` (POST z CSRF, l. 184), `AuthService::logout()` (l. 156), `Session::destroy()` (`src/Service/Session.php` l. 58-77: czyści `$_SESSION`, `session_destroy()`, wygasza ciasteczko).
+- **Kod:** `AuthController::logout()` (POST z CSRF, l. 179), `AuthService::logout()` (l. 156), `Session::destroy()` (`src/Service/Session.php` l. 58-77: czyści `$_SESSION`, `session_destroy()`, wygasza ciasteczko).
 - **Pokaz:** zachowaj stare ciasteczko, wyloguj się, wyślij je ponownie: `curl -s -o /dev/null -w '%{http_code}\n' -b cj.txt http://localhost:8080/collection` → `303` na `/login`.
 
 ### 10. Autoryzacja po stronie serwera (401/403)
-- **Kod:** `AppController::requireLogin()` (l. 117: gość GET → `/login?next=`, `fetch` → JSON 401, inny POST → 401) i `requireAdmin()` (l. 140: zalogowany bez roli → 403). Dane są zawsze filtrowane po `user_id` zalogowanego (cudzy okaz = 404, `MediaController::show()` szuka pliku tylko w katalogu właściciela).
+- **Kod:** `AppController::requireLogin()` (l. 137: gość GET → `/login?next=`, `fetch` → JSON 401, inny POST → 401) i `requireAdmin()` (l. 160: zalogowany bez roli → 403). Dane są zawsze filtrowane po `user_id` zalogowanego (cudzy okaz = 404, `MediaController::show()` szuka pliku tylko w katalogu właściciela).
 - **Pokaz:** `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "X-Requested-With: fetch" http://localhost:8080/collection/1/care` → `401`; jako `hodowca`: `curl -s -o /dev/null -w '%{http_code}\n' -b cj.txt http://localhost:8080/admin/users` → `403`.
 
 ### 11. Role użytkowników
@@ -70,7 +70,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** zaloguj się jako `admin`, otwórz `/admin/users`, odbierz rolę innemu administratorowi; jego następne żądanie do `/admin/users` kończy się 403.
 
 ### 12. Ochrona przed open redirect
-- **Kod:** `AppController::redirect()` (l. 254-262) przyjmuje tylko ścieżki zaczynające się od `/`, odrzuca `//…` i znaki nowej linii (bez wstrzykiwania nagłówków); używa jej także `respond()` (pole `_back`) i parametr `next` logowania.
+- **Kod:** `AppController::redirect()` (l. 275-283) przyjmuje tylko ścieżki zaczynające się od `/`, odrzuca `//…` i znaki nowej linii (bez wstrzykiwania nagłówków); używa jej także `respond()` (pole `_back`) i parametr `next` logowania.
 - **Pokaz:** `curl -s -o /dev/null -w '%{redirect_url}\n' -c cj3.txt -b cj3.txt -d "_csrf=<token>&login=hodowca&password=hodowca&next=//evil.example" http://localhost:8080/login` → przekierowanie wewnątrz aplikacji, nie na `evil.example`.
 
 ### 13. Bezpieczny upload
@@ -98,11 +98,11 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** `git check-ignore -v .env` → `.gitignore:1:.env`; `git ls-files | grep -E "^\.env$"` nic nie zwraca.
 
 ### 19. Błędy bez szczegółów dla użytkownika
-- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 110-140: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
+- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 111-141: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
 - **Pokaz:** `docker compose stop db`, otwórz `/collection`: czytelna strona „Baza danych chwilowo nie odpowiada” bez stosu wywołań i SQL; szczegóły tylko w `docker compose logs php`. Potem `docker compose start db`.
 
 ### 20. Ochrona przed enumeracją kont
-- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 70-72); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 94-95), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
+- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” (klucz `auth.login.invalid` w `lang/*.php`) dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 65-67); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 94-95), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
 - **Pokaz:** logowanie `nieistnieje`/`x` i `hodowca`/`x`: identyczny komunikat i zbliżony czas (`curl -w '%{time_total}'`).
 
 ### 21. Jednorazowe tokeny e-mail (SHA-256)
@@ -122,7 +122,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** jako `admin` zablokuj i odblokuj `hodowca`; sekcja dziennika w `/admin/users` pokazuje oba wpisy z autorem i czasem.
 
 ### 25. `nosniff` i `no-store`
-- **Kod:** `X-Content-Type-Options: nosniff` w `docker/nginx/security-headers.conf` i w `MediaController::show()`; `AppController::preventCaching()` (l. 156-157: `Cache-Control: no-store, private`, `Pragma: no-cache`) dla stron zalogowanego.
+- **Kod:** `X-Content-Type-Options: nosniff` w `docker/nginx/security-headers.conf` i w `MediaController::show()`; `AppController::preventCaching()` (l. 176-177: `Cache-Control: no-store, private`, `Pragma: no-cache`) dla stron zalogowanego.
 - **Pokaz:** `curl -sI -b cj.txt http://localhost:8080/collection | grep -iE "cache-control|x-content-type"`; po wylogowaniu przycisk Wstecz nie pokazuje kolekcji z pamięci przeglądarki.
 
 ## Wyniki audytu (laboratorium 12)
