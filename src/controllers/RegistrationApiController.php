@@ -26,10 +26,10 @@ class RegistrationApiController extends AppController
         $login = $this->input('login');
         $email = $this->input('email');
         if ($login === null && $email === null) {
-            $this->json(['ok' => false, 'message' => 'Podaj login lub adres e-mail do sprawdzenia.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('validation.check.missing')], 400);
         }
 
-        $rules = new RegistrationRules($this->auth());
+        $rules = new RegistrationRules($this->auth(), $this->translator());
 
         $this->json([
             'ok' => true,
@@ -49,7 +49,7 @@ class RegistrationApiController extends AppController
         }
 
         if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || mb_strlen($value) > self::MAX_INPUT) {
-            $this->json(['ok' => false, 'message' => 'Nieprawidłowa wartość do sprawdzenia.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('validation.check.invalid')], 400);
         }
 
         $value = RegistrationRules::normalize($value);
@@ -70,7 +70,7 @@ class RegistrationApiController extends AppController
 
         if ($rate['count'] >= self::RATE_LIMIT) {
             header('Retry-After: ' . max(1, self::RATE_WINDOW - ($now - $rate['start'])));
-            $this->json(['ok' => false, 'message' => 'Za dużo sprawdzeń. Odczekaj chwilę.'], 429);
+            $this->json(['ok' => false, 'message' => $this->t('validation.check.tooMany')], 429);
         }
 
         $rate['count']++;

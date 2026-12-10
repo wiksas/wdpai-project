@@ -127,6 +127,14 @@
     cursor: pointer;
 }
 
+/* Język i motyw obok siebie po prawej stronie paska karty. */
+.auth-card__tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
 .auth-tabs {
     display: inline-flex;
     gap: 4px;

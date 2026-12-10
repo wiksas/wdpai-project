@@ -34,7 +34,7 @@ class VerificationController extends AppController
 
         $identifier = mb_substr(trim((string) ($_POST['identifier'] ?? '')), 0, 120);
         if ($identifier === '') {
-            $this->flash('error', 'Podaj login albo adres e-mail konta.');
+            $this->flash('error', $this->t('verify.resendMissing'));
             $this->redirect('/verify-email');
         }
 
@@ -42,13 +42,13 @@ class VerificationController extends AppController
             $this->emailVerification()->resend($identifier);
         } catch (MailerException $exception) {
             error_log('KOMOREBI: nie wysłano e-maila weryfikacyjnego: ' . $exception->getMessage());
-            $this->flash('error', 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę.');
+            $this->flash('error', $this->t('verify.resendFailed'));
             $this->redirect('/verify-email');
         }
 
         // Ta sama odpowiedź bez względu na to, czy konto istnieje: formularz nie zdradza, kto ma konto.
         // Dlatego nie przechodzimy do stanu „Sprawdź skrzynkę” (on zostaje tylko po własnej rejestracji w tej sesji).
-        $this->flash('info', 'Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Kolejny można wysłać po minucie.');
+        $this->flash('info', $this->t('verify.resendDone'));
         $this->redirect('/verify-email');
     }
 
@@ -59,7 +59,7 @@ class VerificationController extends AppController
 
         if ($result['status'] === EmailVerification::STATUS_VERIFIED && $user !== null) {
             $this->session()->forget(self::PENDING_EMAIL);
-            $this->flash('success', 'Adres e-mail potwierdzony. Zaloguj się, aby zacząć.');
+            $this->flash('success', $this->t('verify.confirmed'));
             $this->redirect('/login?login=' . rawurlencode($user->login));
         }
 
@@ -75,15 +75,8 @@ class VerificationController extends AppController
 
     private function renderPage(string $state, string $email): void
     {
-        $titles = [
-            'sent' => 'Sprawdź skrzynkę',
-            'resend' => 'Wyślij link ponownie',
-            'expired' => 'Link wygasł',
-            'invalid' => 'Link nie działa',
-        ];
-
         $this->render('verify-email', [
-            'pageTitle' => $titles[$state] . ' | KOMOREBI',
+            'pageTitle' => $this->t('verify.' . $state . '.title') . ' | KOMOREBI',
             'state' => $state,
             'email' => $email,
             // Podgląd skrzynki deweloperskiej (Mailpit); pusty poza środowiskiem Docker.

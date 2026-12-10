@@ -15,7 +15,7 @@ class ThemeController extends AppController
         $theme = $_POST['theme'] ?? '';
         $followSystem = $theme === 'system';
         if (!is_string($theme) || (!$followSystem && !in_array($theme, self::THEMES, true))) {
-            $this->respond('Nieznany motyw.', '/', [], false, 422);
+            $this->respond($this->t('chrome.theme.unknown'), '/', [], false, 422);
         }
 
         setcookie(self::THEME_COOKIE, $followSystem ? '' : $theme, [
@@ -26,9 +26,9 @@ class ThemeController extends AppController
         ]);
 
         $message = match ($theme) {
-            'system' => 'Motyw zgodny z ustawieniami systemu.',
-            'dark' => 'Włączono ciemny motyw.',
-            default => 'Włączono jasny motyw.',
+            'system' => $this->t('chrome.theme.system'),
+            'dark' => $this->t('chrome.theme.darkOn'),
+            default => $this->t('chrome.theme.lightOn'),
         };
 
         $this->respond($message, '/', ['theme' => $theme]);

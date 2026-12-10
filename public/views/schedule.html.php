@@ -69,7 +69,8 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                         . ($dayTotal === 0 ? 'brak zabiegów' : $dayTotal . ' ' . PolishDate::plural($dayTotal, 'zabieg', 'zabiegi', 'zabiegów') . ', do zrobienia ' . $dayOpen);
                     ?>
                     <li>
-                        <a class="schedule-day<?= $day['isSelected'] ? ' is-active' : '' ?><?= $day['isToday'] ? ' is-today' : '' ?>" href="/schedule?date=<?= $e($day['date']) ?>" data-day="<?= $e($day['date']) ?>"<?= $day['isSelected'] ? ' aria-current="date"' : '' ?> aria-label="<?= $e($dayLabel) ?>">
+                        <a class="schedule-day<?= $day['isSelected'] ? ' is-active' : '' ?><?= $day['isToday'] ? ' is-today' : '' ?>" href="/schedule?date=<?= $e($day['date']) ?>" data-day="<?= $e($day['date']) ?>"<?= $day['isSelected'] ? ' aria-current="date"' : '' ?>>
+                            <span class="visually-hidden" data-day-name><?= $e($dayLabel) ?></span>
                             <span class="schedule-day__label" aria-hidden="true"><?= $e(mb_convert_case((string) $day['label'], MB_CASE_TITLE, 'UTF-8')) ?></span>
                             <span class="schedule-day__date" aria-hidden="true"><?= (int) $day['day'] ?></span>
                             <span class="schedule-day__count" aria-hidden="true" data-day-count><?php if ($dayTotal > 0 && $dayOpen === 0): ?><span class="ms">done_all</span><?php elseif ($dayOpen > 0): ?><?= $dayOpen ?><?php endif; ?></span>

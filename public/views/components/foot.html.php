@@ -5,7 +5,7 @@
  */
 $footAsset = $asset ?? static fn (string $path): string => $path;
 ?>
-<div class="toasts" data-toasts role="region" aria-label="Komunikaty" aria-live="polite">
+<div class="toasts" data-toasts role="region" aria-label="<?= isset($t) ? $t('chrome.toasts') : 'Komunikaty' ?>" aria-live="polite">
     <?php foreach (($flashes ?? []) as $flash): ?>
         <div class="toast toast--<?= htmlspecialchars((string) $flash['type'], ENT_QUOTES, 'UTF-8') ?>" role="status">
             <span class="ms" aria-hidden="true"><?= $flash['type'] === 'error' ? 'error' : ($flash['type'] === 'info' ? 'info' : 'check_circle') ?></span>

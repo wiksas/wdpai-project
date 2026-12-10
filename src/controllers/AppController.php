@@ -19,6 +19,7 @@ use App\Service\NotificationService;
 use App\Service\ScheduleService;
 use App\Service\Session;
 use App\Service\SecurityHeaders;
+use App\Service\Translator;
 
 class AppController
 {
@@ -32,6 +33,7 @@ class AppController
     private ?UserStateRepository $states = null;
     private ?CollectionService $collection = null;
     private ?ScheduleService $schedule = null;
+    private ?Translator $translator = null;
 
     protected function session(): Session
     {
@@ -102,6 +104,24 @@ class AppController
         return is_string($theme) && in_array($theme, self::THEMES, true) ? $theme : 'system';
     }
 
+    /**
+     * Język interfejsu z ciasteczka `lang` (ustawia je LanguageController); bez wyboru polski.
+     */
+    protected function translator(): Translator
+    {
+        return $this->translator ??= Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null);
+    }
+
+    /**
+     * Tekst z katalogu `lang/<język>.php` (komunikaty kontrolerów: walidacja, błędy, flash).
+     *
+     * @param array<string, string|int|float> $params
+     */
+    protected function t(string $key, array $params = []): string
+    {
+        return $this->translator()->t($key, $params);
+    }
+
     protected function flash(string $type, string $message): void
     {
         (new Flash($this->session()))->add($type, $message);
@@ -122,14 +142,14 @@ class AppController
         }
 
         if ($this->isAjax()) {
-            $this->json(['ok' => false, 'message' => 'Sesja wygasła. Zaloguj się ponownie.', 'redirect' => '/login'], 401);
+            $this->json(['ok' => false, 'message' => $this->t('errors.sessionExpired'), 'redirect' => '/login'], 401);
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             $this->redirect('/login?next=' . rawurlencode((string) ($_SERVER['REQUEST_URI'] ?? '/')));
         }
 
-        $this->abort(401, 'Ta operacja wymaga zalogowania. Zaloguj się i spróbuj ponownie.');
+        $this->abort(401, $this->t('errors.401.message'));
     }
 
     /**
@@ -141,7 +161,7 @@ class AppController
     {
         $user = $this->requireLogin();
         if ($user['isAdmin'] !== true) {
-            $this->abort(403, 'Ta część aplikacji jest dostępna tylko dla administratora.');
+            $this->abort(403, $this->t('errors.403.message'));
         }
 
         return $user;
@@ -168,7 +188,7 @@ class AppController
             return;
         }
 
-        $this->abort(419, 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.');
+        $this->abort(419, $this->t('errors.419.message'));
     }
 
     /**
@@ -182,7 +202,7 @@ class AppController
             'currentUser' => $this->auth()->currentUser(),
             'csrfToken' => $this->csrf()->token(),
             'cspNonce' => SecurityHeaders::nonce(),
-        ];
+        ] + $this->translationVariables();
         extract($variables, EXTR_SKIP);
 
         if ($currentUser !== null) {
@@ -241,20 +261,21 @@ class AppController
 
         http_response_code($status);
         $this->render('not-found', [
-            'pageTitle' => 'Błąd ' . $status . ' | KOMOREBI',
+            'pageTitle' => $this->t('errors.pageTitle', ['code' => $status]),
             'errorCode' => $status,
-            'errorTitle' => 'Coś poszło nie tak',
+            'errorTitle' => $this->t('errors.generic.title'),
             'errorMessage' => $message,
         ]);
         exit;
     }
 
     /**
-     * Przekierowanie wewnątrz aplikacji. Odrzuca adresy zewnętrzne (ochrona przed open redirect).
+     * Przekierowanie wewnątrz aplikacji. Odrzuca adresy zewnętrzne (ochrona przed open redirect): poza `//`
+     * także `\` i znaki sterujące, bo przeglądarki czytają `/\evil.com` i `/<TAB>/evil.com` jak `//evil.com`.
      */
     protected function redirect(string $location): never
     {
-        if (!str_starts_with($location, '/') || str_starts_with($location, '//') || str_contains($location, "\n") || str_contains($location, "\r")) {
+        if (!str_starts_with($location, '/') || str_starts_with($location, '//') || preg_match('/[\\\\\x00-\x1F\x7F]/', $location) === 1) {
             $location = '/';
         }
 
@@ -279,6 +300,7 @@ class AppController
             'currentUser' => $user,
             'csrfToken' => $this->csrf()->token(),
             'cspNonce' => SecurityHeaders::nonce(),
+        ] + $this->translationVariables() + [
             'flashes' => (new Flash($this->session()))->pull(),
             'notifications' => $user !== null ? $this->notifications()->forUser($user['id']) : ['items' => [], 'unread' => 0],
             'sidebarSummary' => $user !== null ? $this->collection()->summary($user['id']) : null,
@@ -324,11 +346,11 @@ class AppController
         http_response_code(503);
         header('Retry-After: 30');
         $this->render('not-found', [
-            'pageTitle' => 'Serwis chwilowo niedostępny | KOMOREBI',
+            'pageTitle' => $this->t('errors.503.pageTitle'),
             'currentUser' => null,
             'errorCode' => 503,
-            'errorTitle' => 'Baza danych chwilowo nie odpowiada',
-            'errorMessage' => 'Nie możemy teraz odczytać kont ani zapisać zmian. Spróbuj ponownie za chwilę.',
+            'errorTitle' => $this->t('errors.503.title'),
+            'errorMessage' => $this->t('errors.503.message'),
         ]);
     }
 
@@ -339,11 +361,29 @@ class AppController
     {
         http_response_code(500);
         $this->render('not-found', [
-            'pageTitle' => 'Błąd serwera | KOMOREBI',
+            'pageTitle' => $this->t('errors.500.pageTitle'),
             'currentUser' => null,
             'errorCode' => 500,
-            'errorTitle' => 'Coś poszło nie tak po naszej stronie',
-            'errorMessage' => 'Nie udało się dokończyć tej operacji. Spróbuj ponownie za chwilę.',
+            'errorTitle' => $this->t('errors.500.title'),
+            'errorMessage' => $this->t('errors.500.message'),
         ]);
+    }
+
+    /**
+     * Zmienne tłumaczeń dla widoków: `$t(klucz, parametry)` zwraca tekst już escapowany do HTML (bezpieczny w treści
+     * i atrybutach), `$translator` daje surowy tekst (`t()`), HTML ze wstawkami (`html()`) i gałęzie dla JS (`group()`),
+     * a `$lang` to kod języka (`pl`|`en`) dla `<html lang>` i przełącznika.
+     *
+     * @return array<string, mixed>
+     */
+    private function translationVariables(): array
+    {
+        $translator = $this->translator();
+
+        return [
+            'translator' => $translator,
+            'lang' => $translator->language(),
+            't' => static fn (string $key, array $params = []): string => htmlspecialchars($translator->t($key, $params), ENT_QUOTES, 'UTF-8'),
+        ];
     }
 }

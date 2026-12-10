@@ -284,7 +284,7 @@ $techniques = [
 
     <article class="studio-sim" aria-label="Próbne cięcie">
         <div class="studio-sim__stage">
-            <svg class="studio-sim__tree" viewBox="24 48 520 510" role="img" aria-label="Rysunek drzewka z czterema numerowanymi gałęziami">
+            <svg class="studio-sim__tree" viewBox="24 48 520 510" role="group" aria-label="Rysunek drzewka z czterema numerowanymi gałęziami">
                 <?= \App\Support\BonsaiArt::tree($simulator, 'simulator', true) ?>
                 <line class="studio-svg-axis" x1="284" y1="120" x2="284" y2="438"/>
                 <circle class="studio-svg-center" cx="284" cy="300" r="7" data-sim-center/>

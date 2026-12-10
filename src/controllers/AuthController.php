@@ -11,7 +11,6 @@ use App\Service\AuthService;
 use App\Service\LoginThrottle;
 use App\Service\MailerException;
 use App\Service\RegistrationRules;
-use App\Support\PolishDate;
 
 class AuthController extends AppController
 {
@@ -27,7 +26,7 @@ class AuthController extends AppController
         $prefill = $_GET['login'] ?? '';
 
         $this->render('login', [
-            'pageTitle' => 'Logowanie | KOMOREBI',
+            'pageTitle' => $this->t('auth.login.pageTitle'),
             'errors' => [],
             'old' => ['login' => is_string($prefill) ? mb_substr(trim($prefill), 0, 120) : ''],
             'next' => $this->nextPath() ?? '',
@@ -45,7 +44,7 @@ class AuthController extends AppController
         $password = (string) ($_POST['password'] ?? '');
 
         if ($login === '' || $password === '') {
-            $this->renderLoginError('Podaj login lub adres e-mail oraz hasło.', $login);
+            $this->renderLoginError($this->t('auth.login.missing'), $login);
             return;
         }
 
@@ -57,11 +56,7 @@ class AuthController extends AppController
         if ($wait !== null) {
             $minutes = (int) ceil($wait / 60);
             header('Retry-After: ' . $wait);
-            $this->renderLoginError(
-                sprintf('Za dużo nieudanych prób logowania. Spróbuj ponownie za %d %s.', $minutes, PolishDate::plural($minutes, 'minutę', 'minuty', 'minut')),
-                $login,
-                status: 429,
-            );
+            $this->renderLoginError($this->t('auth.login.throttled', ['count' => $minutes]), $login, status: 429);
             return;
         }
 
@@ -69,17 +64,17 @@ class AuthController extends AppController
 
         if ($status === AuthService::LOGIN_INVALID) {
             $throttle->recordFailure($login, $ip);
-            $this->renderLoginError('Nieprawidłowy login lub hasło.', $login);
+            $this->renderLoginError($this->t('auth.login.invalid'), $login);
             return;
         }
 
         if ($status === AuthService::LOGIN_BLOCKED) {
-            $this->renderLoginError('To konto zostało zablokowane przez administratora.', $login, status: 403);
+            $this->renderLoginError($this->t('auth.login.blocked'), $login, status: 403);
             return;
         }
 
         if ($status === AuthService::LOGIN_UNVERIFIED) {
-            $this->renderLoginError('Najpierw potwierdź adres e-mail: kliknij link z wiadomości, którą wysłaliśmy po rejestracji.', $login, true);
+            $this->renderLoginError($this->t('auth.login.unverified'), $login, true);
             return;
         }
 
@@ -93,8 +88,8 @@ class AuthController extends AppController
         $this->redirectIfLoggedIn();
 
         $this->render('register', [
-            'pageTitle' => 'Załóż konto: dziennik i kalendarz bonsai | KOMOREBI',
-            'pageDescription' => 'Konto zakładasz jednym formularzem: login, imię, e-mail i hasło. Aktywujesz je linkiem z e-maila, ważnym 24 godziny, i od razu dodajesz pierwsze drzewko.',
+            'pageTitle' => $this->t('auth.register.pageTitle'),
+            'pageDescription' => $this->t('auth.register.pageDescription'),
             'canonicalPath' => '/register',
             'errors' => [],
             'old' => $this->registerDefaults(),
@@ -118,7 +113,7 @@ class AuthController extends AppController
         $termsAccepted = ($_POST['terms'] ?? '') === '1';
 
         $errors = [];
-        $rules = new RegistrationRules($this->auth());
+        $rules = new RegistrationRules($this->auth(), $this->translator());
 
         $loginCheck = $rules->checkLogin($login);
         if ($loginCheck['message'] !== '') {
@@ -126,7 +121,7 @@ class AuthController extends AppController
         }
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
-            $errors['name'] = 'Podaj imię (od 2 do 60 znaków).';
+            $errors['name'] = $this->t('validation.name');
         }
 
         $emailCheck = $rules->checkEmail($email);
@@ -135,9 +130,9 @@ class AuthController extends AppController
         }
 
         if (mb_strlen($password) < 8 || mb_strlen($password) > 128) {
-            $errors['password'] = 'Hasło musi mieć od 8 do 128 znaków.';
+            $errors['password'] = $this->t('validation.password');
         } elseif (!hash_equals($password, $passwordRepeat)) {
-            $errors['password_repeat'] = 'Hasła nie są takie same.';
+            $errors['password_repeat'] = $this->t('validation.passwordRepeat');
         }
 
         if (!in_array($level, self::LEVELS, true)) {
@@ -145,7 +140,7 @@ class AuthController extends AppController
         }
 
         if (!$termsAccepted) {
-            $errors['terms'] = 'Zaznacz to pole, aby założyć konto.';
+            $errors['terms'] = $this->t('validation.terms');
         }
 
         // Unikalne indeksy w bazie łapią też wyścig dwóch rejestracji tym samym loginem lub adresem.
@@ -154,14 +149,14 @@ class AuthController extends AppController
             try {
                 $user = $this->auth()->register($login, $name, $email, $password, $level, $species);
             } catch (DuplicateUserException $duplicate) {
-                $errors[$duplicate->field] = $duplicate->field === 'login' ? RegistrationRules::LOGIN_TAKEN : RegistrationRules::EMAIL_TAKEN;
+                $errors[$duplicate->field] = $rules->takenMessage($duplicate->field);
             }
         }
 
         if ($errors !== [] || $user === null) {
             http_response_code(422);
             $this->render('register', [
-                'pageTitle' => 'Nowe konto | KOMOREBI',
+                'pageTitle' => $this->t('auth.register.errorPageTitle'),
                 'errors' => $errors,
                 'old' => ['login' => $login, 'name' => $name, 'email' => $email, 'experience' => $level, 'species' => $species, 'terms' => $termsAccepted],
             ]);
@@ -174,7 +169,7 @@ class AuthController extends AppController
             $this->emailVerification()->send($user);
         } catch (MailerException $exception) {
             error_log('KOMOREBI: nie wysłano e-maila weryfikacyjnego: ' . $exception->getMessage());
-            $this->flash('error', 'Konto zostało założone, ale nie udało się wysłać e-maila. Wyślij link ponownie za chwilę.');
+            $this->flash('error', $this->t('auth.register.mailFailed'));
         }
 
         $this->redirect('/verify-email');
@@ -221,7 +216,7 @@ class AuthController extends AppController
     {
         http_response_code($status);
         $this->render('login', [
-            'pageTitle' => 'Logowanie | KOMOREBI',
+            'pageTitle' => $this->t('auth.login.pageTitle'),
             'errors' => ['form' => $message],
             'unverified' => $unverified,
             'old' => ['login' => $login],

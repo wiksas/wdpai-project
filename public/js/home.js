@@ -10,37 +10,17 @@
         return;
     }
 
-    const factors = {
-        species: {
-            'pinus-thunbergii': { score: 12, note: 'Sosna czarna źle znosi długo mokre podłoże i przesuszenie igieł.' },
-            'ulmus-parvifolia': { score: 16, note: 'Wiąz ma cienkie liście i szybko traci turgor w suchym powietrzu.' },
-            'ficus-retusa': { score: 8, note: 'Fikus dobrze znosi wahania wilgotności.' },
-        },
-        substrate: {
-            akadama: { score: 14, note: 'Czysta akadama szybko się kruszy i zbija, a przy tym szybko przesycha.' },
-            'akadama-kiryu': { score: 8, note: 'Mieszanka akadama i kiryu daje zrównoważony drenaż.' },
-            universal: { score: 28, note: 'Ziemia uniwersalna zagęszcza się i dusi korzenie: to największy czynnik ryzyka.' },
-        },
-        watering: {
-            weekly: { score: 14, note: 'Podlewanie według sztywnego kalendarza raz w tygodniu grozi przesuszeniem.' },
-            'dry-top': { score: 2, note: 'Podlewanie po przeschnięciu wierzchniej warstwy to najlepsza praktyka.' },
-            daily: { score: 20, note: 'Codzienne podlewanie grozi przelaniem i gniciem korzeni.' },
-        },
-        light: {
-            south: { score: 10, note: 'Szyba od południa nagrzewa donicę i przyspiesza parowanie.' },
-            east: { score: 4, note: 'Parapet od wschodu daje łagodne poranne słońce.' },
-            terrace: { score: 8, note: 'Taras zwiększa parowanie przez wiatr, ale daje dużo światła.' },
-        },
-    };
+    const result = document.querySelector('.home-result');
+    // Teksty w języku strony: widok podaje je w `data-risk-texts` (gałąź home.risk.script katalogu tłumaczeń).
+    const texts = JSON.parse(result.dataset.riskTexts);
+    const fill = (template, params) => template.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
 
-    const actions = {
-        weekly: ['podlewaj, gdy drzewko potrzebuje', 'Sprawdzaj wilgotność bambusowym patyczkiem. Podlewaj obficie tylko wtedy, gdy górny centymetr podłoża wyschnie.'],
-        daily: ['ogranicz podlewanie', 'Codzienne podlewanie zalewa korzenie. Podlewaj dopiero, gdy górny centymetr podłoża przeschnie, i opróżniaj podstawkę.'],
-        universal: ['przesadź do mineralnego podłoża', 'Wiosną przesadź drzewko do mieszanki akadama i kiryu (7:3). Korzenie dostaną tlen, a woda rozłoży się równomiernie.'],
-        ok: ['utrzymuj obecną pielęgnację', 'Ustawienia są dobre. Nadal sprawdzaj wilgotność patyczkiem i obserwuj jędrność igieł lub liści.'],
+    const scores = {
+        species: { 'pinus-thunbergii': 12, 'ulmus-parvifolia': 16, 'ficus-retusa': 8 },
+        substrate: { akadama: 14, 'akadama-kiryu': 8, universal: 28 },
+        watering: { weekly: 14, 'dry-top': 2, daily: 20 },
+        light: { south: 10, east: 4, terrace: 8 },
     };
-
-    const levels = { low: 'Niskie ryzyko', mid: 'Umiarkowane ryzyko', high: 'Wysokie ryzyko' };
 
     const els = {
         badge: document.querySelector('[data-risk-badge]'),
@@ -51,7 +31,7 @@
         actionTitle: document.querySelector('[data-risk-action-title]'),
         action: document.querySelector('[data-risk-action]'),
         parts: document.querySelectorAll('[data-risk-part]'),
-        result: document.querySelector('.home-result'),
+        result,
     };
     let shown = Number(els.value.textContent) || 0;
 
@@ -73,11 +53,11 @@
 
     function update() {
         const data = new FormData(form);
-        const picked = Object.keys(factors).map((key) => ({ key, ...factors[key][data.get(key)] }));
+        const picked = Object.keys(scores).map((key) => ({ key, score: scores[key][data.get(key)], note: texts.notes[key][data.get(key)] }));
         const score = Math.max(0, Math.min(100, picked.reduce((sum, item) => sum + (item.score ?? 0), 0)));
         const level = score < 30 ? 'low' : score < 60 ? 'mid' : 'high';
 
-        els.badge.textContent = levels[level];
+        els.badge.textContent = texts.levels[level];
         els.result.dataset.level = level;
         els.bar.style.setProperty('--value', `${score}%`);
         els.progress.setAttribute('aria-valuenow', String(score));
@@ -86,19 +66,19 @@
 
         els.parts.forEach((part) => {
             const item = picked.find((entry) => entry.key === part.dataset.riskPart);
-            part.textContent = `${item?.score ?? 0} pkt`;
+            part.textContent = fill(texts.points, { score: item?.score ?? 0 });
         });
 
         // Czynniki wyraźnie zwiększające ryzyko, od najsilniejszego
         const stress = picked.filter((item) => item.score >= 14).sort((a, b) => b.score - a.score);
         els.text.textContent = stress.length > 0
-            ? `Główne czynniki stresu: ${stress.map((item) => item.note).join(' ')}`
-            : 'Brak istotnych czynników stresu: ustawienia pielęgnacji są dobrze dobrane.';
+            ? fill(texts.stressLead, { notes: stress.map((item) => item.note).join(' ') })
+            : texts.noStress;
 
         const wateringKey = data.get('watering');
         const key = data.get('substrate') === 'universal' ? 'universal' : wateringKey === 'daily' || wateringKey === 'weekly' ? wateringKey : 'ok';
-        els.actionTitle.textContent = `Zalecana akcja: ${actions[key][0]}`;
-        els.action.textContent = actions[key][1];
+        els.actionTitle.textContent = fill(texts.actionLead, { action: texts.actions[key].title });
+        els.action.textContent = texts.actions[key].text;
         els.result.classList.remove('is-updated');
         void els.result.offsetWidth;
         els.result.classList.add('is-updated');

@@ -47,7 +47,7 @@
             const tasks = day.total === 0
                 ? 'brak zabiegów'
                 : `${day.total} ${plural(day.total, 'zabieg', 'zabiegi', 'zabiegów')}, do zrobienia ${day.open}`;
-            link.setAttribute('aria-label', `${day.name}, ${day.day}${day.isToday ? ' (dziś)' : ''}: ${tasks}`);
+            link.querySelector('[data-day-name]').textContent = `${day.name}, ${day.day}${day.isToday ? ' (dziś)' : ''}: ${tasks}`;
         });
     }
 

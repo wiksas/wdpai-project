@@ -60,6 +60,7 @@ class CollectionController extends AppController
             $this->render('not-found', [
                 'pageTitle' => 'Nie znaleziono okazu | KOMOREBI',
                 'errorMessage' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji.',
+                'errorLang' => 'pl',
             ]);
             return;
         }
@@ -531,6 +532,7 @@ class CollectionController extends AppController
         $this->render('not-found', [
             'pageTitle' => 'Nie znaleziono okazu | KOMOREBI',
             'errorMessage' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji albo jest okazem przykładowym (tych nie można edytować).',
+            'errorLang' => 'pl',
         ]);
     }
 

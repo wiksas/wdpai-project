@@ -95,6 +95,7 @@ Routing::get('notifications', 'NotificationController', 'index');
 Routing::post('notifications/read', 'NotificationController', 'read');
 
 Routing::post('theme', 'ThemeController', 'update');
+Routing::post('lang', 'LanguageController', 'update');
 
 // JSON dla `fetch`: wyszukiwarka okazów, podgląd okazu, sprawdzanie loginu i e-maila przy rejestracji
 Routing::get('api/collection', 'CollectionApiController', 'index');

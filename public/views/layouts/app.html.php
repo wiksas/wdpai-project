@@ -7,9 +7,11 @@
  * Treść widoku trafia do `$content` (renderuje ją AppController::render()).
  */
 $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+// Formularze aplikacji są po polsku, więc i komunikaty skryptów (walidacja, toasty) zostają polskie.
+$clientLanguage = 'pl';
 ?>
 <!DOCTYPE html>
-<html lang="pl" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
+<html lang="<?= $layoutHtml($lang) ?>" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
 <head>
     <?php include __DIR__ . '/../components/head.html.php'; ?>
     <?php foreach (($pageStyles ?? []) as $style): ?>
@@ -17,13 +19,15 @@ $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $val
     <?php endforeach; ?>
 </head>
 <body>
+    <a class="skip-link" href="#main-content"><?= $t('chrome.skipToContent') ?></a>
     <div class="app">
         <?php include __DIR__ . '/../components/sidebar.html.php'; ?>
 
         <div class="app-main">
             <?php include __DIR__ . '/../components/topbar.html.php'; ?>
 
-            <main class="app-content <?= $layoutHtml($mainClass ?? '') ?>">
+            <?php /* Treść aplikacji po zalogowaniu jest tylko po polsku; po angielsku tłumaczone są wspólne elementy (menu konta, motyw, dolna nawigacja). */ ?>
+            <main id="main-content" class="app-content <?= $layoutHtml($mainClass ?? '') ?>"<?= $lang !== 'pl' ? ' lang="pl"' : '' ?>>
                 <?= $content ?>
             </main>
         </div>
