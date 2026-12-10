@@ -1,0 +1,31 @@
+# Obraz produkcyjny PHP-FPM (docker-compose.prod.yaml): kod jest skopiowany do obrazu, bez montowania katalogu projektu.
+# Ten sam obraz uruchamia usługę `cron` (crond z harmonogramem docker/cron/crontab).
+FROM php:8.3-fpm-alpine
+
+# Nagłówki libpq są potrzebne tylko do kompilacji pdo_pgsql; w obrazie zostaje sama biblioteka.
+# tzdata: crond liczy harmonogram w strefie z TZ (Europe/Warsaw).
+RUN apk add --no-cache libpq tzdata \
+    && apk add --no-cache --virtual .build-deps postgresql-dev \
+    && docker-php-ext-install pdo_pgsql opcache \
+    && apk del .build-deps
+
+COPY docker/php/security.ini /usr/local/etc/php/conf.d/zz-security.ini
+COPY docker/php/production.ini /usr/local/etc/php/conf.d/zz-production.ini
+
+WORKDIR /app
+
+# Autoloader Composera jest w repozytorium (vendor/), projekt nie ma zewnętrznych zależności.
+COPY composer.json ./
+COPY vendor ./vendor
+COPY src ./src
+COPY public ./public
+COPY bin ./bin
+COPY lang ./lang
+COPY docker/cron/crontab ./docker/cron/crontab
+# Repozytoria same wykonują brakującą migrację (Database::withMigration), więc pliki SQL muszą być w obrazie.
+COPY docker/db/*.sql ./docker/db/
+
+# Kod należy do roota (PHP-FPM działający jako www-data go nie zmieni); zapisywalny jest tylko storage/,
+# w produkcji zamontowany jako nazwany wolumen (zdjęcia i filmy w uploads/, log zadań cyklicznych w logs/).
+RUN mkdir -p storage/uploads storage/state storage/logs \
+    && chown -R www-data:www-data storage

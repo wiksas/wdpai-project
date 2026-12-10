@@ -1,0 +1,135 @@
+# Produkcja (VPS): nakładka na docker-compose.yaml, opis krok po kroku w docs/deploy.md.
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --build
+# Zmienne z `:?` są wymagane (plik .env na serwerze, wzór w .env.production.example); bez nich compose przerywa start.
+#
+# Różnice wobec wersji deweloperskiej:
+# - kod w obrazach (docker/php/Dockerfile.prod, docker/nginx/Dockerfile.prod), bez montowania katalogu projektu,
+# - na zewnątrz tylko Caddy (80/443, certyfikat TLS), baza, Ollama i nginx bez opublikowanych portów,
+# - poczta przez przekaźnik SMTP (Mailer nie obsługuje TLS ani logowania, robi to Postfix w `smtp-relay`),
+# - Mailpit i pgAdmin tylko z profilem `dev`, restart po awarii i po restarcie serwera,
+# - zdjęcia, filmy i log zadań cyklicznych w nazwanym wolumenie `app-storage`.
+
+x-app-env: &app-env
+  DB_HOST: db
+  DB_PORT: 5432
+  POSTGRES_DB: ${POSTGRES_DB:?Ustaw POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER:?Ustaw POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD}
+  # Publiczny adres z https:// (linki w e-mailach, mapa witryny, ciasteczko sesji tylko przez HTTPS).
+  APP_URL: ${APP_URL:?Ustaw APP_URL, np. https://komorebi.example.com}
+  MAIL_HOST: ${MAIL_HOST:-smtp-relay}
+  MAIL_PORT: ${MAIL_PORT:-587}
+  MAIL_FROM: ${MAIL_FROM:?Ustaw MAIL_FROM (adres w domenie zweryfikowanej u dostawcy poczty)}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-KOMOREBI}
+  # Pusty: strona „Sprawdź skrzynkę” nie pokazuje linku do Mailpita.
+  MAIL_PREVIEW_URL: ""
+  OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  VISION_MODEL: ${VISION_MODEL:-qwen2.5vl:7b}
+  CHAT_MODEL: ${CHAT_MODEL:-gemma3:4b}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Ustaw APP_DOMAIN, np. komorebi.example.com}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+    # Caddy widzi tylko nginx; baza i PHP są w osobnej sieci.
+    networks:
+      - edge
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile.prod
+    restart: unless-stopped
+    ports: !reset []
+    volumes: !reset []
+    depends_on:
+      - php
+    # `edge`: jedyna sieć, z której nginx przyjmuje X-Forwarded-For (docker/nginx/real-ip.conf).
+    networks:
+      - pg-network
+      - edge
+
+  db:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Ustaw POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Ustaw POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ustaw POSTGRES_PASSWORD}
+
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile.prod
+    image: komorebi-php:prod
+    restart: unless-stopped
+    volumes: !override
+      - app-storage:/app/storage
+    environment: *app-env
+    depends_on: !override
+      - db
+      - smtp-relay
+
+  cron:
+    image: komorebi-php:prod
+    build: !reset null
+    restart: unless-stopped
+    volumes: !override
+      - app-storage:/app/storage
+    environment:
+      <<: *app-env
+      TZ: Europe/Warsaw
+    depends_on: !override
+      - php
+
+  ollama:
+    restart: unless-stopped
+    ports: !reset []
+
+  # Przekaźnik poczty: przyjmuje wiadomości od PHP w sieci Dockera bez logowania (port nie jest opublikowany)
+  # i wysyła je do dostawcy SMTP z logowaniem i obowiązkowym TLS.
+  smtp-relay:
+    image: boky/postfix:latest
+    restart: unless-stopped
+    environment:
+      RELAYHOST: ${SMTP_RELAYHOST:?Ustaw SMTP_RELAYHOST, np. [smtp.example.com]:587}
+      RELAYHOST_USERNAME: ${SMTP_USERNAME:?Ustaw SMTP_USERNAME}
+      RELAYHOST_PASSWORD: ${SMTP_PASSWORD:?Ustaw SMTP_PASSWORD}
+      POSTFIX_smtp_tls_security_level: encrypt
+      POSTFIX_myhostname: ${APP_DOMAIN:?Ustaw APP_DOMAIN}
+      ALLOW_EMPTY_SENDER_DOMAINS: "true"
+    volumes:
+      - smtp-spool:/var/spool/postfix
+    networks:
+      - pg-network
+
+  mailpit:
+    profiles: ["dev"]
+
+  pgadmin-wdpai:
+    profiles: ["dev"]
+
+networks:
+  # Stała podsieć, bo docker/nginx/real-ip.conf ufa nagłówkom tylko z niej (jest w niej wyłącznie Caddy i nginx).
+  edge:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  app-storage:
+  caddy-data:
+  caddy-config:
+  smtp-spool:

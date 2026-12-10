@@ -1,0 +1,14 @@
+# Kontekst budowania obrazów: bez sekretów, danych uruchomieniowych i materiałów spoza aplikacji.
+.git
+.env
+.env.*
+storage
+database
+Marketing
+anti-slop
+.agents
+.claude
+.idea
+.vscode
+node_modules
+composer.phar
