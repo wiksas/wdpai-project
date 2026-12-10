@@ -246,7 +246,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
             <header class="passport-section-header">
                 <h2 class="passport-section-header__title" id="passport-photos-title">Twoje zdjęcia</h2>
                 <?php if ($photoCount > 0): ?>
-                    <span class="passport-section-header__count"><?= $photoCount ?> <?= $e(\App\Support\PolishDate::plural($photoCount, 'zdjęcie', 'zdjęcia', 'zdjęć')) ?></span>
+                    <span class="passport-section-header__count"><?= $photoCount ?> <?= $e(\App\Support\PolishDate::plural($photoCount, 'plik', 'pliki', 'plików')) ?></span>
                 <?php endif; ?>
             </header>
 
@@ -255,25 +255,36 @@ $term = static function (string $value) use ($e, $termKanji): string {
             <?php else: ?>
                 <ul class="passport-photos__grid">
                     <?php foreach ($photos as $photo): ?>
-                        <li class="passport-photos__item">
-                            <a href="/media/<?= $e($photo['file']) ?>" target="_blank" rel="noopener" class="passport-photos__link">
-                                <img src="/media/<?= $e($photo['file']) ?>" alt="<?= $e($photo['caption'] !== '' ? $photo['caption'] : 'Zdjęcie okazu ' . $tree['name']) ?>" width="240" height="240" loading="lazy">
-                                <?php $photoMoment = \App\Support\PolishDate::now()->setTimestamp((int) $photo['at']); ?>
+                        <?php
+                        $photoMoment = \App\Support\PolishDate::now()->setTimestamp((int) $photo['at']);
+                        $photoVideo = \App\Service\MediaStorage::isVideo((string) $photo['file']);
+                        $photoLabel = $photo['caption'] !== '' ? $photo['caption'] : ($photoVideo ? 'Film okazu ' : 'Zdjęcie okazu ') . $tree['name'];
+                        ?>
+                        <li class="passport-photos__item<?= $photoVideo ? ' passport-photos__item--video' : '' ?>">
+                            <?php if ($photoVideo): ?>
+                                <div class="passport-photos__link">
+                                    <video src="/media/<?= $e($photo['file']) ?>" controls preload="metadata" playsinline width="240" height="240" aria-label="<?= $e($photoLabel) ?>"></video>
+                            <?php else: ?>
+                                <a href="/media/<?= $e($photo['file']) ?>" target="_blank" rel="noopener" class="passport-photos__link">
+                                    <img src="/media/<?= $e($photo['file']) ?>" alt="<?= $e($photoLabel) ?>" width="240" height="240" loading="lazy">
+                            <?php endif; ?>
                                 <span class="passport-photos__date">
                                     <time datetime="<?= $e($photoMoment->format('c')) ?>"><?= $e(\App\Support\PolishDate::dayMonthYear($photoMoment)) ?></time>
                                     <span><?= $e($photoMoment->format('H:i')) ?></span>
                                 </span>
-                            </a>
-                            <form action="<?= $treeUrl ?>/scan" method="POST" class="passport-photos__scan" data-scan-form>
-                                <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                                <input type="hidden" name="photo_id" value="<?= $e($photo['id']) ?>">
-                                <button type="submit" aria-label="Skanuj to zdjęcie" title="Skanuj to zdjęcie"><span class="ms" aria-hidden="true">center_focus_strong</span></button>
-                            </form>
+                            <?= $photoVideo ? '</div>' : '</a>' ?>
+                            <?php if (!$photoVideo): ?>
+                                <form action="<?= $treeUrl ?>/scan" method="POST" class="passport-photos__scan" data-scan-form>
+                                    <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+                                    <input type="hidden" name="photo_id" value="<?= $e($photo['id']) ?>">
+                                    <button type="submit" aria-label="Skanuj to zdjęcie" title="Skanuj to zdjęcie"><span class="ms" aria-hidden="true">center_focus_strong</span></button>
+                                </form>
+                            <?php endif; ?>
                             <form action="<?= $treeUrl ?>/photos/delete" method="POST" class="passport-photos__remove" data-photo-delete>
                                 <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                                 <input type="hidden" name="photo" value="<?= $e($photo['id']) ?>">
                                 <input type="hidden" name="_back" value="<?= $treeUrl ?>">
-                                <button type="submit" aria-label="Usuń zdjęcie"><span class="ms" aria-hidden="true">delete</span></button>
+                                <button type="submit" aria-label="<?= $photoVideo ? 'Usuń film' : 'Usuń zdjęcie' ?>"><span class="ms" aria-hidden="true">delete</span></button>
                             </form>
                         </li>
                     <?php endforeach; ?>
@@ -285,11 +296,11 @@ $term = static function (string $value) use ($e, $termKanji): string {
                 <input type="hidden" name="_back" value="<?= $treeUrl ?>">
                 <label class="btn passport-upload__label" for="passport-photo">
                     <span class="ms" aria-hidden="true">add_a_photo</span>
-                    Dodaj zdjęcie
+                    Dodaj zdjęcie lub film
                 </label>
-                <input class="visually-hidden" id="passport-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="passport-photo-hint" data-photo-input required>
-                <button type="submit" class="btn passport-upload__send">Wyślij zdjęcie</button>
-                <p class="passport-upload__hint" id="passport-photo-hint">JPG, PNG lub WebP, do 2 MB.</p>
+                <input class="visually-hidden" id="passport-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-describedby="passport-photo-hint" data-photo-input required>
+                <button type="submit" class="btn passport-upload__send">Wyślij plik</button>
+                <p class="passport-upload__hint" id="passport-photo-hint">Zdjęcie JPG, PNG lub WebP do 2 MB albo krótki film MP4 lub WebM do 20 MB (np. przyrost po cięciu).</p>
             </form>
         </section>
 

@@ -31,12 +31,20 @@
             return;
         }
 
+        // Film idzie bez zmian; większy niż 20 MB odrzuci nginx (413) bez czytelnego komunikatu, więc sprawdzamy go tu.
+        const video = file.type.startsWith('video/');
+        if (video && file.size > 20 * 1024 * 1024) {
+            K.toast('Film jest zbyt duży (maks. 20 MB).', 'error');
+            input.value = '';
+            return;
+        }
+
         const label = form.querySelector('label');
         label?.classList.add('is-busy');
 
-        const blob = await K.resizeImage(file);
+        // Zdjęcie jest zmniejszane do JPEG.
         const body = new FormData(form);
-        body.set('photo', blob, 'photo.jpg');
+        body.set('photo', video ? file : await K.resizeImage(file), video ? file.name : 'photo.jpg');
 
         const result = await K.request(form.getAttribute('action'), { method: 'POST', body });
         label?.classList.remove('is-busy');

@@ -166,14 +166,14 @@ class CollectionController extends AppController
 
         $storage = new MediaStorage();
         try {
-            $file = $storage->store($user['id'], $_FILES['photo'] ?? []);
+            $file = $storage->store($user['id'], $_FILES['photo'] ?? [], allowVideo: true);
         } catch (\InvalidArgumentException $exception) {
             $this->respond($exception->getMessage(), $back, [], false, 422);
         }
 
         $entry = $this->savePhoto($user['id'], $tree['id'], $file, PolishDate::now()->getTimestamp(), mb_substr(trim((string) ($_POST['caption'] ?? '')), 0, 80));
 
-        $this->respond('Dodano zdjęcie do karty: ' . $tree['name'] . '.', $back, ['photo' => ['id' => $entry['id'], 'url' => '/media/' . $file]]);
+        $this->respond((MediaStorage::isVideo($file) ? 'Dodano film do karty: ' : 'Dodano zdjęcie do karty: ') . $tree['name'] . '.', $back, ['photo' => ['id' => $entry['id'], 'url' => '/media/' . $file]]);
     }
 
     // Obsługa trasy: POST /collection/{id}/photos/delete, usuń własne zdjęcie okazu
@@ -205,7 +205,7 @@ class CollectionController extends AppController
         }
 
         (new MediaStorage())->delete($user['id'], $file);
-        $this->respond('Usunięto zdjęcie.', $back);
+        $this->respond(MediaStorage::isVideo($file) ? 'Usunięto film.' : 'Usunięto zdjęcie.', $back);
     }
 
     // Obsługa trasy: POST /collection/{id}/scan, skan kondycji okazu: nowe zdjęcie (`photo`) albo zapisane (`photo_id`)
@@ -234,6 +234,9 @@ class CollectionController extends AppController
             }
             if ($photo === null) {
                 $this->respond('Nie znaleziono zdjęcia.', $back, [], false, 404);
+            }
+            if (MediaStorage::isVideo((string) $photo['file'])) {
+                $this->respond('Skaner ocenia tylko zdjęcia, nie filmy.', $back, [], false, 422);
             }
             $source = (string) $photo['file'];
             $photoAt = (int) ($photo['at'] ?? $now);
