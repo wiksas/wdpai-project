@@ -18,10 +18,14 @@
     const DELAY = 400;
     const UNKNOWN = { message: '', free: false, retry: true };
 
-    const FIELDS = [
-        { selector: '#register-login', param: 'login', free: 'Login wolny', checking: 'Sprawdzam, czy login jest wolny…', taken: 'Ten login jest już zajęty. Wybierz inny.' },
-        { selector: '#register-email', param: 'email', free: 'Adres wolny', checking: 'Sprawdzam, czy adres jest wolny…', taken: 'Ten adres e-mail ma już konto.' },
-    ];
+    // Teksty z katalogu tłumaczeń (Komorebi.t, gałąź js.registerCheck); `taken` tylko gdy serwer nie podał komunikatu.
+    const FIELDS = ['login', 'email'].map((param) => ({
+        selector: `#register-${param}`,
+        param,
+        free: K.t(`registerCheck.${param}.free`),
+        checking: K.t(`registerCheck.${param}.checking`),
+        taken: K.t(`registerCheck.${param}.taken`),
+    }));
 
     /** Komunikat obok podpowiedzi pola (region polite): „Sprawdzam…” albo potwierdzenie z ikoną. */
     function createStatus(field) {

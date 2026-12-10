@@ -27,26 +27,19 @@
     // Ten sam warunek co FILTER_VALIDATE_EMAIL w PHP dla typowych adresów: kropka w domenie, bez polskich znaków.
     const EMAIL = /^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 
-    const plural = (n, one, few, many) => {
-        if (n === 1) {
-            return one;
-        }
-        const tens = n % 100;
-        return n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many;
-    };
-    const chars = (n) => `${n} ${plural(n, 'znak', 'znaki', 'znaków')}`;
-
+    // Komunikaty z katalogu tłumaczeń (Komorebi.t, gałąź js.validation); pole może je nadpisać atrybutem data-msg.
+    const t = K.t;
     const DEFAULT_MESSAGES = {
-        required: () => 'Uzupełnij to pole.',
-        minlength: (field) => `Wpisz co najmniej ${chars(field.minLength)}.`,
-        maxlength: (field) => `Wpisz najwyżej ${chars(field.maxLength)}.`,
-        pattern: () => 'Wpisana wartość ma niepoprawny format.',
-        email: () => 'Podaj poprawny adres e-mail.',
-        number: () => 'Wpisz liczbę całkowitą.',
-        min: (field) => `Wpisz liczbę nie mniejszą niż ${field.min}.`,
-        max: (field) => `Wpisz liczbę nie większą niż ${field.max}.`,
-        match: () => 'Wartości nie są takie same.',
-        bad: () => 'Wpisz poprawną wartość.',
+        required: () => t('validation.required'),
+        minlength: (field) => t('validation.minlength', { count: field.minLength }),
+        maxlength: (field) => t('validation.maxlength', { count: field.maxLength }),
+        pattern: () => t('validation.pattern'),
+        email: () => t('validation.email'),
+        number: () => t('validation.number'),
+        min: (field) => t('validation.min', { min: field.min }),
+        max: (field) => t('validation.max', { max: field.max }),
+        match: () => t('validation.match'),
+        bad: () => t('validation.bad'),
     };
 
     const customRules = [];
@@ -296,8 +289,6 @@
         return (label?.textContent ?? control.name).replace(/\s+/g, ' ').trim();
     }
 
-    const fieldsCount = (n) => (n === 1 ? 'jedno pole' : `${n} ${plural(n, 'pole', 'pola', 'pól')}`);
-
     /** Buduje listę błędów u góry formularza (wzór z widoku: `[data-summary-title]`, `[data-summary-list]`). */
     function showSummary(form, failures) {
         const summary = form.querySelector('[data-error-summary]');
@@ -310,7 +301,7 @@
 
         const title = summary.querySelector('[data-summary-title]');
         if (title) {
-            title.textContent = `${summary.dataset.lead ?? 'Formularz nie został wysłany.'} Popraw ${fieldsCount(failures.length)}:`;
+            title.textContent = `${summary.dataset.lead ?? t('validation.notSent')} ${t('validation.fix', { count: failures.length })}`;
         }
 
         list.replaceChildren(...failures.map(({ control, message }) => {
@@ -485,7 +476,7 @@
         value.dataset.counterValue = '';
         const unit = doc.createElement('span');
         unit.className = 'visually-hidden';
-        unit.textContent = ' znaków';
+        unit.textContent = ` ${t('validation.counterUnit')}`;
         counter.append(value, unit);
         field.after(counter);
         describe(field, counter.id, true);
@@ -494,12 +485,12 @@
 
     // Siła hasła: informacja, nie blokada (serwer wymaga tylko 8–128 znaków).
     const STRENGTH_CRITERIA = [
-        ['Co najmniej 8 znaków', (value) => length(value) >= 8],
-        ['Małe i wielkie litery', (value) => /\p{Ll}/u.test(value) && /\p{Lu}/u.test(value)],
-        ['Cyfra', (value) => /\d/.test(value)],
-        ['Znak specjalny, np. ! ? # %', (value) => /[^\p{L}\p{N}\s]/u.test(value)],
+        ['length', (value) => length(value) >= 8],
+        ['cases', (value) => /\p{Ll}/u.test(value) && /\p{Lu}/u.test(value)],
+        ['digit', (value) => /\d/.test(value)],
+        ['special', (value) => /[^\p{L}\p{N}\s]/u.test(value)],
     ];
-    const STRENGTH_LEVELS = ['brak', 'Słabe', 'Średnie', 'Mocne'];
+    const STRENGTH_LEVELS = ['none', 'weak', 'medium', 'strong'];
 
     function addStrength(field) {
         const block = field.dataset.strength || 'strength';
@@ -520,14 +511,14 @@
 
         const list = doc.createElement('ul');
         list.className = `${block}__list`;
-        list.append(...STRENGTH_CRITERIA.map(([text]) => {
+        list.append(...STRENGTH_CRITERIA.map(([key]) => {
             const item = doc.createElement('li');
             const icon = doc.createElement('span');
             icon.className = 'ms';
             icon.setAttribute('aria-hidden', 'true');
             const state = doc.createElement('span');
             state.className = 'visually-hidden';
-            item.append(icon, state, doc.createTextNode(text));
+            item.append(icon, state, doc.createTextNode(t(`strength.criteria.${key}`)));
             return item;
         }));
 
@@ -552,7 +543,7 @@
 
         meter.dataset.level = String(level);
         const label = meter.querySelector('[aria-live]');
-        const text = `Siła hasła: ${STRENGTH_LEVELS[level]}`;
+        const text = t('strength.label', { level: t(`strength.levels.${STRENGTH_LEVELS[level]}`) });
         if (label.textContent !== text) {
             label.textContent = text;
         }
@@ -560,7 +551,7 @@
         meter.querySelectorAll('li').forEach((item, index) => {
             item.dataset.met = String(met[index]);
             item.querySelector('.ms').textContent = met[index] ? 'check_circle' : 'radio_button_unchecked';
-            item.querySelector('.visually-hidden').textContent = met[index] ? 'Spełnione: ' : 'Brakuje: ';
+            item.querySelector('.visually-hidden').textContent = met[index] ? t('strength.met') : t('strength.missing');
         });
     }
 

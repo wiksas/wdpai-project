@@ -8,7 +8,7 @@
 $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="pl" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
+<html lang="<?= $layoutHtml($lang) ?>" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
 <head>
     <?php include __DIR__ . '/../components/head.html.php'; ?>
     <?php foreach (($pageStyles ?? []) as $style): ?>
@@ -16,9 +16,10 @@ $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $val
     <?php endforeach; ?>
 </head>
 <body>
+    <a class="skip-link" href="#main-content"><?= $t('chrome.skipToContent') ?></a>
     <?php include __DIR__ . '/../components/site-header.html.php'; ?>
 
-    <main class="<?= $layoutHtml($mainClass ?? '') ?>">
+    <main id="main-content" class="<?= $layoutHtml($mainClass ?? '') ?>">
         <?= $content ?>
     </main>
 

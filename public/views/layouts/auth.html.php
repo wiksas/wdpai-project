@@ -8,16 +8,17 @@
 $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="pl" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
+<html lang="<?= $layoutHtml($lang) ?>" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
 <head>
     <?php include __DIR__ . '/../components/head.html.php'; ?>
     <link rel="stylesheet" href="<?= $asset('/css/pages/auth.css') ?>">
 </head>
 <body class="auth-page">
+    <a class="skip-link" href="#main-content"><?= $t('chrome.skipToContent') ?></a>
     <div class="auth">
         <?php include __DIR__ . '/../components/auth-panel.html.php'; ?>
 
-        <main class="auth-card">
+        <main id="main-content" class="auth-card">
             <?= $content ?>
         </main>
     </div>

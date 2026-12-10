@@ -243,6 +243,7 @@ class ClinicController extends AppController
             $this->render('not-found', [
                 'pageTitle' => 'Nie znaleziono skanu | KOMOREBI',
                 'errorMessage' => 'Skan o podanym identyfikatorze nie istnieje.',
+                'errorLang' => 'pl',
             ]);
             return;
         }

@@ -10,12 +10,13 @@ $topbarBack = $topbarBack ?? null;
         <p class="app-topbar__title"><?= htmlspecialchars($topbarBack['title'], ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
 
-    <a href="/" class="brand app-topbar__brand" aria-label="KOMOREBI, strona główna">
+    <a href="/" class="brand app-topbar__brand">
         <?php include __DIR__ . '/logo-mark.html.php'; ?>
-        <span class="brand__text">
+        <span class="brand__text" aria-hidden="true">
             <span class="brand__name">KOMOREBI</span>
             <span class="brand__tag"><span lang="ja">木漏れ日</span> · Bonsai</span>
         </span>
+        <span class="visually-hidden"><?= $t('chrome.brandHome') ?></span>
     </a>
 
     <?php /* Bez JS formularz prowadzi do /collection?q=; search.js dodaje podpowiedzi z GET /api/collection w panelu poniżej. */ ?>

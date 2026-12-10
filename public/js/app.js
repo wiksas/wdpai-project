@@ -10,6 +10,39 @@
     const csrf = () => doc.querySelector('meta[name="csrf-token"]')?.content ?? '';
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+    // Teksty skryptów w języku strony: blok JSON `#komorebi-i18n` z components/head.html.php (gałąź `js` katalogu lang/).
+    const i18n = (() => {
+        try {
+            return JSON.parse(doc.getElementById('komorebi-i18n')?.textContent ?? '{}');
+        } catch {
+            return {};
+        }
+    })();
+
+    /** Kategoria liczby mnogiej jak Translator::pluralCategory(): pl one/few/many, en one/other. */
+    function pluralCategory(count) {
+        if (i18n.lang !== 'pl') {
+            return count === 1 ? 'one' : 'other';
+        }
+        if (count === 1) {
+            return 'one';
+        }
+        const tens = count % 100;
+        return count % 10 >= 2 && count % 10 <= 4 && (tens < 12 || tens > 14) ? 'few' : 'many';
+    }
+
+    /** Tekst dla klucza (np. `validation.required`) z parametrami `{nazwa}`; `count` wybiera formę liczby mnogiej. */
+    function t(key, params = {}) {
+        let entry = key.split('.').reduce((node, part) => node?.[part], i18n.messages);
+        if (entry && typeof entry === 'object' && 'count' in params) {
+            entry = entry[pluralCategory(params.count)] ?? entry.other ?? entry.many;
+        }
+        if (typeof entry !== 'string') {
+            return key;
+        }
+        return entry.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+    }
+
     /**
      * Wysyła żądanie z nagłówkami aplikacji; zwraca `{ ok, status, data }`.
      * Wygasła sesja przekierowuje na logowanie, brak sieci pokazuje toast (`quiet: true` go pomija,
@@ -48,7 +81,7 @@
                 return { ok: false, status: 0, data: {}, aborted: true };
             }
             if (!quiet) {
-                toast('Brak połączenia z serwerem. Spróbuj ponownie.', 'error');
+                toast(t('network.offline'), 'error');
             }
             return { ok: false, status: 0, data: {} };
         }
@@ -234,7 +267,7 @@
         event.preventDefault();
         const result = await post(form);
         if (!result.ok) {
-            toast(result.data.message ?? 'Nie udało się zapisać.', 'error');
+            toast(result.data.message ?? t('network.saveFailed'), 'error');
             return;
         }
 
@@ -286,7 +319,7 @@
 
         const visible = input.type === 'password';
         input.type = visible ? 'text' : 'password';
-        button.setAttribute('aria-label', visible ? 'Ukryj hasło' : 'Pokaż hasło');
+        button.setAttribute('aria-label', visible ? t('password.hide') : t('password.show'));
         button.setAttribute('aria-pressed', String(visible));
         const icon = button.querySelector('.ms');
         if (icon) {
@@ -415,9 +448,9 @@
         if (!result.ok) {
             applyTheme(previous);
             storeTheme(previous);
-            toast(result.data.message ?? 'Nie udało się zapisać motywu.', 'error');
+            toast(result.data.message ?? t('network.themeFailed'), 'error');
         }
     });
 
-    window.Komorebi = { request, post, fetchDocument, swap, play, toast, sleep, reduceMotion, applyUnread, refreshNotifications, resizeImage };
+    window.Komorebi = { request, post, fetchDocument, swap, play, toast, sleep, reduceMotion, applyUnread, refreshNotifications, resizeImage, t };
 })();

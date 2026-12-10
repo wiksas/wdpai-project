@@ -25,7 +25,7 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <link rel="canonical" href="<?= $headText($headCanonical) ?>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KOMOREBI">
-<meta property="og:locale" content="pl_PL">
+<meta property="og:locale" content="<?= $lang === 'en' ? 'en_US' : 'pl_PL' ?>">
 <meta property="og:title" content="<?= $headText($headTitle) ?>">
 <?php if (!empty($pageDescription)): ?>
 <meta property="og:description" content="<?= $headText($pageDescription) ?>">
@@ -34,7 +34,7 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <meta property="og:image" content="<?= $headText(($appUrl ?? '') . '/images/og-komorebi.png') ?>">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="KOMOREBI: dziennik i kalendarz Twoich bonsai, obok tydzień zabiegów w harmonogramie">
+<meta property="og:image:alt" content="<?= $t('meta.ogImageAlt') ?>">
 <meta name="twitter:card" content="summary_large_image">
 <?php else: ?>
 <meta name="robots" content="noindex">
@@ -45,6 +45,12 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@400;600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
 <link rel="stylesheet" href="<?= $asset('/css/style.css') ?>">
+<?php
+// Teksty dla skryptów (komunikaty walidacji, toasty, siła hasła) z gałęzi `js` katalogu: app.js czyta je w Komorebi.t().
+// Układ aplikacji ustawia `$clientLanguage = 'pl'`, bo formularze po zalogowaniu są tylko po polsku.
+$headClient = isset($clientLanguage) && $clientLanguage !== $lang ? new \App\Service\Translator($clientLanguage) : $translator;
+?>
+<script type="application/json" id="komorebi-i18n" nonce="<?= $headText($cspNonce) ?>"><?= json_encode(['lang' => $headClient->language(), 'messages' => $headClient->group('js')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 <?php if (!empty($structuredData)): ?>
 <script type="application/ld+json" nonce="<?= $headText($cspNonce) ?>"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 <?php endif; ?>
