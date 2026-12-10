@@ -87,7 +87,7 @@ Na nowym urządzeniu potrzebne są tylko Git i Docker (Docker Desktop albo Docke
 ```bash
 git clone https://github.com/wiksas/wdpai-project.git
 cd wdpai-project
-docker compose up --build -d server php db mailpit
+docker compose up --build -d server php db mailpit cron
 ```
 
 Aplikacja: `http://localhost:8080`, skrzynka z mailami aktywacyjnymi: `http://localhost:8025`. Baza przy pierwszym starcie sama wykonuje `docker/db/*.sql` i zakłada konto demonstracyjne. Podgląd bazy: pgAdmin (`docker compose up -d pgadmin-wdpai`, potem `http://localhost:5050`, `admin@example.com` / `admin`) albo `docker compose exec db psql -U wdpai_user -d wdpai_db`. Usługi są wymienione z nazwy, żeby nie pobierać Ollamy (kilka GB), gdy skaner nie jest potrzebny; samo `docker compose up -d` uruchamia wszystko, także na komputerze bez karty graficznej.
@@ -111,6 +111,9 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/06-trees.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/07-roles.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/08-admin-audit.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/09-login-attempts.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/10-tree-location.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/11-cron.sql
 ```
 
 `02-login-format.sql` nadaje kontom założonym przed dodaniem pola „Login” login z części adresu e-mail przed `@` (przy kolizji z numerem na końcu) i dodaje regułę formatu loginu. `03-email-verification.sql` dodaje potwierdzanie adresu e-mail; istniejące wtedy konta uznaje za potwierdzone. `04-user-state.sql` tworzy tabelę `user_state`: cały stan konta (własne drzewka, zabiegi, skany, zdjęcia, dziennik, rozmowa z konsultantem) leży w bazie, więc przetrwa restart kontenerów. `05-sensors.sql` tworzy tabele `sensors` i `sensor_readings` (czujniki wilgotności i ich odczyty). Aplikacja sama zakłada tabele z migracji 04 i 05 oraz importuje stare pliki `storage/state/user-{id}.json` przy pierwszym użyciu konta. Zdjęcia zostają w `storage/uploads/`. Wolumen `pg-data` znika dopiero po `docker compose down -v`.
@@ -156,3 +159,29 @@ Adres z Tailscale (`100.x.x.x`) działa także poza domem i tylko dla urządzeń
 Po rejestracji konto jest nieaktywne, dopóki użytkownik nie kliknie linku z e-maila; logowanie przed potwierdzeniem pokazuje komunikat i przycisk ponownej wysyłki. Link działa 24 godziny i jest jednorazowy, a w bazie (`email_verifications`) leży tylko skrót SHA-256 tokenu. Ponowna wysyłka unieważnia poprzedni link i nie zdradza, czy konto istnieje.
 
 Wiadomości wysyła `App\Service\Mailer` przez SMTP. W Dockerze odbiera je Mailpit: nic nie wychodzi na zewnątrz, a skrzynka testowa jest pod `http://localhost:8025`. Konfiguracja w `.env` / `docker-compose.yaml`: `APP_URL` (adres w linkach), `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`. Prawdziwy serwer pocztowy wymagałby dodania TLS i uwierzytelniania SMTP.
+
+## Zadanie CRON i wysyłka e-mail
+
+Usługa `cron` (ten sam obraz co `php`, busybox `crond`, strefa `Europe/Warsaw`) uruchamia `bin/cron.php` według `docker/cron/crontab`:
+
+| Kiedy | Polecenie | Co robi |
+|---|---|---|
+| co godzinę (minuta 5) | `php /app/bin/cron.php cleanup` | usuwa wygasłe linki aktywacyjne (`email_verifications`) i próby logowania starsze niż doba (`login_attempts`) |
+| codziennie 7:30 | `php /app/bin/cron.php reminders` | wysyła e-mail „Drzewka czekają na podlanie” do potwierdzonych, niezablokowanych kont z drzewkami do podlania |
+
+Ponowne uruchomienie jest bezpieczne: przypomnienie najpierw rezerwuje wiersz `reminder_log (user_id, sent_on)`, więc jedno konto dostaje najwyżej jeden e-mail dziennie, a przy błędzie SMTP rezerwacja jest cofana i następne uruchomienie spróbuje ponownie. Każde uruchomienie zapisuje wynik w tabeli `cron_runs` i w `storage/logs/cron.log` (kod wyjścia 1 przy błędzie).
+
+Jak przetestować bez czekania na harmonogram:
+
+```bash
+docker compose up -d cron
+docker compose exec cron php /app/bin/cron.php          # sprzątanie i przypomnienia; wiadomości w Mailpit: http://localhost:8025
+docker compose exec cron php /app/bin/cron.php reminders  # drugi raz tego samego dnia: 0 wysłanych
+docker compose exec cron crontab -l                       # aktywny harmonogram
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select * from cron_runs order by id desc limit 5"'
+```
+
+## Filmy i mapa stanowiska
+
+- **Filmy w galerii okazu:** na karcie okazu „Dodaj zdjęcie lub film” przyjmuje też MP4 lub WebM do 20 MB (typ sprawdzany przez `finfo`, rozszerzenie z listy). `GET /media/{nazwa}` wysyła plik strumieniowo: obsługuje nagłówek `Range` (206 Partial Content, 416 poza plikiem), więc przewijanie filmu nie pobiera całości. Limity: `MediaStorage::MAX_VIDEO_BYTES`, `upload_max_filesize` w `docker/php/security.ini` i `client_max_body_size` w nginx.
+- **Mapa stanowiska:** własny okaz może mieć opcjonalną lokalizację (szerokość i długość geograficzna, przycisk „Użyj mojej lokalizacji” zaokrągla do 3 miejsc, czyli ok. 100 m). Karta okazu pokazuje wtedy mapę OpenStreetMap (ramka dozwolona w CSP przez `SecurityHeaders::FRAME_SOURCES`). Migracja: `docker/db/10-tree-location.sql`.
