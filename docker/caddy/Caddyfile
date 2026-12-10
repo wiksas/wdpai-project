@@ -1,0 +1,11 @@
+# Odwrotne proxy z HTTPS (docker-compose.prod.yaml). Caddy sam pobiera i odnawia certyfikat Let's Encrypt
+# dla domeny z APP_DOMAIN (rekord DNS musi wskazywać na serwer, porty 80 i 443 otwarte) i przekierowuje HTTP na HTTPS.
+{$APP_DOMAIN} {
+	encode zstd gzip
+	# Filmy w galerii do 20 MB; nginx ma limit 21 MB.
+	request_body {
+		max_size 21MB
+	}
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy server:80
+}
