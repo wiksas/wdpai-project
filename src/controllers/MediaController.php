@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Service\MediaStorage;
+use App\Support\ByteRange;
 
 class MediaController extends AppController
 {
@@ -38,12 +39,13 @@ class MediaController extends AppController
         header('Content-Type: ' . $storage->mime($name));
 
         // Strumieniowanie filmu: przeglądarka pobiera fragmenty (Range), więc przewijanie działa bez pobierania całości.
-        [$start, $end] = $this->range((string) ($_SERVER['HTTP_RANGE'] ?? ''), $size);
-        if ($start === null) {
+        $range = ByteRange::parse((string) ($_SERVER['HTTP_RANGE'] ?? ''), $size);
+        if ($range === null) {
             http_response_code(416);
             header('Content-Range: bytes */' . $size);
             exit;
         }
+        [$start, $end] = $range;
 
         if ($start > 0 || $end < $size - 1) {
             http_response_code(206);
@@ -62,31 +64,5 @@ class MediaController extends AppController
         }
         fclose($handle);
         exit;
-    }
-
-    /**
-     * Zakres z nagłówka `Range: bytes=a-b` (jeden przedział). Bez nagłówka cały plik; zakres poza plikiem: [null, null].
-     *
-     * @return array{0: int|null, 1: int|null}
-     */
-    private function range(string $header, int $size): array
-    {
-        if ($header === '' || $size === 0) {
-            return [0, max(0, $size - 1)];
-        }
-
-        if (preg_match('/^bytes=(\d*)-(\d*)$/', $header, $match) !== 1 || ($match[1] === '' && $match[2] === '')) {
-            return [0, $size - 1];
-        }
-
-        if ($match[1] === '') {
-            $start = max(0, $size - (int) $match[2]);
-            $end = $size - 1;
-        } else {
-            $start = (int) $match[1];
-            $end = $match[2] === '' ? $size - 1 : min((int) $match[2], $size - 1);
-        }
-
-        return $start > $end || $start >= $size ? [null, null] : [$start, $end];
     }
 }
