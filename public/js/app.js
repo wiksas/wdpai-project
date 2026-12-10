@@ -452,5 +452,41 @@
         }
     });
 
+    // Język: suwak przesuwa się pod wybrany przycisk (we wszystkich przełącznikach na stronie), a dopiero po ruchu
+    // formularz idzie na serwer i strona wraca w nowym języku (przejście między stronami robi View Transitions).
+    doc.addEventListener('submit', async (event) => {
+        const form = event.target;
+        const button = event.submitter;
+        if (!form.matches('.lang-switch') || !button?.matches('.lang-switch__option')) {
+            return;
+        }
+
+        event.preventDefault();
+        if (button.getAttribute('aria-current') === 'true' || form.dataset.busy) {
+            return;
+        }
+
+        form.dataset.busy = '1';
+        doc.querySelectorAll('.lang-switch__option').forEach((option) => {
+            if (option.value === button.value) {
+                option.setAttribute('aria-current', 'true');
+            } else {
+                option.removeAttribute('aria-current');
+            }
+        });
+
+        if (!reduceMotion) {
+            await sleep(280);
+        }
+
+        // submit() pomija przycisk, którym wysłano formularz, więc wybór idzie w ukrytym polu.
+        const choice = doc.createElement('input');
+        choice.type = 'hidden';
+        choice.name = 'lang';
+        choice.value = button.value;
+        form.append(choice);
+        form.submit();
+    });
+
     window.Komorebi = { request, post, fetchDocument, swap, play, toast, sleep, reduceMotion, applyUnread, refreshNotifications, resizeImage, t };
 })();
