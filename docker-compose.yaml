@@ -62,6 +62,14 @@
     networks:
       - pg-network
 
+  # Zadania cykliczne: ten sam obraz i zmienne co `php`, zamiast PHP-FPM działa crond (harmonogram w docker/cron/crontab).
+  cron:
+    extends:
+      service: php
+    command: ["sh", "-c", "cp /app/docker/cron/crontab /etc/crontabs/root && chmod 600 /etc/crontabs/root && exec crond -f -l 8"]
+    environment:
+      TZ: Europe/Warsaw
+
   # Bez GPU Ollama liczy na procesorze (działa na każdym komputerze, analiza zdjęcia trwa dłużej).
   # Karta NVIDIA: dołącz docker-compose.gpu.yaml (COMPOSE_FILE w .env, opis w README).
   ollama:
