@@ -1,0 +1,5 @@
+# KOMOREBI: zadania cykliczne (busybox crond w usłudze `cron`, strefa Europe/Warsaw).
+# Co godzinę sprzątanie wygasłych linków aktywacyjnych i starych prób logowania.
+5 * * * * php /app/bin/cron.php cleanup
+# Codziennie o 7:30 przypomnienie o podlewaniu (najwyżej jeden e-mail na konto dziennie).
+30 7 * * * php /app/bin/cron.php reminders
