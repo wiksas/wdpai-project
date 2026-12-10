@@ -247,7 +247,7 @@ Przejscia miedzy stronami to View Transitions API w trybie MPA (sekcja 20 `style
 docker compose up --build -d
 ```
 
-Aplikacja jest domyslnie dostepna pod `http://localhost:8081`. Port mozna zmienic przez zmienna `APP_PORT`.
+Aplikacja jest domyslnie dostepna pod `http://localhost:8080`. Port mozna zmienic przez zmienna `APP_PORT`.
 
 Przydatne polecenia:
 
