@@ -33,7 +33,7 @@ class CollectionController extends AppController
         $trees = $this->collection()->filter($all, $criteria);
 
         $this->render('collection', [
-            'pageTitle' => 'Kolekcja | KOMOREBI',
+            'pageTitle' => $this->t('collection.pageTitle'),
             'activeNav' => 'collection',
             'trees' => $trees,
             'treeCount' => count($all),
@@ -60,9 +60,8 @@ class CollectionController extends AppController
         if ($tree === null) {
             http_response_code(404);
             $this->render('not-found', [
-                'pageTitle' => 'Nie znaleziono okazu | KOMOREBI',
-                'errorMessage' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji.',
-                'errorLang' => 'pl',
+                'pageTitle' => $this->t('collection.messages.notFoundTitle'),
+                'errorMessage' => $this->t('collection.messages.notFound'),
             ]);
             return;
         }
@@ -74,7 +73,7 @@ class CollectionController extends AppController
         )));
 
         $this->render('specimen', [
-            'pageTitle' => $tree['name'] . ': karta okazu | KOMOREBI',
+            'pageTitle' => $this->t('collection.specimen.pageTitle', ['name' => $tree['name']]),
             'activeNav' => 'collection',
             'tree' => $tree,
             'treeScans' => $treeScans,
@@ -99,12 +98,10 @@ class CollectionController extends AppController
         $tree = ctype_digit($id) ? $this->collection()->care($user['id'], (int) $id, $type) : null;
 
         if ($tree === null) {
-            $this->respond('Nie można zarejestrować tego zabiegu.', '/collection', [], false, 422);
+            $this->respond($this->t('collection.messages.careFailed'), '/collection', [], false, 422);
         }
 
-        $message = $type === 'water'
-            ? 'Zarejestrowano podlanie: ' . $tree['name'] . '.'
-            : 'Zapisano korektę drutu: ' . $tree['name'] . '.';
+        $message = $this->t($type === 'water' ? 'collection.messages.watered' : 'collection.messages.adjusted', ['name' => $tree['name']]);
 
         $this->respond($message, '/collection/' . $tree['id'], [
             'tree' => [
@@ -129,7 +126,7 @@ class CollectionController extends AppController
 
         $text = trim((string) ($_POST['text'] ?? ''));
         if (mb_strlen($text) < 3 || mb_strlen($text) > 500) {
-            $this->respond('Wpis powinien mieć od 3 do 500 znaków.', '/collection', [], false, 422);
+            $this->respond($this->t('collection.messages.journalLength'), '/collection', [], false, 422);
         }
 
         $entry = [
@@ -145,8 +142,8 @@ class CollectionController extends AppController
             return $state;
         });
 
-        $this->respond('Zapisano wpis w dzienniku.', '/collection', [
-            'entry' => ['text' => $text, 'when' => 'Dzisiaj, ' . PolishDate::now()->format('H:i')],
+        $this->respond($this->t('collection.messages.journalSaved'), '/collection', [
+            'entry' => ['text' => $text, 'when' => $this->t('collection.index.when', ['day' => $this->t('collection.index.today'), 'time' => PolishDate::now()->format('H:i')])],
         ]);
     }
 
@@ -158,16 +155,16 @@ class CollectionController extends AppController
 
         $tree = ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null;
         if ($tree === null) {
-            $this->respond('Nie znaleziono okazu.', '/collection', [], false, 404);
+            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
         }
 
         $back = '/collection/' . $tree['id'];
         $existing = $this->states()->get($user['id'])['photos'];
         if (count($existing) >= self::MAX_PHOTOS) {
-            $this->respond('Osiągnięto limit zdjęć. Usuń niepotrzebne, aby dodać nowe.', $back, [], false, 422);
+            $this->respond($this->t('collection.messages.photoLimit'), $back, [], false, 422);
         }
 
-        $storage = new MediaStorage();
+        $storage = $this->media();
         try {
             $file = $storage->store($user['id'], $_FILES['photo'] ?? [], allowVideo: true);
         } catch (\InvalidArgumentException $exception) {
@@ -176,7 +173,7 @@ class CollectionController extends AppController
 
         $entry = $this->savePhoto($user['id'], $tree['id'], $file, PolishDate::now()->getTimestamp(), mb_substr(trim((string) ($_POST['caption'] ?? '')), 0, 80));
 
-        $this->respond((MediaStorage::isVideo($file) ? 'Dodano film do karty: ' : 'Dodano zdjęcie do karty: ') . $tree['name'] . '.', $back, ['photo' => ['id' => $entry['id'], 'url' => '/media/' . $file]]);
+        $this->respond($this->t(MediaStorage::isVideo($file) ? 'collection.messages.videoAdded' : 'collection.messages.photoAdded', ['name' => $tree['name']]), $back, ['photo' => ['id' => $entry['id'], 'url' => '/media/' . $file]]);
     }
 
     // Obsługa trasy: POST /collection/{id}/photos/delete, usuń własne zdjęcie okazu
@@ -204,11 +201,11 @@ class CollectionController extends AppController
         });
 
         if ($file === null) {
-            $this->respond('Nie znaleziono zdjęcia.', $back, [], false, 404);
+            $this->respond($this->t('collection.messages.photoMissing'), $back, [], false, 404);
         }
 
-        (new MediaStorage())->delete($user['id'], $file);
-        $this->respond(MediaStorage::isVideo($file) ? 'Usunięto film.' : 'Usunięto zdjęcie.', $back);
+        ($this->media())->delete($user['id'], $file);
+        $this->respond($this->t(MediaStorage::isVideo($file) ? 'collection.messages.videoDeleted' : 'collection.messages.photoDeleted'), $back);
     }
 
     // Obsługa trasy: POST /collection/{id}/scan, skan kondycji okazu: nowe zdjęcie (`photo`) albo zapisane (`photo_id`)
@@ -219,12 +216,12 @@ class CollectionController extends AppController
 
         $tree = ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null;
         if ($tree === null) {
-            $this->respond('Nie znaleziono okazu.', '/collection', [], false, 404);
+            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
         }
 
         $back = '/collection/' . $tree['id'] . '#passport-scan';
         $state = $this->states()->get($user['id']);
-        $storage = new MediaStorage();
+        $storage = $this->media();
         $now = PolishDate::now()->getTimestamp();
 
         $photoId = is_string($_POST['photo_id'] ?? null) ? $_POST['photo_id'] : '';
@@ -236,16 +233,16 @@ class CollectionController extends AppController
                 }
             }
             if ($photo === null) {
-                $this->respond('Nie znaleziono zdjęcia.', $back, [], false, 404);
+                $this->respond($this->t('collection.messages.photoMissing'), $back, [], false, 404);
             }
             if (MediaStorage::isVideo((string) $photo['file'])) {
-                $this->respond('Skaner ocenia tylko zdjęcia, nie filmy.', $back, [], false, 422);
+                $this->respond($this->t('collection.messages.scanVideo'), $back, [], false, 422);
             }
             $source = (string) $photo['file'];
             $photoAt = (int) ($photo['at'] ?? $now);
         } else {
             if (count($state['photos']) >= self::MAX_PHOTOS) {
-                $this->respond('Osiągnięto limit zdjęć. Usuń niepotrzebne, aby dodać nowe.', $back, [], false, 422);
+                $this->respond($this->t('collection.messages.photoLimit'), $back, [], false, 422);
             }
             try {
                 $source = $storage->store($user['id'], $_FILES['photo'] ?? []);
@@ -259,9 +256,9 @@ class CollectionController extends AppController
         $path = (string) $storage->path($user['id'], $source);
         $note = PlantVision::cleanNote($_POST['note'] ?? '');
         try {
-            $analysis = PlantVision::fromEnvironment()->analyze($path, 'leaves', $note);
-        } catch (VisionException $exception) {
-            $this->respond($exception->getMessage() . ($photoId === '' ? ' Zdjęcie zostało zapisane w karcie okazu.' : ''), $back, [], false, 503);
+            $analysis = PlantVision::fromEnvironment($this->translator())->analyze($path, 'leaves', $note);
+        } catch (VisionException) {
+            $this->respond($this->t('clinic.modelUnavailable') . ($photoId === '' ? ' ' . $this->t('collection.messages.scanPhotoKept') : ''), $back, [], false, 503);
         }
 
         // Poprzedni skan tego okazu: punkt odniesienia dla postępów.
@@ -274,7 +271,7 @@ class CollectionController extends AppController
         }
         $diagnosis = $analysis;
         if ($analysis['plantVisible'] && $previous !== null) {
-            $diagnosis['progress'] = PlantVision::progress($previous['diagnosis'], $analysis, (int) ($previous['photoAt'] ?? $previous['at']));
+            $diagnosis['progress'] = PlantVision::progress($previous['diagnosis'], $analysis, (int) ($previous['photoAt'] ?? $previous['at']), $this->translator());
         }
 
         $copy = $storage->copy($user['id'], $source);
@@ -289,7 +286,7 @@ class CollectionController extends AppController
             'part' => 'leaves',
             'level' => $analysis['plantVisible'] ? $analysis['condition'] : 'watch',
             'vitality' => $analysis['plantVisible'] ? $analysis['vitality'] : 0,
-            'title' => $analysis['plantVisible'] ? PlantVision::CAUSES[$analysis['cause']] : 'Nie widać drzewka na zdjęciu',
+            'title' => $analysis['plantVisible'] ? PlantVision::causeLabel($analysis['cause'], $this->translator()) : $this->t('clinic.flash.noPlantTitle'),
             'diagnosis' => $diagnosis,
             'at' => $now,
             'photoAt' => $photoAt,
@@ -297,7 +294,7 @@ class CollectionController extends AppController
         ];
         (new ScanHistory($this->states(), $storage))->add($user['id'], $scan);
 
-        $this->respond('Oceniono okaz: ' . $tree['name'] . '.', $back, ['scan' => $scan['id']]);
+        $this->respond($this->t('collection.messages.scanned', ['name' => $tree['name']]), $back, ['scan' => $scan['id']]);
     }
 
     /**
@@ -320,7 +317,7 @@ class CollectionController extends AppController
     {
         $user = $this->requireLogin();
         if (count($this->collection()->all($user['id'])) >= CollectionService::CAPACITY) {
-            $this->flash('error', 'Kolekcja jest pełna (' . CollectionService::CAPACITY . ' okazów). Usuń któryś okaz, żeby dodać nowy.');
+            $this->flash('error', $this->t('collection.messages.full', ['capacity' => CollectionService::CAPACITY]));
             $this->redirect('/collection');
         }
 
@@ -344,13 +341,13 @@ class CollectionController extends AppController
         $tree = $this->collection()->add($user['id'], $data, $photo);
         if ($tree === null) {
             if ($photo !== null) {
-                (new MediaStorage())->delete($user['id'], $photo);
+                ($this->media())->delete($user['id'], $photo);
             }
-            $this->flash('error', 'Kolekcja jest pełna (' . CollectionService::CAPACITY . ' okazów). Usuń któryś okaz, żeby dodać nowy.');
+            $this->flash('error', $this->t('collection.messages.full', ['capacity' => CollectionService::CAPACITY]));
             $this->redirect('/collection');
         }
 
-        $this->flash('success', 'Dodano do kolekcji: ' . $tree['name'] . '.');
+        $this->flash('success', $this->t('collection.messages.added', ['name' => $tree['name']]));
         $this->redirect('/collection/' . $tree['id']);
     }
 
@@ -405,13 +402,13 @@ class CollectionController extends AppController
             return;
         }
 
-        $storage = new MediaStorage();
+        $storage = $this->media();
         $updated = $this->collection()->update($user['id'], (int) $tree->id, $data, $photo);
         if ($updated === null) {
             if ($photo !== null) {
                 $storage->delete($user['id'], $photo);
             }
-            $this->flash('error', 'Nie ma już takiego okazu w Twojej kolekcji.');
+            $this->flash('error', $this->t('collection.messages.gone'));
             $this->redirect('/collection');
         }
 
@@ -419,7 +416,7 @@ class CollectionController extends AppController
             $storage->delete($user['id'], $updated['oldPhoto']);
         }
 
-        $this->flash('success', 'Zapisano zmiany: ' . $updated['tree']['name'] . '.');
+        $this->flash('success', $this->t('collection.messages.saved', ['name' => $updated['tree']['name']]));
         $this->redirect('/collection/' . $tree->id);
     }
 
@@ -431,15 +428,15 @@ class CollectionController extends AppController
 
         $removed = ctype_digit($id) ? $this->collection()->remove($user['id'], (int) $id) : null;
         if ($removed === null) {
-            $this->respond('Nie ma takiego okazu w Twojej kolekcji.', '/collection', [], false, 404);
+            $this->respond($this->t('collection.messages.removeMissing'), '/collection', [], false, 404);
         }
 
-        $storage = new MediaStorage();
+        $storage = $this->media();
         foreach ($removed['files'] as $file) {
             $storage->delete($user['id'], $file);
         }
 
-        $this->flash('success', 'Usunięto z kolekcji: ' . $removed['tree']['name'] . '.');
+        $this->flash('success', $this->t('collection.messages.removed', ['name' => $removed['tree']['name']]));
         $this->redirect('/collection');
     }
 
@@ -459,32 +456,32 @@ class CollectionController extends AppController
         $errors = [];
         $length = static fn (string $value): int => mb_strlen($value);
         if ($length($old['name']) < 1 || $length($old['name']) > 40) {
-            $errors['name'] = 'Podaj nazwę drzewka (do 40 znaków).';
+            $errors['name'] = $this->t('collection.errors.name');
         }
         if ($length($old['commonName']) < 2 || $length($old['commonName']) > 60) {
-            $errors['commonName'] = 'Podaj gatunek po polsku (2-60 znaków), np. Jałowiec chiński.';
+            $errors['commonName'] = $this->t('collection.errors.commonName');
         }
         if ($length($old['species']) > 60) {
-            $errors['species'] = 'Nazwa łacińska może mieć do 60 znaków.';
+            $errors['species'] = $this->t('collection.errors.species');
         }
         if (!in_array($old['category'], Tree::CATEGORIES, true)) {
-            $errors['category'] = 'Wybierz, czy drzewko jest iglaste, czy liściaste.';
+            $errors['category'] = $this->t('collection.errors.category');
         }
-        if (!isset(Tree::STYLES[$old['style']])) {
-            $errors['style'] = 'Wybierz styl z listy.';
+        if (!in_array($old['style'], Tree::STYLES, true)) {
+            $errors['style'] = $this->t('collection.errors.style');
         }
         if ($length($old['pot']) > 40) {
-            $errors['pot'] = 'Opis donicy może mieć do 40 znaków.';
+            $errors['pot'] = $this->t('collection.errors.pot');
         }
         if (!ctype_digit($old['age']) || (int) $old['age'] < 1 || (int) $old['age'] > 500) {
-            $errors['age'] = 'Podaj przybliżony wiek w latach (1-500).';
+            $errors['age'] = $this->t('collection.errors.age');
         }
 
         // Współrzędne w stopniach dziesiętnych; przecinek (polski zapis) traktujemy jak kropkę.
         $coordinates = ['latitude' => null, 'longitude' => null];
         $bounds = [
-            'latitude' => [90, 'Szerokość geograficzna to liczba od -90 do 90, np. 52.229.'],
-            'longitude' => [180, 'Długość geograficzna to liczba od -180 do 180, np. 21.012.'],
+            'latitude' => [90, $this->t('collection.errors.latitude')],
+            'longitude' => [180, $this->t('collection.errors.longitude')],
         ];
         foreach ($bounds as $field => [$limit, $message]) {
             $value = str_replace(',', '.', $old[$field]);
@@ -499,15 +496,15 @@ class CollectionController extends AppController
             $coordinates[$field] = round((float) $value, 3);
         }
         if ($old['latitude'] === '' && $old['longitude'] !== '') {
-            $errors['latitude'] = 'Podaj też szerokość geograficzną albo zostaw oba pola stanowiska puste.';
+            $errors['latitude'] = $this->t('collection.errors.latitudeMissing');
         } elseif ($old['longitude'] === '' && $old['latitude'] !== '') {
-            $errors['longitude'] = 'Podaj też długość geograficzną albo zostaw oba pola stanowiska puste.';
+            $errors['longitude'] = $this->t('collection.errors.longitudeMissing');
         }
 
         $photo = null;
         if ($errors === [] && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             try {
-                $photo = (new MediaStorage())->store($userId, $_FILES['photo']);
+                $photo = ($this->media())->store($userId, $_FILES['photo']);
             } catch (\InvalidArgumentException $exception) {
                 $errors['photo'] = $exception->getMessage();
             }
@@ -532,9 +529,8 @@ class CollectionController extends AppController
     {
         http_response_code(404);
         $this->render('not-found', [
-            'pageTitle' => 'Nie znaleziono okazu | KOMOREBI',
-            'errorMessage' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji albo jest okazem przykładowym (tych nie można edytować).',
-            'errorLang' => 'pl',
+            'pageTitle' => $this->t('collection.messages.notFoundTitle'),
+            'errorMessage' => $this->t('collection.messages.notFoundEditable'),
         ]);
     }
 
@@ -545,13 +541,18 @@ class CollectionController extends AppController
     private function renderTreeForm(array $errors, array $old, ?Tree $tree): void
     {
         $this->render('tree-new', [
-            'pageTitle' => ($tree === null ? 'Nowe drzewko' : 'Edycja: ' . $tree->name) . ' | KOMOREBI',
+            'pageTitle' => $tree === null ? $this->t('collection.form.pageTitleNew') : $this->t('collection.form.pageTitleEdit', ['name' => $tree->name]),
             'activeNav' => 'collection',
             'errors' => $errors,
             'old' => $old,
-            'styles' => Tree::STYLES,
-            'editTree' => $tree === null ? null : ['id' => (int) $tree->id, 'name' => $tree->name, 'image' => $tree->toRecord()['image']],
+            'styles' => Tree::styles($this->translator()),
+            'editTree' => $tree === null ? null : ['id' => (int) $tree->id, 'name' => $tree->name, 'image' => $tree->toRecord($this->translator())['image']],
         ]);
+    }
+
+    private function media(): MediaStorage
+    {
+        return new MediaStorage(translator: $this->translator());
     }
 
     /**

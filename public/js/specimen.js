@@ -34,7 +34,7 @@
         // Film idzie bez zmian; większy niż 20 MB odrzuci nginx (413) bez czytelnego komunikatu, więc sprawdzamy go tu.
         const video = file.type.startsWith('video/');
         if (video && file.size > 20 * 1024 * 1024) {
-            K.toast('Film jest zbyt duży (maks. 20 MB).', 'error');
+            K.toast(K.t('collection.videoTooBig'), 'error');
             input.value = '';
             return;
         }
@@ -51,7 +51,7 @@
         input.value = '';
 
         if (!result.ok) {
-            K.toast(result.data.message ?? 'Nie udało się dodać zdjęcia.', 'error');
+            K.toast(result.data.message ?? K.t('collection.photoFailed'), 'error');
             return;
         }
 
@@ -73,7 +73,7 @@
 
         if (!result.ok) {
             item?.classList.remove('is-removing');
-            K.toast(result.data.message ?? 'Nie udało się usunąć zdjęcia.', 'error');
+            K.toast(result.data.message ?? K.t('collection.deleteFailed'), 'error');
             return;
         }
 
@@ -106,7 +106,7 @@
 
         const result = await K.post(form);
         if (!result.ok) {
-            K.toast(result.data.message ?? 'Nie udało się zapisać zadania.', 'error');
+            K.toast(result.data.message ?? K.t('collection.taskFailed'), 'error');
         }
         await refreshSchedule();
     });
@@ -158,7 +158,7 @@
         } else if (file instanceof File && file.size > 0) {
             body.set('photo', await K.resizeImage(file), 'photo.jpg');
         } else {
-            K.toast('Wybierz zdjęcie do zeskanowania.', 'error');
+            K.toast(K.t('collection.pickPhoto'), 'error');
             return;
         }
 
@@ -169,7 +169,7 @@
 
         if (!result.ok) {
             setScanning(section, false);
-            K.toast(result.data.message ?? 'Nie udało się zeskanować zdjęcia. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? K.t('collection.scanFailed'), 'error');
             if (body.get('photo')) {
                 await refreshScan();
             }
@@ -194,7 +194,7 @@
 
         if (!result.ok) {
             button.disabled = false;
-            K.toast(result.data.message ?? 'Nie udało się dodać kroków. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? K.t('collection.stepsFailed'), 'error');
             return;
         }
         K.toast(result.data.message, 'success');
@@ -221,10 +221,10 @@
             }
 
             await navigator.clipboard.writeText(data.url);
-            K.toast('Skopiowano link do karty okazu.', 'info');
+            K.toast(K.t('collection.linkCopied'), 'info');
         } catch (error) {
             if (error?.name !== 'AbortError') {
-                K.toast('Nie udało się udostępnić linku.', 'error');
+                K.toast(K.t('collection.shareFailed'), 'error');
             }
         }
     });

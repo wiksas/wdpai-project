@@ -11,21 +11,24 @@ $pageScripts = ['form-validation', 'tree-new'];
  * @var array{id: int, name: string, image: string}|null $editTree  edytowany okaz albo null (nowe drzewko)
  */
 $backUrl = $editTree === null ? '/collection' : '/collection/' . $editTree['id'];
-$topbarBack = ['href' => $backUrl, 'title' => $editTree === null ? 'Nowe drzewko' : 'Edycja okazu'];
+$topbarBack = ['href' => $backUrl, 'title' => $translator->t($editTree === null ? 'collection.form.topbarNew' : 'collection.form.topbarEdit')];
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 $errorTargets = [
-    'name' => ['Nazwa', 'tree-name'],
-    'commonName' => ['Gatunek', 'tree-common'],
-    'species' => ['Nazwa łacińska', 'tree-species'],
-    'category' => ['Rodzaj', 'tree-category'],
-    'style' => ['Styl', 'tree-style'],
-    'age' => ['Wiek', 'tree-age'],
-    'pot' => ['Donica', 'tree-pot'],
-    'latitude' => ['Szerokość geograficzna', 'tree-lat'],
-    'longitude' => ['Długość geograficzna', 'tree-lng'],
-    'photo' => ['Zdjęcie', 'tree-photo'],
+    'name' => 'tree-name',
+    'commonName' => 'tree-common',
+    'species' => 'tree-species',
+    'category' => 'tree-category',
+    'style' => 'tree-style',
+    'age' => 'tree-age',
+    'pot' => 'tree-pot',
+    'latitude' => 'tree-lat',
+    'longitude' => 'tree-lng',
+    'photo' => 'tree-photo',
 ];
+$label = static fn (string $field): string => $t('collection.form.labels.' . $field);
+$optional = '<span class="treeform-optional">' . $t('collection.optional') . '</span>';
+$notSaved = $t($editTree === null ? 'collection.form.notAdded' : 'collection.form.notSaved');
 $fieldError = static fn (string $field, string $id): string => isset($errors[$field])
     ? '<p class="treeform-error" id="' . $id . '-error"><span class="ms" aria-hidden="true">error</span>' . $e($errors[$field]) . '</p>'
     : '';
@@ -33,16 +36,16 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
 ?>
 <a href="<?= $e($backUrl) ?>" class="treeform-back">
     <span class="ms" aria-hidden="true">arrow_back</span>
-    <?= $editTree === null ? 'Wróć do kolekcji' : 'Wróć do karty okazu' ?>
+    <?= $t($editTree === null ? 'collection.form.backCollection' : 'collection.form.backSpecimen') ?>
 </a>
 
 <header class="treeform-head">
     <?php if ($editTree === null): ?>
-        <h1 class="treeform-head__title">Dodaj drzewko do kolekcji</h1>
-        <p class="treeform-head__lead">Podaj, co wiesz o okazie. Karta okazu zacznie od wartości startowych (wilgotność 60%), a zapisy podlania i zdjęcia w skanerze Kliniki uzupełnią resztę.</p>
+        <h1 class="treeform-head__title"><?= $t('collection.form.titleNew') ?></h1>
+        <p class="treeform-head__lead"><?= $t('collection.form.leadNew') ?></p>
     <?php else: ?>
-        <h1 class="treeform-head__title">Edytuj: <?= $e($editTree['name']) ?></h1>
-        <p class="treeform-head__lead">Zmiana danych nie usuwa zapisanych zabiegów, zdjęć ani skanów okazu.</p>
+        <h1 class="treeform-head__title"><?= $t('collection.form.titleEdit', ['name' => $editTree['name']]) ?></h1>
+        <p class="treeform-head__lead"><?= $t('collection.form.leadEdit') ?></p>
     <?php endif; ?>
 </header>
 
@@ -50,65 +53,65 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
 
     <?php /* Lista błędów: wypełnia ją serwer albo form-validation.js (bez błędów jest ukryta). */ ?>
-    <div class="treeform-errors" role="alert" tabindex="-1" data-error-summary data-lead="<?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?>"<?= $errors === [] ? ' hidden' : '' ?>>
-        <p class="treeform-errors__title" data-summary-title><?php if ($errors !== []): ?><?= $editTree === null ? 'Drzewko nie zostało dodane.' : 'Zmiany nie zostały zapisane.' ?> Popraw <?= count($errors) === 1 ? 'jedno pole' : count($errors) . ' ' . \App\Support\PolishDate::plural(count($errors), 'pole', 'pola', 'pól') ?>:<?php endif; ?></p>
+    <div class="treeform-errors" role="alert" tabindex="-1" data-error-summary data-lead="<?= $notSaved ?>"<?= $errors === [] ? ' hidden' : '' ?>>
+        <p class="treeform-errors__title" data-summary-title><?php if ($errors !== []): ?><?= $notSaved ?> <?= $t('collection.form.fix', ['count' => count($errors)]) ?><?php endif; ?></p>
         <ul data-summary-list>
-            <?php foreach ($errorTargets as $field => [$label, $target]): ?>
+            <?php foreach ($errorTargets as $field => $target): ?>
                 <?php if (isset($errors[$field])): ?>
-                    <li><a href="#<?= $target ?>"><?= $e($label) ?>:</a> <?= $e($errors[$field]) ?></li>
+                    <li><a href="#<?= $target ?>"><?= $label($field) ?>:</a> <?= $e($errors[$field]) ?></li>
                 <?php endif; ?>
             <?php endforeach; ?>
         </ul>
         <?php if (isset($errors['photo'])): ?>
-            <p class="treeform-errors__note">Zdjęcia nie da się zachować w formularzu: wybierz je ponownie albo zapisz okaz bez nowego zdjęcia.</p>
+            <p class="treeform-errors__note"><?= $t('collection.form.photoNote') ?></p>
         <?php endif; ?>
     </div>
 
     <div class="treeform-row">
         <div class="field">
-            <label class="field__label" for="tree-name">Nazwa drzewka</label>
-            <input class="input" type="text" id="tree-name" name="name" value="<?= $e($old['name']) ?>" maxlength="40" required placeholder="np. Matsu" data-label="Nazwa" data-msg="Podaj nazwę drzewka (do 40 znaków)."<?= $invalid('name', 'tree-name') ?>>
+            <label class="field__label" for="tree-name"><?= $t('collection.form.name') ?></label>
+            <input class="input" type="text" id="tree-name" name="name" value="<?= $e($old['name']) ?>" maxlength="40" required placeholder="<?= $t('collection.form.namePlaceholder') ?>" data-label="<?= $label('name') ?>" data-msg="<?= $t('collection.errors.name') ?>"<?= $invalid('name', 'tree-name') ?>>
             <?= $fieldError('name', 'tree-name') ?>
         </div>
         <div class="field">
-            <label class="field__label" for="tree-age">Przybliżony wiek (lata)</label>
-            <input class="input" type="number" id="tree-age" name="age" value="<?= $e($old['age']) ?>" min="1" max="500" inputmode="numeric" required data-label="Wiek" data-msg="Podaj przybliżony wiek w latach (1-500)."<?= $invalid('age', 'tree-age') ?>>
+            <label class="field__label" for="tree-age"><?= $t('collection.form.age') ?></label>
+            <input class="input" type="number" id="tree-age" name="age" value="<?= $e($old['age']) ?>" min="1" max="500" inputmode="numeric" required data-label="<?= $label('age') ?>" data-msg="<?= $t('collection.errors.age') ?>"<?= $invalid('age', 'tree-age') ?>>
             <?= $fieldError('age', 'tree-age') ?>
         </div>
     </div>
 
     <div class="treeform-row">
         <div class="field">
-            <label class="field__label" for="tree-common">Gatunek</label>
-            <input class="input" type="text" id="tree-common" name="commonName" value="<?= $e($old['commonName']) ?>" minlength="2" maxlength="60" required placeholder="np. Jałowiec chiński" data-msg="Podaj gatunek po polsku (2-60 znaków), np. Jałowiec chiński."<?= $invalid('commonName', 'tree-common') ?>>
+            <label class="field__label" for="tree-common"><?= $label('commonName') ?></label>
+            <input class="input" type="text" id="tree-common" name="commonName" value="<?= $e($old['commonName']) ?>" minlength="2" maxlength="60" required placeholder="<?= $t('collection.form.commonPlaceholder') ?>" data-msg="<?= $t('collection.errors.commonName') ?>"<?= $invalid('commonName', 'tree-common') ?>>
             <?= $fieldError('commonName', 'tree-common') ?>
         </div>
         <div class="field">
-            <label class="field__label" for="tree-species">Nazwa łacińska <span class="treeform-optional">(opcjonalnie)</span></label>
-            <input class="input" type="text" id="tree-species" name="species" value="<?= $e($old['species']) ?>" maxlength="60" placeholder="np. Juniperus chinensis" data-label="Nazwa łacińska" data-msg="Nazwa łacińska może mieć do 60 znaków."<?= $invalid('species', 'tree-species') ?>>
+            <label class="field__label" for="tree-species"><?= $label('species') ?> <?= $optional ?></label>
+            <input class="input" type="text" id="tree-species" name="species" value="<?= $e($old['species']) ?>" maxlength="60" placeholder="<?= $t('collection.form.speciesPlaceholder') ?>" data-label="<?= $label('species') ?>" data-msg="<?= $t('collection.errors.species') ?>"<?= $invalid('species', 'tree-species') ?>>
             <?= $fieldError('species', 'tree-species') ?>
         </div>
     </div>
 
-    <fieldset class="treeform-choices" id="tree-category" data-field-group data-msg="Wybierz, czy drzewko jest iglaste, czy liściaste."<?= isset($errors['category']) ? ' aria-describedby="tree-category-error"' : '' ?>>
-        <legend class="field__label">Rodzaj</legend>
+    <fieldset class="treeform-choices" id="tree-category" data-field-group data-msg="<?= $t('collection.errors.category') ?>"<?= isset($errors['category']) ? ' aria-describedby="tree-category-error"' : '' ?>>
+        <legend class="field__label"><?= $label('category') ?></legend>
         <label class="treeform-choice">
             <input class="visually-hidden" type="radio" name="category" value="conifer" required<?= $old['category'] === 'conifer' ? ' checked' : '' ?><?= isset($errors['category']) ? ' aria-invalid="true"' : '' ?>>
-            <span class="treeform-choice__name">Iglaste</span>
-            <span class="treeform-choice__text">sosna, jałowiec, cis</span>
+            <span class="treeform-choice__name"><?= $t('collection.form.conifer') ?></span>
+            <span class="treeform-choice__text"><?= $t('collection.form.coniferHint') ?></span>
         </label>
         <label class="treeform-choice">
             <input class="visually-hidden" type="radio" name="category" value="deciduous" required<?= $old['category'] === 'deciduous' ? ' checked' : '' ?><?= isset($errors['category']) ? ' aria-invalid="true"' : '' ?>>
-            <span class="treeform-choice__name">Liściaste</span>
-            <span class="treeform-choice__text">klon, wiąz, zelkowa</span>
+            <span class="treeform-choice__name"><?= $t('collection.form.deciduous') ?></span>
+            <span class="treeform-choice__text"><?= $t('collection.form.deciduousHint') ?></span>
         </label>
         <?= $fieldError('category', 'tree-category') ?>
     </fieldset>
 
     <div class="treeform-row">
         <div class="field">
-            <label class="field__label" for="tree-style">Styl</label>
-            <select class="select" id="tree-style" name="style" required data-msg="Wybierz styl z listy."<?= $invalid('style', 'tree-style') ?>>
+            <label class="field__label" for="tree-style"><?= $label('style') ?></label>
+            <select class="select" id="tree-style" name="style" required data-msg="<?= $t('collection.errors.style') ?>"<?= $invalid('style', 'tree-style') ?>>
                 <?php foreach ($styles as $name => $description): ?>
                     <option value="<?= $e($name) ?>"<?= $old['style'] === $name ? ' selected' : '' ?>><?= $e($name) ?>: <?= $e(mb_strtolower($description)) ?></option>
                 <?php endforeach; ?>
@@ -116,46 +119,46 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
             <?= $fieldError('style', 'tree-style') ?>
         </div>
         <div class="field">
-            <label class="field__label" for="tree-pot">Donica <span class="treeform-optional">(opcjonalnie)</span></label>
-            <input class="input" type="text" id="tree-pot" name="pot" value="<?= $e($old['pot']) ?>" maxlength="40" placeholder="np. Tokoname" data-label="Donica" data-msg="Opis donicy może mieć do 40 znaków."<?= $invalid('pot', 'tree-pot') ?>>
+            <label class="field__label" for="tree-pot"><?= $label('pot') ?> <?= $optional ?></label>
+            <input class="input" type="text" id="tree-pot" name="pot" value="<?= $e($old['pot']) ?>" maxlength="40" placeholder="<?= $t('collection.form.potPlaceholder') ?>" data-label="<?= $label('pot') ?>" data-msg="<?= $t('collection.errors.pot') ?>"<?= $invalid('pot', 'tree-pot') ?>>
             <?= $fieldError('pot', 'tree-pot') ?>
         </div>
     </div>
 
     <?php /* Stanowisko: obie współrzędne albo żadna. Przycisk lokalizacji pokazuje tree-new.js (bez JS pola wpisuje się ręcznie). */ ?>
     <fieldset class="treeform-location" aria-describedby="tree-location-hint">
-        <legend class="field__label">Stanowisko <span class="treeform-optional">(opcjonalnie)</span></legend>
-        <p class="treeform-hint" id="tree-location-hint">Gdzie stoi drzewko: balkon, ogród, parapet. Od miejsca zależy, ile ma słońca i jak chronić je przed mrozem. Wpisz obie współrzędne w stopniach, np. 52.229 i 21.012, albo zostaw oba pola puste.</p>
+        <legend class="field__label"><?= $t('collection.form.location') ?> <?= $optional ?></legend>
+        <p class="treeform-hint" id="tree-location-hint"><?= $t('collection.form.locationHint') ?></p>
         <div class="treeform-row">
             <div class="field">
-                <label class="field__label" for="tree-lat">Szerokość geograficzna</label>
-                <input class="input" type="number" id="tree-lat" name="latitude" value="<?= $e(str_replace(',', '.', $old['latitude'])) ?>" step="any" min="-90" max="90" inputmode="decimal" placeholder="np. 52.229" data-label="Szerokość geograficzna" data-msg="Szerokość geograficzna to liczba od -90 do 90, np. 52.229." data-coordinate<?= $invalid('latitude', 'tree-lat') ?>>
+                <label class="field__label" for="tree-lat"><?= $label('latitude') ?></label>
+                <input class="input" type="number" id="tree-lat" name="latitude" value="<?= $e(str_replace(',', '.', $old['latitude'])) ?>" step="any" min="-90" max="90" inputmode="decimal" placeholder="<?= $t('collection.form.latPlaceholder') ?>" data-label="<?= $label('latitude') ?>" data-msg="<?= $t('collection.errors.latitude') ?>" data-coordinate<?= $invalid('latitude', 'tree-lat') ?>>
                 <?= $fieldError('latitude', 'tree-lat') ?>
             </div>
             <div class="field">
-                <label class="field__label" for="tree-lng">Długość geograficzna</label>
-                <input class="input" type="number" id="tree-lng" name="longitude" value="<?= $e(str_replace(',', '.', $old['longitude'])) ?>" step="any" min="-180" max="180" inputmode="decimal" placeholder="np. 21.012" data-label="Długość geograficzna" data-msg="Długość geograficzna to liczba od -180 do 180, np. 21.012." data-coordinate<?= $invalid('longitude', 'tree-lng') ?>>
+                <label class="field__label" for="tree-lng"><?= $label('longitude') ?></label>
+                <input class="input" type="number" id="tree-lng" name="longitude" value="<?= $e(str_replace(',', '.', $old['longitude'])) ?>" step="any" min="-180" max="180" inputmode="decimal" placeholder="<?= $t('collection.form.lngPlaceholder') ?>" data-label="<?= $label('longitude') ?>" data-msg="<?= $t('collection.errors.longitude') ?>" data-coordinate<?= $invalid('longitude', 'tree-lng') ?>>
                 <?= $fieldError('longitude', 'tree-lng') ?>
             </div>
         </div>
         <div class="treeform-locate" data-locate hidden>
             <button type="button" class="btn btn--secondary" data-locate-button>
                 <span class="ms" aria-hidden="true">my_location</span>
-                Użyj mojej lokalizacji
+                <?= $t('collection.form.locate') ?>
             </button>
             <p class="treeform-hint treeform-locate__status" role="status" aria-live="polite" data-locate-status></p>
         </div>
     </fieldset>
 
     <div class="field">
-        <label class="field__label" for="tree-photo"><?= $editTree === null ? 'Zdjęcie' : 'Nowe zdjęcie' ?> <span class="treeform-optional">(opcjonalnie)</span></label>
+        <label class="field__label" for="tree-photo"><?= $editTree === null ? $label('photo') : $t('collection.form.newPhoto') ?> <?= $optional ?></label>
         <input class="input treeform-file" type="file" id="tree-photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="tree-photo-hint<?= isset($errors['photo']) ? ' tree-photo-error' : '' ?>"<?= isset($errors['photo']) ? ' aria-invalid="true"' : '' ?> data-tree-photo>
-        <p class="treeform-hint" id="tree-photo-hint">JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem (limit 2 MB). <?= $editTree === null ? 'Bez zdjęcia okaz dostanie zdjęcie zastępcze.' : 'Bez wyboru zostaje obecne zdjęcie; nowe je zastąpi.' ?></p>
+        <p class="treeform-hint" id="tree-photo-hint"><?= $t('collection.form.photoHint') ?> <?= $t($editTree === null ? 'collection.form.photoHintNew' : 'collection.form.photoHintEdit') ?></p>
         <?= $fieldError('photo', 'tree-photo') ?>
     </div>
 
     <div class="treeform-actions">
-        <button type="submit" class="btn btn--primary"><?= $editTree === null ? 'Dodaj do kolekcji' : 'Zapisz zmiany' ?></button>
-        <a href="<?= $e($backUrl) ?>" class="btn btn--ghost">Anuluj</a>
+        <button type="submit" class="btn btn--primary"><?= $t($editTree === null ? 'collection.form.submitNew' : 'collection.form.submitEdit') ?></button>
+        <a href="<?= $e($backUrl) ?>" class="btn btn--ghost"><?= $t('collection.form.cancel') ?></a>
     </div>
 </form>

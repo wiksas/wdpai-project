@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\Service\Translator;
 use App\Support\PolishDate;
 use DateTimeImmutable;
 
@@ -14,16 +15,25 @@ use DateTimeImmutable;
  */
 final class Tree
 {
-    public const STYLES = [
-        'Chokkan' => 'Formalny pion',
-        'Moyogi' => 'Swobodny pion',
-        'Shakan' => 'Pień pochylony',
-        'Kengai' => 'Pełna kaskada',
-        'Hokidachi' => 'Miotła',
-        'Fukinagashi' => 'Smagany wiatrem',
-    ];
+    /** Style korony; opisy są w katalogu `collection.styles` (styles()). */
+    public const STYLES = ['Chokkan', 'Moyogi', 'Shakan', 'Kengai', 'Hokidachi', 'Fukinagashi'];
 
     public const CATEGORIES = ['conifer', 'deciduous'];
+
+    /**
+     * Style z opisami w języku tłumacza (katalog `collection.styles`).
+     *
+     * @return array<string, string>
+     */
+    public static function styles(Translator $translator): array
+    {
+        $styles = [];
+        foreach (self::STYLES as $style) {
+            $styles[$style] = $translator->t('collection.styles.' . $style);
+        }
+
+        return $styles;
+    }
 
     private const DEFAULT_IMAGE = '/images/bonsai-thumb.jpg';
 
@@ -80,33 +90,34 @@ final class Tree
 
     /**
      * Rekord karty okazu w tym samym kształcie co okazy przykładowe. Wilgotność, status i faza wzrostu to wartości
-     * startowe: zmieniają je dopiero zapisy użytkownika (`CollectionService::applyState()`).
+     * startowe: zmieniają je dopiero zapisy użytkownika (`CollectionService::applyState()`). Teksty w języku tłumacza.
      *
      * @return array<string, mixed>
      */
-    public function toRecord(): array
+    public function toRecord(Translator $translator = new Translator()): array
     {
         $now = PolishDate::now();
+        $t = static fn (string $key, array $params = []): string => $translator->t('collection.' . $key, $params);
 
         return [
             'id' => $this->id,
             'name' => $this->name,
             'kanji' => '',
-            'species' => $this->species !== '' ? $this->species : 'gatunek nieokreślony',
+            'species' => $this->species !== '' ? $this->species : $t('tree.unknownSpecies'),
             'commonName' => $this->commonName,
             'category' => $this->category,
-            'ageLabel' => $this->age . ' ' . PolishDate::plural($this->age, 'rok', 'lata', 'lat'),
+            'ageLabel' => $t('tree.age', ['count' => $this->age]),
             'style' => $this->style,
-            'styleDescription' => self::STYLES[$this->style] ?? '',
-            'substrate' => 'nieokreślone',
+            'styleDescription' => in_array($this->style, self::STYLES, true) ? $t('styles.' . $this->style) : '',
+            'substrate' => $t('tree.unknownSubstrate'),
             'substrateMix' => '',
-            'pot' => $this->pot !== '' ? $this->pot : 'nieokreślona',
+            'pot' => $this->pot !== '' ? $this->pot : $t('tree.unknownPot'),
             'potDescription' => '',
             'moisture' => 60,
-            'moistureLabel' => 'Optymalna',
+            'moistureLabel' => $t('state.moisture.optimal'),
             'status' => 'ideal',
-            'statusLabel' => 'Nowy okaz',
-            'lastWatering' => 'brak wpisu',
+            'statusLabel' => $t('tree.statusNew'),
+            'lastWatering' => $t('tree.noWatering'),
             'image' => $this->photoFile !== null ? '/media/' . $this->photoFile : self::DEFAULT_IMAGE,
             'photoFile' => $this->photoFile,
             'inCollectionSince' => (int) $this->createdAt->format('Y'),
@@ -120,18 +131,18 @@ final class Tree
             'action' => null,
             'actionType' => null,
             'phenology' => [
-                'phase' => 'Faza wzrostu zależy od gatunku i pory roku',
-                'description' => 'Kalendarz zabiegów dla gatunków znajdziesz w Studio formowania.',
+                'phase' => $t('tree.phase'),
+                'description' => $t('tree.phaseText'),
             ],
             'vitality' => [
-                'label' => $this->category === 'conifer' ? 'Turgor igieł' : 'Turgor liści',
-                'value' => 'Do oceny',
-                'description' => 'Wgraj zdjęcie w skanerze Kliniki, żeby ocenić kondycję.',
+                'label' => $t($this->category === 'conifer' ? 'tree.turgorNeedles' : 'tree.turgorLeaves'),
+                'value' => $t('tree.toAssess'),
+                'description' => $t('tree.vitalityText'),
             ],
             'recommendation' => [
                 'month' => PolishDate::month($now),
-                'text' => 'Podlewaj, gdy wierzch podłoża zaczyna jaśnieć, i obserwuj nowy przyrost.',
-                'nextStep' => 'Skaner: zrób pierwsze zdjęcie w Klinice',
+                'text' => $t('tree.recommendation'),
+                'nextStep' => $t('tree.nextStep'),
             ],
             'history' => [],
         ];

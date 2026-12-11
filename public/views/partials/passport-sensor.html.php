@@ -5,13 +5,13 @@
  */
 use App\Support\PolishDate;
 
-$sensorAgo = static function (int $timestamp): string {
+$sensorAgo = static function (int $timestamp) use ($translator): string {
     $seconds = max(0, PolishDate::now()->getTimestamp() - $timestamp);
 
     return match (true) {
-        $seconds < 90 => 'przed chwilą',
-        $seconds < 3600 => (int) round($seconds / 60) . ' min temu',
-        $seconds < 86400 => (int) round($seconds / 3600) . ' godz. temu',
+        $seconds < 90 => $translator->t('collection.sensor.ago.now'),
+        $seconds < 3600 => $translator->t('collection.sensor.ago.minutes', ['count' => (int) round($seconds / 60)]),
+        $seconds < 86400 => $translator->t('collection.sensor.ago.hours', ['count' => (int) round($seconds / 3600)]),
         default => PolishDate::dayMonthYear(PolishDate::now()->setTimestamp($timestamp)),
     };
 };
@@ -21,32 +21,32 @@ $calibrated = $sensor !== null && $sensor['dryRaw'] !== null && $sensor['wetRaw'
 ?>
 <section class="passport-sensor" id="passport-sensor" aria-labelledby="passport-sensor-title">
     <header class="passport-section-header">
-        <h2 class="passport-section-header__title" id="passport-sensor-title">Czujnik wilgotności</h2>
+        <h2 class="passport-section-header__title" id="passport-sensor-title"><?= $t('collection.sensor.title') ?></h2>
         <?php if ($sensor !== null): ?>
-            <span class="passport-section-header__count"><?= $e($sensor['name'] !== '' ? $sensor['name'] : 'podłączony') ?></span>
+            <span class="passport-section-header__count"><?= $sensor['name'] !== '' ? $e($sensor['name']) : $t('collection.sensor.connected') ?></span>
         <?php endif; ?>
     </header>
 
     <?php if ($sensor === null): ?>
-        <p class="passport-sensor__lead">Czujnik w donicy wysyła odczyty do aplikacji. Z odczytem okaz pokazuje prawdziwą wilgotność podłoża zamiast wartości startowej, a suche podłoże trafia do listy zabiegów, powiadomień i harmonogramu.</p>
+        <p class="passport-sensor__lead"><?= $t('collection.sensor.lead') ?></p>
         <form action="<?= $treeUrl ?>/sensor" method="POST" class="passport-sensor__add">
             <?php include __DIR__ . '/csrf.html.php'; ?>
             <div class="field">
-                <label class="field__label" for="sensor-name">Nazwa czujnika <span class="passport-sensor__optional">(opcjonalnie)</span></label>
-                <input class="input" type="text" id="sensor-name" name="name" maxlength="40" placeholder="np. ESP32 przy oknie">
+                <label class="field__label" for="sensor-name"><?= $t('collection.sensor.nameLabel') ?> <span class="passport-sensor__optional"><?= $t('collection.optional') ?></span></label>
+                <input class="input" type="text" id="sensor-name" name="name" maxlength="40" placeholder="<?= $t('collection.sensor.namePlaceholder') ?>">
             </div>
             <button type="submit" class="btn btn--tonal">
                 <span class="ms" aria-hidden="true">sensors</span>
-                Dodaj czujnik
+                <?= $t('collection.sensor.add') ?>
             </button>
         </form>
     <?php else: ?>
         <?php if ($sensorToken !== null): ?>
             <div class="passport-sensor__token" role="status">
-                <p class="passport-sensor__token-title">Token czujnika (pokazany tylko teraz)</p>
+                <p class="passport-sensor__token-title"><?= $t('collection.sensor.tokenTitle') ?></p>
                 <code class="passport-sensor__code"><?= $e($sensorToken) ?></code>
-                <p class="passport-sensor__hint">Wpisz go w urządzeniu. W bazie zostaje tylko jego skrót, więc po odświeżeniu strony nie da się go odczytać. Gdy go zgubisz, wystaw nowy.</p>
-                <p class="passport-sensor__hint">Adres do wysyłania odczytów: <code><?= $e($sensorEndpoint) ?></code>. Urządzenie w sieci domowej potrzebuje adresu IP komputera zamiast <code>localhost</code> (np. <code>http://192.168.0.12:8080/api/sensor/readings</code>).</p>
+                <p class="passport-sensor__hint"><?= $t('collection.sensor.tokenHint') ?></p>
+                <p class="passport-sensor__hint"><?= $translator->html('collection.sensor.endpoint', ['endpoint' => '<code>' . $e($sensorEndpoint) . '</code>', 'localhost' => '<code>localhost</code>', 'example' => '<code>http://192.168.0.12:8080/api/sensor/readings</code>']) ?></p>
                 <pre class="passport-sensor__curl">curl -X POST <?= $e($sensorEndpoint) ?> \
   -H "Authorization: Bearer <?= $e($sensorToken) ?>" \
   -H "Content-Type: application/json" \
@@ -55,30 +55,30 @@ $calibrated = $sensor !== null && $sensor['dryRaw'] !== null && $sensor['wetRaw'
         <?php endif; ?>
 
         <?php if ($latest === null): ?>
-            <p class="passport-sensor__status">Czekamy na pierwszy odczyt. Wyślij go z urządzenia lub poleceniem <code>curl</code> z tokenem.</p>
+            <p class="passport-sensor__status"><?= $translator->html('collection.sensor.waiting', ['curl' => '<code>curl</code>']) ?></p>
         <?php else: ?>
             <p class="passport-sensor__status">
-                Ostatni odczyt <?= $e($sensorAgo($latest['at'])) ?>:
-                <strong><?= $latest['percent'] !== null ? (int) $latest['percent'] . '%' : 'wartość surowa ' . (int) $latest['raw'] ?></strong>
+                <?= $t('collection.sensor.last', ['ago' => $sensorAgo($latest['at'])]) ?>
+                <strong><?= $latest['percent'] !== null ? (int) $latest['percent'] . '%' : $t('collection.sensor.raw', ['raw' => (int) $latest['raw']]) ?></strong>
             </p>
             <?php if (!$calibrated): ?>
-                <p class="passport-sensor__hint">Czujnik nie jest skalibrowany, więc aplikacja nie zna jeszcze wilgotności w procentach. Kalibracja to dwa kliknięcia: gdy sonda tkwi w suchym podłożu, zapisz odczyt jako suche; po obfitym podlaniu, gdy odczyt się ustabilizuje, zapisz go jako mokre.</p>
+                <p class="passport-sensor__hint"><?= $t('collection.sensor.uncalibrated') ?></p>
             <?php else: ?>
-                <p class="passport-sensor__hint">Kalibracja: sucho = <?= (int) $sensor['dryRaw'] ?>, mokro = <?= (int) $sensor['wetRaw'] ?>.</p>
+                <p class="passport-sensor__hint"><?= $t('collection.sensor.calibration', ['dry' => (int) $sensor['dryRaw'], 'wet' => (int) $sensor['wetRaw']]) ?></p>
             <?php endif; ?>
 
             <form action="<?= $treeUrl ?>/sensor/calibrate" method="POST" class="passport-sensor__calibrate">
                 <?php include __DIR__ . '/csrf.html.php'; ?>
-                <button type="submit" name="point" value="dry" class="btn btn--tonal btn--sm">Ostatni odczyt = suche (0%)</button>
-                <button type="submit" name="point" value="wet" class="btn btn--tonal btn--sm">Ostatni odczyt = mokre (100%)</button>
+                <button type="submit" name="point" value="dry" class="btn btn--tonal btn--sm"><?= $t('collection.sensor.dry') ?></button>
+                <button type="submit" name="point" value="wet" class="btn btn--tonal btn--sm"><?= $t('collection.sensor.wet') ?></button>
             </form>
 
-            <ul class="passport-sensor__readings" aria-label="Ostatnie odczyty">
+            <ul class="passport-sensor__readings" aria-label="<?= $t('collection.sensor.readings') ?>">
                 <?php foreach ($readings as $reading): ?>
                     <li>
                         <span><?= $e($sensorAgo($reading['at'])) ?></span>
                         <span><?= $reading['percent'] !== null ? (int) $reading['percent'] . '%' : (int) $reading['raw'] ?></span>
-                        <?php if ($reading['percent'] !== null): ?><span class="passport-sensor__raw">surowo <?= (int) $reading['raw'] ?></span><?php endif; ?>
+                        <?php if ($reading['percent'] !== null): ?><span class="passport-sensor__raw"><?= $t('collection.sensor.rawShort', ['raw' => (int) $reading['raw']]) ?></span><?php endif; ?>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -87,26 +87,25 @@ $calibrated = $sensor !== null && $sensor['dryRaw'] !== null && $sensor['wetRaw'
         <div class="passport-sensor__manage">
             <form action="<?= $treeUrl ?>/sensor" method="POST">
                 <?php include __DIR__ . '/csrf.html.php'; ?>
-                <button type="submit" class="btn btn--ghost btn--sm">Wystaw nowy token</button>
+                <button type="submit" class="btn btn--ghost btn--sm"><?= $t('collection.sensor.newToken') ?></button>
             </form>
             <details class="passport-sensor__remove">
-                <summary class="btn btn--ghost btn--sm">Usuń czujnik</summary>
+                <summary class="btn btn--ghost btn--sm"><?= $t('collection.sensor.remove') ?></summary>
                 <form action="<?= $treeUrl ?>/sensor/delete" method="POST">
                     <?php include __DIR__ . '/csrf.html.php'; ?>
-                    <p class="passport-sensor__hint">Odczyty zostaną skasowane, a okaz wróci do wartości startowej.</p>
-                    <button type="submit" class="btn btn--tertiary btn--sm">Tak, usuń czujnik</button>
+                    <p class="passport-sensor__hint"><?= $t('collection.sensor.removeHint') ?></p>
+                    <button type="submit" class="btn btn--tertiary btn--sm"><?= $t('collection.sensor.removeConfirm') ?></button>
                 </form>
             </details>
         </div>
     <?php endif; ?>
 
     <details class="passport-sensor__buy">
-        <summary>Jaki czujnik kupić</summary>
+        <summary><?= $t('collection.sensor.buy.title') ?></summary>
         <ul>
-            <li><strong>Sprawdzony wybór:</strong> płytka ESP32 z Wi-Fi i czujnik pojemnościowy wilgotności gleby (Capacitive Soil Moisture Sensor v1.2 albo DFRobot SEN0193). Razem ok. 40-70 zł, zasilanie z USB lub akumulatora. ESP32 samo wysyła odczyty do aplikacji; przykładowy kod jest w <code>docs/czujnik-wilgotnosci.md</code>.</li>
-            <li><strong>Omiń czujniki rezystancyjne</strong> (widełki FC-28, YL-69): w mokrej ziemi korodują w kilka tygodni i po miesiącu pokazują bzdury.</li>
-            <li><strong>Gotowe czujniki Xiaomi Mi Flora, Zigbee lub Tuya</strong> nie wyślą odczytu do tej aplikacji bez dodatkowej bramki (np. Home Assistant). To więcej konfiguracji, a nie gotowe rozwiązanie.</li>
-            <li><strong>Bonsai ma kłopotliwe podłoże:</strong> w akadamie, pumeksie i lawie czujnik łatwo łapie powietrze, więc wetknij sondę w strefę korzeni i dociśnij podłoże. Skalibruj każdy czujnik osobno: odczyt zależy od donicy i mieszanki.</li>
+            <?php foreach ($translator->group('collection.sensor.buy.items') as $item): ?>
+                <li><strong><?= $e($item['strong']) ?></strong> <?= strtr($e($item['text']), ['{file}' => '<code>docs/czujnik-wilgotnosci.md</code>']) ?></li>
+            <?php endforeach; ?>
         </ul>
     </details>
 </section>

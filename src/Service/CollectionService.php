@@ -33,6 +33,7 @@ final class CollectionService
         private readonly TreeRepository $trees,
         private readonly UserStateRepository $states,
         private readonly SensorRepository $sensors,
+        private readonly Translator $translator = new Translator(),
     ) {
     }
 
@@ -149,7 +150,7 @@ final class CollectionService
             'thirsty' => $critical + $attention,
             'wired' => count(array_filter($trees, static fn (array $t): bool => $t['care'] !== null)),
             'health' => $health,
-            'healthLabel' => $health >= 90 ? 'Optymalna' : ($health >= 75 ? 'Dobra' : 'Wymaga uwagi'),
+            'healthLabel' => $this->t('state.health.' . ($health >= 90 ? 'optimal' : ($health >= 75 ? 'good' : 'attention'))),
             'capacity' => self::CAPACITY,
         ];
     }
@@ -279,9 +280,9 @@ final class CollectionService
     private function owned(int $userId, array $state): array
     {
         $this->importLegacy($userId, $state);
-        $demo = array_filter($this->demoTrees->findAll(), static fn (array $tree): bool => !in_array($tree['id'], $state['removedTrees'], true));
+        $demo = array_filter($this->demoTrees->findAll($this->translator), static fn (array $tree): bool => !in_array($tree['id'], $state['removedTrees'], true));
 
-        return [...array_values($demo), ...array_map(static fn (Tree $tree): array => $tree->toRecord(), $this->trees->findAllForUser($userId))];
+        return [...array_values($demo), ...array_map(fn (Tree $tree): array => $tree->toRecord($this->translator), $this->trees->findAllForUser($userId))];
     }
 
     /**
@@ -349,20 +350,20 @@ final class CollectionService
 
         $wateredAt = $this->todayTimestamp($care['water'] ?? null, $now);
         if ($wateredAt !== null) {
-            $tree['lastWatering'] = 'dzisiaj, ' . $wateredAt->format('H:i');
+            $tree['lastWatering'] = $this->t('state.wateredToday', ['time' => $wateredAt->format('H:i')]);
             $tree['done'] = 'water';
             $tree['moisture'] = max((int) $tree['moisture'], self::WATERED_MOISTURE);
-            $tree['moistureLabel'] = 'Optymalna';
+            $tree['moistureLabel'] = $this->t('state.moisture.optimal');
             $tree['vitality'] = [
                 'label' => $tree['vitality']['label'],
-                'value' => 'Prawidłowy',
-                'description' => 'Podłoże nawodnione, turgor wraca do normy w ciągu kilku godzin.',
+                'value' => $this->t('state.vitalityNormal'),
+                'description' => $this->t('state.wateredText'),
             ];
 
             // Drzewko, dla którego podlanie było „akcją”, wraca do pełni zdrowia i traci alert.
             if ($tree['actionType'] === 'water') {
                 $tree['status'] = 'ideal';
-                $tree['statusLabel'] = 'Idealny';
+                $tree['statusLabel'] = $this->t('state.ideal');
                 $tree['alert'] = null;
                 $tree['action'] = null;
             }
@@ -374,7 +375,7 @@ final class CollectionService
             $tree['action'] = null;
             $tree['done'] = 'adjust';
             $tree['status'] = 'ideal';
-            $tree['statusLabel'] = 'Skorygowano';
+            $tree['statusLabel'] = $this->t('state.adjusted');
         }
         if ($sensor !== null && $sensor['percent'] !== null && $now->getTimestamp() - $sensor['at'] <= self::SENSOR_FRESH_SECONDS) {
             $tree = $this->applySensor($tree, $sensor['percent'], $sensor);
@@ -397,7 +398,7 @@ final class CollectionService
     {
         $tree['sensor'] = $sensor;
         $tree['moisture'] = $percent;
-        $tree['moistureLabel'] = $percent >= self::SENSOR_OK ? 'Optymalna' : ($percent >= self::SENSOR_CRITICAL ? 'Niska' : 'Krytyczna');
+        $tree['moistureLabel'] = $this->t('state.moisture.' . ($percent >= self::SENSOR_OK ? 'optimal' : ($percent >= self::SENSOR_CRITICAL ? 'low' : 'critical')));
 
         if ($tree['status'] === 'shaping') {
             return $tree;
@@ -405,29 +406,37 @@ final class CollectionService
 
         if ($percent < self::SENSOR_CRITICAL) {
             $tree['status'] = 'critical';
-            $tree['statusLabel'] = 'Wymaga podlania';
-            $tree['alert'] = ['title' => 'Czujnik: bardzo sucho', 'text' => 'Odczyt ' . $percent . '% w podłożu. Podlej drzewko i sprawdź, czy woda dociera do korzeni.'];
-            $tree['action'] = 'Zapisz podlanie';
+            $tree['statusLabel'] = $this->t('state.needsWater');
+            $tree['alert'] = ['title' => $this->t('state.sensorDryTitle'), 'text' => $this->t('state.sensorDryText', ['percent' => $percent])];
+            $tree['action'] = $this->t('state.logWater');
             $tree['actionType'] = 'water';
         } elseif ($percent < self::SENSOR_OK) {
             $tree['status'] = 'attention';
-            $tree['statusLabel'] = 'Wymaga działania';
-            $tree['alert'] = ['title' => 'Czujnik: podłoże wysycha', 'text' => 'Odczyt ' . $percent . '% w podłożu. Zaplanuj podlanie na dziś.'];
-            $tree['action'] = 'Zapisz podlanie';
+            $tree['statusLabel'] = $this->t('state.needsAction');
+            $tree['alert'] = ['title' => $this->t('state.sensorLowTitle'), 'text' => $this->t('state.sensorLowText', ['percent' => $percent])];
+            $tree['action'] = $this->t('state.logWater');
             $tree['actionType'] = 'water';
         } elseif ($tree['actionType'] === 'water') {
             $tree['status'] = 'ideal';
-            $tree['statusLabel'] = 'Idealny';
+            $tree['statusLabel'] = $this->t('state.ideal');
             $tree['vitality'] = [
                 'label' => $tree['vitality']['label'],
-                'value' => 'Prawidłowy',
-                'description' => 'Czujnik pokazuje dobrze nawodnione podłoże.',
+                'value' => $this->t('state.vitalityNormal'),
+                'description' => $this->t('state.sensorOkText'),
             ];
             $tree['alert'] = null;
             $tree['action'] = null;
         }
 
         return $tree;
+    }
+
+    /**
+     * @param array<string, string|int> $params
+     */
+    private function t(string $key, array $params = []): string
+    {
+        return $this->translator->t('collection.' . $key, $params);
     }
 
     private function todayTimestamp(mixed $timestamp, DateTimeImmutable $now): ?DateTimeImmutable

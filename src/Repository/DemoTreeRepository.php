@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Service\Translator;
+
 /**
  * Przykładowe okazy 1-4 zapisane w kodzie (nie w bazie): każde konto widzi je w kolekcji, dopóki ich nie ukryje
  * (`removedTrees` w stanie użytkownika). Drzewka dodane przez użytkownika są w tabeli `trees` (`TreeRepository`).
+ * Teksty są tu po polsku; inne języki nakładają na nie gałąź `collection.demo.<id>` katalogu (te same klucze i pozycje list).
  */
 final class DemoTreeRepository
 {
@@ -265,16 +268,26 @@ final class DemoTreeRepository
     /**
      * @return list<array<string, mixed>>
      */
-    public function findAll(): array
+    public function findAll(Translator $translator = new Translator()): array
     {
-        return array_values(self::TREES);
+        $overlay = $this->overlay($translator);
+
+        return array_values(array_map(static fn (array $tree): array => array_replace_recursive($tree, $overlay[$tree['id']] ?? []), self::TREES));
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function findById(int $id): ?array
+    public function findById(int $id, Translator $translator = new Translator()): ?array
     {
-        return self::TREES[$id] ?? null;
+        return isset(self::TREES[$id]) ? array_replace_recursive(self::TREES[$id], $this->overlay($translator)[$id] ?? []) : null;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function overlay(Translator $translator): array
+    {
+        return $translator->language() === Translator::DEFAULT_LANGUAGE ? [] : $translator->group('collection.demo');
     }
 }
