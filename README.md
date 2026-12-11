@@ -397,11 +397,11 @@ Pełny raport z tabelą wyników, checklistą klawiatury i znanymi brakami: [doc
 
 ## Tłumaczenia (PL / EN)
 
-Strony publiczne (`/`), logowanie, rejestracja, potwierdzanie e-maila, wspólne elementy układu (nagłówek, stopka, menu konta, przełącznik motywu, dolna nawigacja) i strony błędów 401/403/404/419/500/503 działają po polsku i po angielsku. Strony aplikacji po zalogowaniu są po polsku.
+Cała aplikacja działa po polsku i po angielsku: strony publiczne, logowanie i rejestracja, strony po zalogowaniu (kolekcja, karta okazu, Klinika, Studio, harmonogram, powiadomienia, administracja), komunikaty i strony błędów. Dane wpisane przez użytkownika (nazwy drzewek, notatki, dziennik) nie są tłumaczone.
 
-- Teksty leżą w katalogach `lang/pl.php` i `lang/en.php` (klucze z kropkami, np. `auth.login.title`), a nie w widokach i kontrolerach. Czyta je `App\Service\Translator` (parametry `{nazwa}`, liczba mnoga przez `count`; brakujący klucz w EN bierze tekst polski).
+- Teksty leżą w katalogach, a nie w widokach i kontrolerach: `lang/pl.php` i `lang/en.php` (strony publiczne, wspólne elementy, błędy) oraz katalogi obszarów aplikacji `lang/pl/<obszar>.php` i `lang/en/<obszar>.php`, dostępne pod kluczem obszaru (np. `lang/en/collection.php` -> `collection.card.title`). Czyta je `App\Service\Translator` (parametry `{nazwa}`, liczba mnoga przez `count`; brakujący klucz w EN bierze tekst polski). Daty (`PolishDate`) też mówią w wybranym języku.
 - Język wybiera przełącznik PL / EN (nagłówek, stopka, strony logowania, menu konta). Formularz `POST /lang` zapisuje ciasteczko `lang` na rok i działa bez JavaScriptu. Domyślny język to polski.
-- Tłumaczone są także komunikaty walidacji i błędów: serwera (rejestracja, logowanie z limitem prób, `/api/register/check`, 419 CSRF, strony błędów) i przeglądarki (`form-validation.js` i inne skrypty czytają teksty z katalogu przez `Komorebi.t()`).
+- Tłumaczone są także komunikaty walidacji i błędów: serwera (rejestracja, logowanie z limitem prób, `/api/register/check`, 419 CSRF, strony błędów) i przeglądarki (skrypty czytają gałąź `js` katalogów przez `Komorebi.t()`, a teksty obszarów przez `Komorebi.t('<obszar>.klucz')`).
 
 ## Deploy
 
