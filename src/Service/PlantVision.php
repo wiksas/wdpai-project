@@ -9,7 +9,7 @@ use App\Support\PolishDate;
 /**
  * Ocena kondycji drzewka ze zdjęcia. Model wizyjny w Ollama (usługa `ollama`) odpowiada tylko „tak/nie” na konkretne
  * pytania o to, co widać (barwa, struktura liści, podłoże, nalot…). Przyczynę (przesuszenie, przelanie, szkodniki…)
- * wyciąga z tych odpowiedzi reguła w `diagnose()`, więc wynik da się wyjaśnić, a polskie teksty pochodzą z szablonów.
+ * wyciąga z tych odpowiedzi reguła w `diagnose()`, więc wynik da się wyjaśnić, a teksty pochodzą z katalogu `clinic.vision` w języku interfejsu.
  *
  * @phpstan-type Analysis array{
  *     plantVisible: bool,
@@ -26,6 +26,7 @@ use App\Support\PolishDate;
  */
 final class PlantVision
 {
+    /** Klucze przyczyn (z polskimi nazwami); teksty w języku interfejsu daje causeLabel(). */
     public const CAUSES = [
         'healthy' => 'Brak widocznych problemów',
         'underwatering' => 'Podejrzenie przesuszenia',
@@ -37,6 +38,7 @@ final class PlantVision
     ];
 
     public const CONDITIONS = ['good', 'watch', 'warning', 'critical'];
+    /** Klucze pewności (z polskimi nazwami); teksty w języku interfejsu daje confidenceLabel(). */
     public const CONFIDENCE = ['low' => 'niska', 'medium' => 'średnia', 'high' => 'wysoka'];
     public const MAX_NOTE = 500;
 
@@ -71,113 +73,54 @@ final class PlantVision
     ];
 
     /**
-     * Odpowiedź „tak” na pytanie: punkty dla przyczyn (p), waga uszkodzenia (s) i opis do pokazania (t).
+     * Odpowiedź „tak” na pytanie: punkty dla przyczyn (p) i waga uszkodzenia (s); opis jest w katalogu `clinic.vision.signals.<klucz>`.
      *
-     * @var array<string, array{p: array<string, int>, s: int, t: string}>
+     * @var array<string, array{p: array<string, int>, s: int}>
      */
     private const SIGNALS = [
-        'yellow' => ['p' => ['overwatering' => 1, 'nutrients' => 1], 's' => 2, 't' => 'Wiele liści lub igieł żółknie'],
-        'pale' => ['p' => ['nutrients' => 2], 's' => 1, 't' => 'Zieleń jest blada i wyblakła'],
-        'brown' => ['p' => ['underwatering' => 1], 's' => 3, 't' => 'Wiele liści lub igieł jest brązowych lub przypalonych'],
-        'crisp' => ['p' => ['underwatering' => 3], 's' => 2, 't' => 'Liście lub igły są suche, kruche i papierowe'],
-        'limp' => ['p' => ['overwatering' => 2, 'underwatering' => 1], 's' => 2, 't' => 'Liście są miękkie i oklapnięte'],
-        'mushy' => ['p' => ['overwatering' => 3], 's' => 3, 't' => 'Są czarne lub ciemnobrązowe, miękkie fragmenty'],
-        'tips' => ['p' => ['underwatering' => 1], 's' => 1, 't' => 'Przebarwienia zaczynają się od końców igieł i brzegów liści'],
-        'inner' => ['p' => ['overwatering' => 2], 's' => 1, 't' => 'Przebarwienia zaczynają się od starszych, wewnętrznych lub dolnych liści'],
-        'drop' => ['p' => [], 's' => 2, 't' => 'Drzewko straciło dużo liści albo ma gołe gałęzie'],
-        'soilDry' => ['p' => ['underwatering' => 3], 's' => 1, 't' => 'Podłoże jest jasne, suche lub spękane'],
-        'soilWet' => ['p' => ['overwatering' => 3], 's' => 1, 't' => 'Podłoże jest ciemne, przemoczone albo porośnięte mchem lub pleśnią'],
-        'trunkRot' => ['p' => ['overwatering' => 3], 's' => 2, 't' => 'Podstawa pnia jest ciemna i miękka'],
-        'coating' => ['p' => ['pests_or_disease' => 4], 's' => 2, 't' => 'Na liściach widać mączysty nalot albo plamy z obwódką'],
-        'insects' => ['p' => ['pests_or_disease' => 4], 's' => 2, 't' => 'Widać owady, pajęczynki lub lepkie tarczki'],
-        'oneSide' => ['p' => ['light_or_heat' => 3], 's' => 2, 't' => 'Uszkodzenia są tylko po stronie nasłonecznionej'],
-    ];
-
-    private const ACTIONS = [
-        'healthy' => [
-            'Nie zmieniaj obecnej pielęgnacji',
-            'Podlewaj, gdy wierzch podłoża zaczyna jaśnieć',
-            'Powtórz skan za dwa tygodnie, żeby wychwycić zmiany',
-        ],
-        'underwatering' => [
-            'Zanurz doniczkę w wodzie na 10-15 minut, aż przestaną wychodzić bąbelki',
-            'Na 2-3 dni odstaw drzewko z pełnego słońca i wiatru',
-            'Nie przycinaj suchych gałązek od razu, część może się odbić',
-            'Odtąd podlewaj, gdy wierzch podłoża zaczyna jaśnieć',
-            'Nie nawoź, dopóki drzewko się nie odbije',
-        ],
-        'overwatering' => [
-            'Wstrzymaj podlewanie, aż podłoże przeschnie na 1-2 cm w głąb',
-            'Upewnij się, że woda swobodnie wycieka przez otwory w doniczce',
-            'Zdejmij drzewko z podstawki i postaw w jasnym, przewiewnym miejscu',
-            'Nie nawoź, dopóki drzewko się nie odbije',
-        ],
-        'pests_or_disease' => [
-            'Odizoluj drzewko od innych roślin',
-            'Obejrzyj lupą spód liści i gałązek, zbierz szkodniki ręcznie',
-            'Usuń mocno porażone liście i wyrzuć je poza kompost',
-            'Powtórz oględziny po tygodniu',
-        ],
-        'light_or_heat' => [
-            'W najgorętszych godzinach daj drzewku cień lub rozproszone światło',
-            'Podlewaj rano i sprawdzaj podłoże dwa razy dziennie w upał',
-            'Zostaw poparzone liście, aż pojawi się nowy przyrost',
-            'Obracaj drzewko co kilka dni, żeby słońce padało równomiernie',
-        ],
-        'nutrients' => [
-            'Podlewaj wodą odstaną lub miękką, bez wapnia',
-            'Zastosuj nawóz do bonsai z żelazem i mikroelementami',
-            'Nawóz podawaj na wilgotne podłoże, w połowie dawki z etykiety',
-            'Przesadź drzewko, jeśli podłoże nie było wymieniane od 2-3 lat',
-        ],
-        'unclear' => [
-            'Wbij patyczek lub palec na 2-3 cm w podłoże i oceń wilgotność',
-            'Podlej dopiero wtedy, gdy podłoże jest suche na głębokość palca',
-            'Zrób ostre zdjęcie liści i wierzchu podłoża w świetle dziennym',
-            'Za 2-3 dni powtórz skan i porównaj wyniki',
-        ],
-    ];
-
-    private const VERIFY = [
-        'healthy' => '',
-        'underwatering' => 'Wbij patyczek na 5 cm w podłoże. Jeśli wyjdzie suchy i jasny, drzewko jest przesuszone.',
-        'overwatering' => 'Wbij patyczek na 5 cm w podłoże. Jeśli wyjdzie ciemny, mokry i oblepiony ziemią, podłoże jest przelane.',
-        'pests_or_disease' => 'Potrząśnij gałązką nad białą kartką: drobne, poruszające się kropki to szkodniki.',
-        'light_or_heat' => 'Sprawdź, czy uszkodzenia są tylko po stronie nasłonecznionej.',
-        'nutrients' => 'Sprawdź, czy młode liście są blade z zielonymi nerwami, a podłoże ma normalną wilgotność.',
-        'unclear' => 'Weź doniczkę w ręce: lekka oznacza suche podłoże, ciężka i chłodna mokre.',
-    ];
-
-    private const SUMMARY = [
-        'underwatering' => 'Objawy wskazują na przesuszenie',
-        'overwatering' => 'Objawy wskazują na przelanie',
-        'pests_or_disease' => 'Na zdjęciu widać ślady szkodników lub choroby',
-        'light_or_heat' => 'Uszkodzenia wyglądają na poparzenie słońcem lub upał',
-        'nutrients' => 'Objawy przypominają niedobór składników pokarmowych',
+        'yellow' => ['p' => ['overwatering' => 1, 'nutrients' => 1], 's' => 2],
+        'pale' => ['p' => ['nutrients' => 2], 's' => 1],
+        'brown' => ['p' => ['underwatering' => 1], 's' => 3],
+        'crisp' => ['p' => ['underwatering' => 3], 's' => 2],
+        'limp' => ['p' => ['overwatering' => 2, 'underwatering' => 1], 's' => 2],
+        'mushy' => ['p' => ['overwatering' => 3], 's' => 3],
+        'tips' => ['p' => ['underwatering' => 1], 's' => 1],
+        'inner' => ['p' => ['overwatering' => 2], 's' => 1],
+        'drop' => ['p' => [], 's' => 2],
+        'soilDry' => ['p' => ['underwatering' => 3], 's' => 1],
+        'soilWet' => ['p' => ['overwatering' => 3], 's' => 1],
+        'trunkRot' => ['p' => ['overwatering' => 3], 's' => 2],
+        'coating' => ['p' => ['pests_or_disease' => 4], 's' => 2],
+        'insects' => ['p' => ['pests_or_disease' => 4], 's' => 2],
+        'oneSide' => ['p' => ['light_or_heat' => 3], 's' => 2],
     ];
 
     /**
-     * Wskazówki z opisu właściciela: wzorzec, punkty dla przyczyn, tekst pokazywany w ocenie i zalecenie.
-     * Wzorce są celowo wąskie; zaprzeczenie tuż przed trafieniem („nie przelewam”) je wyłącza.
+     * Wskazówki z opisu właściciela (po polsku albo po angielsku): wzorzec, punkty dla przyczyn, klucz tekstu
+     * w `clinic.vision.note` i klucz zalecenia. Wzorce są celowo wąskie; zaprzeczenie tuż przed trafieniem
+     * („nie przelewam”, "I didn't overwater") je wyłącza.
      */
     private const NOTE_SIGNALS = [
-        ['/nie podlewa\w*|zapomnia\w+ (?:o )?podla\w+|dawno nie podla\w*|wyschn\w+|przeschn\w+|bardzo suche|suche podłoże/u', ['underwatering' => 2], 'Z opisu: drzewko mogło być podlewane za rzadko', null],
-        ['/przel[ae]\w+|zala\w+|zalewa\w*|stoi w wodzie|(?:codziennie|bardzo często|często) podlewa\w*|podlewa\w* (?:codziennie|bardzo często|często|co dzień)|mokre podłoże|stale mokre/u', ['overwatering' => 2], 'Z opisu: drzewko mogło być podlewane zbyt często', null],
-        ['/szkodnik\w*|mszyc\w*|przędzior\w*|pajęczyn\w*|tarczni\w*|mączni\w*|owad\w*|pleśń|pleśni\w*|grzyb\w*/u', ['pests_or_disease' => 2], 'Z opisu: zauważono ślady szkodników lub choroby', null],
-        ['/słońc\w*|poparz\w*|upał\w*|nasłonecznion\w*/u', ['light_or_heat' => 2], 'Z opisu: drzewko było narażone na słońce lub upał', null],
-        ['/(?:nie )?nawo[zż]\w*|chloroz\w*/u', ['nutrients' => 1], 'Z opisu: warto sprawdzić nawożenie', null],
-        ['/przesadz\w*/u', [], 'Z opisu: niedawne przesadzanie osłabia drzewko i może tłumaczyć objawy', 'Po przesadzaniu daj drzewku 2-3 tygodnie spokoju: półcień, bez nawozu i cięcia'],
-        ['/przestawi\w+|przenios\w+|nowe miejsce|zmian\w+ miejsca/u', [], 'Z opisu: zmiana miejsca bywa dla drzewka stresem', null],
-        ['/mróz\w*|przymrozk\w*|zimn\w+ noc\w*/u', [], 'Z opisu: chłód lub mróz mógł uszkodzić drzewko', null],
+        ['/nie podlewa\w*|zapomnia\w+ (?:o )?podla\w+|dawno nie podla\w*|wyschn\w+|przeschn\w+|bardzo suche|suche podłoże|forgot (?:to )?water\w*|forgotten to water|underwater\w*|(?:haven\'t|hasn\'t|have not|has not|didn\'t|did not|not) (?:been )?water\w*|dried out|dry soil|bone dry|very dry/u', ['underwatering' => 2], 'underwatering', null],
+        ['/przel[ae]\w+|zala\w+|zalewa\w*|stoi w wodzie|(?:codziennie|bardzo często|często) podlewa\w*|podlewa\w* (?:codziennie|bardzo często|często|co dzień)|mokre podłoże|stale mokre|overwater\w*|over-water\w*|waterlogged|(?:standing|sitting|sits|stands) in water|water\w* (?:it )?(?:every day|daily|too often|too much|a lot)|(?:every day|daily) water\w*|soggy|wet soil|always wet|constantly wet/u', ['overwatering' => 2], 'overwatering', null],
+        ['/szkodnik\w*|mszyc\w*|przędzior\w*|pajęczyn\w*|tarczni\w*|mączni\w*|owad\w*|pleśń|pleśni\w*|grzyb\w*|pests?\b|aphids?|spider mites?|mites?\b|webbing|scale insects?|mildew|insects?|mould\w*|mold\w*|fung\w*/u', ['pests_or_disease' => 2], 'pests', null],
+        ['/słońc\w*|poparz\w*|upał\w*|nasłonecznion\w*|\bsun\w*|scorch\w*|heatwave|heat wave|\bhot\b/u', ['light_or_heat' => 2], 'sun', null],
+        ['/(?:nie )?nawo[zż]\w*|chloroz\w*|fertili[sz]\w*|\bfed\b|feeding|chlorosis/u', ['nutrients' => 1], 'feeding', null],
+        ['/przesadz\w*|repot\w*/u', [], 'repotted', 'repottedAction'],
+        ['/przestawi\w+|przenios\w+|nowe miejsce|zmian\w+ miejsca|\bmoved\b|new (?:spot|place|location)|change of (?:location|place)/u', [], 'moved', null],
+        ['/mróz\w*|przymrozk\w*|zimn\w+ noc\w*|frost\w*|freez\w*|cold nights?/u', [], 'frost', null],
     ];
+
+    /** Zaprzeczenie tuż przed trafieniem (najwyżej jedno słowo przerwy) wyłącza wskazówkę. */
+    private const NEGATION = '/(?:\bnie|\bnot|\bnever|\bno|\b(?:don|didn|doesn|isn|wasn|haven|hasn|won)[\'’]t)\s+(?:[\w\'’]+\s+)?$/u';
 
     /**
      * @return array{points: array<string, int>, hints: list<string>, actions: list<string>}
      */
-    private static function noteSignals(string $note): array
+    private static function noteSignals(string $note, Translator $translator): array
     {
         $result = ['points' => [], 'hints' => [], 'actions' => []];
-        $text = mb_strtolower(trim($note));
+        $text = str_replace('’', "'", mb_strtolower(trim($note)));
         if ($text === '') {
             return $result;
         }
@@ -189,7 +132,7 @@ final class PlantVision
             $affirmed = false;
             foreach ($matches[0] as [, $offset]) {
                 $before = mb_strcut($text, max(0, $offset - 24), min($offset, 24));
-                if (preg_match('/\bnie\s+(?:\w+\s+)?$/u', $before) !== 1) {
+                if (preg_match(self::NEGATION, $before) !== 1) {
                     $affirmed = true;
                     break;
                 }
@@ -197,25 +140,39 @@ final class PlantVision
             if (!$affirmed) {
                 continue;
             }
-            $result['hints'][] = $hint;
+            $result['hints'][] = $translator->t('clinic.vision.note.' . $hint);
             foreach ($points as $cause => $value) {
                 $result['points'][$cause] = ($result['points'][$cause] ?? 0) + $value;
             }
             if ($action !== null) {
-                $result['actions'][] = $action;
+                $result['actions'][] = $translator->t('clinic.vision.note.' . $action);
             }
         }
 
         return $result;
     }
 
-    public function __construct(private readonly OllamaClient $client)
-    {
+    public function __construct(
+        private readonly OllamaClient $client,
+        private readonly Translator $translator = new Translator(),
+    ) {
     }
 
-    public static function fromEnvironment(): self
+    public static function fromEnvironment(?Translator $translator = null): self
     {
-        return new self(OllamaClient::fromEnvironment());
+        return new self(OllamaClient::fromEnvironment(), $translator ?? new Translator());
+    }
+
+    /** Nazwa przyczyny w języku interfejsu (pusta dla nieznanego klucza). */
+    public static function causeLabel(string $cause, ?Translator $translator = null): string
+    {
+        return isset(self::CAUSES[$cause]) ? ($translator ?? new Translator())->t('clinic.vision.causes.' . $cause) : '';
+    }
+
+    /** Nazwa pewności wyniku w języku interfejsu; nieznany klucz daje „niska”. */
+    public static function confidenceLabel(string $confidence, ?Translator $translator = null): string
+    {
+        return ($translator ?? new Translator())->t('clinic.vision.confidence.' . (isset(self::CONFIDENCE[$confidence]) ? $confidence : 'low'));
     }
 
     /**
@@ -227,7 +184,7 @@ final class PlantVision
     {
         $image = @file_get_contents($imagePath);
         if ($image === false || $image === '') {
-            throw new VisionException('Nie udało się odczytać zdjęcia do analizy.');
+            throw new VisionException($this->translator->t('clinic.vision.readError'));
         }
 
         $focus = self::FOCUS[$part] ?? self::FOCUS['leaves'];
@@ -239,22 +196,24 @@ final class PlantVision
         $answers = self::parseAnswers($text);
         if (!isset($answers['plant'])) {
             error_log('PlantVision: model returned unusable answers: ' . substr($text, 0, 300));
-            throw new VisionException('Model nie zwrócił czytelnego wyniku. Spróbuj z ostrzejszym zdjęciem.');
+            throw new VisionException($this->translator->t('clinic.vision.unusable'));
         }
 
-        return self::diagnose($answers, $note);
+        return self::diagnose($answers, $note, $this->translator);
     }
 
     /**
-     * Zamienia odpowiedzi „tak/nie” i opis właściciela na ocenę: przyczyna, powaga, pewność oraz polskie opisy i zalecenia.
+     * Zamienia odpowiedzi „tak/nie” i opis właściciela na ocenę: przyczyna, powaga, pewność oraz opisy i zalecenia
+     * w języku tłumacza (domyślnie polskim).
      * Opis nie zmienia tego, co widać na zdjęciu: dodaje punkty przyczynom, które wymienia (np. „nie podlewałem od tygodnia”),
      * więc rozstrzyga niejasny wynik, a zgodność z objawami na zdjęciu podnosi pewność.
      *
      * @param array<string, bool> $answers pytanie (klucz z QUESTIONS) => odpowiedź
      * @return Analysis
      */
-    public static function diagnose(array $answers, string $note = ''): array
+    public static function diagnose(array $answers, string $note = '', ?Translator $translator = null): array
     {
+        $t = $translator ?? new Translator();
         if (($answers['plant'] ?? false) !== true) {
             return [
                 'plantVisible' => false,
@@ -262,9 +221,9 @@ final class PlantVision
                 'vitality' => 0,
                 'cause' => 'unclear',
                 'confidence' => 'low',
-                'summary' => 'Na zdjęciu nie widać wyraźnie drzewka, więc nie ma czego oceniać.',
+                'summary' => $t->t('clinic.vision.summary.noPlant'),
                 'observations' => [],
-                'actions' => ['Zrób zbliżenie liści lub igieł w świetle dziennym i powtórz skan'],
+                'actions' => [$t->t('clinic.vision.extra.noPlant')],
                 'verify' => '',
                 'noteHints' => [],
             ];
@@ -277,7 +236,7 @@ final class PlantVision
             if (($answers[$id] ?? false) !== true) {
                 continue;
             }
-            $found[] = $signal['t'];
+            $found[] = $t->t('clinic.vision.signals.' . $id);
             $severity += $signal['s'];
             foreach ($signal['p'] as $cause => $points) {
                 $scores[$cause] += $points;
@@ -285,7 +244,7 @@ final class PlantVision
         }
 
         $photoScores = $scores;
-        $noteSignals = self::noteSignals($note);
+        $noteSignals = self::noteSignals($note, $t);
         foreach ($noteSignals['points'] as $cause => $points) {
             $scores[$cause] += $points;
         }
@@ -316,13 +275,13 @@ final class PlantVision
         }
 
         $observations = $found === []
-            ? ['Liście lub igły są zielone i jędrne, bez przebarwień', 'Nie widać nalotu, plam ani szkodników']
+            ? array_values($t->group('clinic.vision.healthyObservations'))
             : array_slice($found, 0, 5);
-        $actions = self::actions($cause, $answers);
+        $actions = self::actions($cause, $answers, $t);
         array_splice($actions, 1, 0, $noteSignals['actions']);
         if ($blurry) {
-            $observations[] = 'Zdjęcie jest nieostre, ciemne lub zbyt dalekie, więc wynik jest mniej pewny';
-            $actions[] = 'Powtórz skan na ostrzejszym zdjęciu w świetle dziennym';
+            $observations[] = $t->t('clinic.vision.blurryObservation');
+            $actions[] = $t->t('clinic.vision.extra.blurry');
         }
 
         return [
@@ -331,10 +290,10 @@ final class PlantVision
             'vitality' => $cause === 'healthy' ? 92 : max(5, 88 - $severity * 7),
             'cause' => $cause,
             'confidence' => $confidence,
-            'summary' => self::summary($cause, $found, $scores),
+            'summary' => self::summary($cause, $found, $scores, $t),
             'observations' => array_slice($observations, 0, 6),
             'actions' => array_slice($actions, 0, 5),
-            'verify' => self::VERIFY[$cause],
+            'verify' => $cause === 'healthy' ? '' : $t->t('clinic.vision.verify.' . $cause),
             'noteHints' => $noteSignals['hints'],
         ];
     }
@@ -381,8 +340,9 @@ final class PlantVision
      * @param Analysis $current
      * @return array{status: string, label: string, text: string, previousAt: int, previousVitality: int, vitalityDelta: int}
      */
-    public static function progress(array $previous, array $current, int $previousAt): array
+    public static function progress(array $previous, array $current, int $previousAt, ?Translator $translator = null): array
     {
+        $t = $translator ?? new Translator();
         $delta = $current['vitality'] - $previous['vitality'];
         $resolved = array_values(array_diff($previous['observations'], $current['observations']));
         $appeared = array_values(array_diff($current['observations'], $previous['observations']));
@@ -391,21 +351,27 @@ final class PlantVision
             + max(-1, min(1, count($resolved) - count($appeared)));
         $status = $score >= 2 ? 'improved' : ($score <= -2 ? 'worse' : 'unchanged');
 
-        $parts = ['Poprzedni skan: ' . PolishDate::dayMonthYear(PolishDate::now()->setTimestamp($previousAt)) . ' (' . PolishDate::ago($previousAt) . ').'];
-        $parts[] = 'Wskaźnik kondycji ' . $previous['vitality'] . ' → ' . $current['vitality'] . '/100.';
+        $parts = [$t->t('clinic.vision.progress.previous', [
+            'date' => PolishDate::dayMonthYear(PolishDate::now()->setTimestamp($previousAt)),
+            'ago' => PolishDate::ago($previousAt),
+        ])];
+        $parts[] = $t->t('clinic.vision.progress.vitality', ['before' => $previous['vitality'], 'after' => $current['vitality']]);
         if ($previous['cause'] !== $current['cause']) {
-            $parts[] = 'Wcześniej: ' . mb_strtolower(self::CAUSES[$previous['cause']]) . ', teraz: ' . mb_strtolower(self::CAUSES[$current['cause']]) . '.';
+            $parts[] = $t->t('clinic.vision.progress.cause', [
+                'before' => mb_strtolower(self::causeLabel($previous['cause'], $t)),
+                'after' => mb_strtolower(self::causeLabel($current['cause'], $t)),
+            ]);
         }
         if ($resolved !== []) {
-            $parts[] = 'Ustąpiło: ' . mb_strtolower(implode('; ', array_slice($resolved, 0, 2))) . '.';
+            $parts[] = $t->t('clinic.vision.progress.resolved', ['items' => mb_strtolower(implode('; ', array_slice($resolved, 0, 2)))]);
         }
         if ($appeared !== []) {
-            $parts[] = 'Nowe objawy: ' . mb_strtolower(implode('; ', array_slice($appeared, 0, 2))) . '.';
+            $parts[] = $t->t('clinic.vision.progress.appeared', ['items' => mb_strtolower(implode('; ', array_slice($appeared, 0, 2)))]);
         }
 
         return [
             'status' => $status,
-            'label' => ['improved' => 'Poprawa', 'worse' => 'Pogorszenie', 'unchanged' => 'Bez wyraźnych zmian'][$status],
+            'label' => $t->t('clinic.vision.progress.' . $status),
             'text' => implode(' ', $parts),
             'previousAt' => $previousAt,
             'previousVitality' => $previous['vitality'],
@@ -450,23 +416,23 @@ final class PlantVision
      * @param array<string, bool> $answers
      * @return list<string>
      */
-    private static function actions(string $cause, array $answers): array
+    private static function actions(string $cause, array $answers, Translator $t): array
     {
-        $actions = self::ACTIONS[$cause];
+        $actions = array_values($t->group('clinic.vision.actions.' . $cause));
 
         if ($cause === 'pests_or_disease') {
             $treatment = ($answers['coating'] ?? false) === true && ($answers['insects'] ?? false) !== true
-                ? 'Opryskaj preparatem grzybobójczym, bez moczenia liści przy podlewaniu'
-                : 'Opryskaj preparatem na danego szkodnika, najlepiej wieczorem';
+                ? $t->t('clinic.vision.extra.fungicide')
+                : $t->t('clinic.vision.extra.pesticide');
             array_splice($actions, 2, 0, [$treatment]);
         }
 
         if ($cause === 'overwatering') {
             if (($answers['soilWet'] ?? false) === true) {
-                array_splice($actions, 3, 0, ['Zbierz mech i pleśń z powierzchni podłoża']);
+                array_splice($actions, 3, 0, [$t->t('clinic.vision.extra.moss')]);
             }
             if (($answers['trunkRot'] ?? false) === true || ($answers['mushy'] ?? false) === true) {
-                array_splice($actions, 3, 0, ['Przy czarnych, miękkich korzeniach przesadź w świeży, przepuszczalny grys']);
+                array_splice($actions, 3, 0, [$t->t('clinic.vision.extra.repotRot')]);
             }
         }
 
@@ -477,16 +443,14 @@ final class PlantVision
      * @param list<string> $found
      * @param array<string, int> $scores
      */
-    private static function summary(string $cause, array $found, array $scores): string
+    private static function summary(string $cause, array $found, array $scores, Translator $t): string
     {
         if ($cause === 'healthy') {
-            return 'Na zdjęciu nie widać objawów przesuszenia, przelania ani szkodników.';
+            return $t->t('clinic.vision.summary.healthy');
         }
 
         if ($cause === 'unclear') {
-            return $scores['underwatering'] >= 2 && $scores['overwatering'] >= 2
-                ? 'Objawy są sprzeczne: pasują zarówno do przesuszenia, jak i do przelania. Sprawdź podłoże, zanim podlejesz.'
-                : 'Zdjęcie nie pozwala wskazać przyczyny. Sprawdź podłoże i powtórz skan z lepszym ujęciem.';
+            return $t->t('clinic.vision.summary.' . ($scores['underwatering'] >= 2 && $scores['overwatering'] >= 2 ? 'contradictory' : 'unclear'));
         }
 
         $reasons = array_map(
@@ -494,7 +458,7 @@ final class PlantVision
             array_slice($found, 0, 3),
         );
 
-        return self::SUMMARY[$cause] . ($reasons === [] ? '.' : ': ' . implode('; ', $reasons) . '.');
+        return $t->t('clinic.vision.summary.' . $cause) . ($reasons === [] ? '.' : ': ' . implode('; ', $reasons) . '.');
     }
 
     /**

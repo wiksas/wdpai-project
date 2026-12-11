@@ -33,7 +33,7 @@
 
         tools.hidden = false;
         if (hint) {
-            hint.textContent = 'Kliknij zdjęcie albo użyj przycisków, żeby je powiększyć. Przeciągnij, żeby przesunąć (na klawiaturze strzałki).';
+            hint.textContent = K.t('clinic.zoomHint');
         }
         img.draggable = false;
 
@@ -160,7 +160,7 @@
         status.hidden = true;
 
         if (!result.ok) {
-            K.toast(result.data.message ?? 'Nie udało się ocenić ponownie. Spróbuj za chwilę.', 'error');
+            K.toast(result.data.message ?? K.t('clinic.reassessFailed'), 'error');
             return;
         }
 
