@@ -196,7 +196,7 @@
             void badge.offsetWidth;
             badge.style.animation = '';
         }
-        summary?.setAttribute('aria-label', count > 0 ? `Powiadomienia (${count} nowych)` : 'Powiadomienia');
+        summary?.setAttribute('aria-label', count > 0 ? t('app.notifications.labelUnread', { count }) : t('app.notifications.label'));
         doc.querySelector('[data-notif-read-all] button')?.toggleAttribute('disabled', count <= 0);
     }
 

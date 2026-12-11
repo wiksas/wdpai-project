@@ -22,6 +22,7 @@ use App\Service\ScheduleService;
 use App\Service\Session;
 use App\Service\SecurityHeaders;
 use App\Service\Translator;
+use App\Support\PolishDate;
 
 class AppController
 {
@@ -37,6 +38,14 @@ class AppController
     private ?ScheduleService $schedule = null;
     private ?Translator $translator = null;
 
+    /**
+     * Daty (nazwy dni i miesięcy, „dziś”, „za 3 dni”) w języku interfejsu, zanim akcja zbuduje jakiekolwiek dane.
+     */
+    public function __construct()
+    {
+        PolishDate::useLanguage($this->translator()->language());
+    }
+
     protected function session(): Session
     {
         return $this->session ??= new Session();
@@ -50,7 +59,7 @@ class AppController
 
     protected function auth(): AuthService
     {
-        return $this->auth ??= new AuthService($this->userRepository(), $this->session());
+        return $this->auth ??= new AuthService($this->userRepository(), $this->session(), $this->translator());
     }
 
     protected function emailVerification(): EmailVerification
@@ -83,17 +92,17 @@ class AppController
 
     protected function collection(): CollectionService
     {
-        return $this->collection ??= new CollectionService(new DemoTreeRepository(), new TreeRepository(), $this->states(), new SensorRepository());
+        return $this->collection ??= new CollectionService(new DemoTreeRepository(), new TreeRepository(), $this->states(), new SensorRepository(), $this->translator());
     }
 
     protected function schedule(): ScheduleService
     {
-        return $this->schedule ??= new ScheduleService($this->collection());
+        return $this->schedule ??= new ScheduleService($this->collection(), $this->translator());
     }
 
     protected function notifications(): NotificationService
     {
-        return new NotificationService($this->collection(), $this->schedule(), $this->states());
+        return new NotificationService($this->collection(), $this->schedule(), $this->states(), $this->translator());
     }
 
     /**

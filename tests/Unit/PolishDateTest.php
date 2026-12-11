@@ -9,6 +9,11 @@ use Tests\TestCase;
 
 final class PolishDateTest extends TestCase
 {
+    public function tearDown(): void
+    {
+        PolishDate::useLanguage('pl');
+    }
+
     public function testPluralUsesSingularOnlyForOne(): void
     {
         $this->assertSame('rok', PolishDate::plural(1, 'rok', 'lata', 'lat'));
@@ -43,5 +48,40 @@ final class PolishDateTest extends TestCase
         foreach ([null, '', '2026-02-30', '2026-13-01', '04-05-2026', '2026-5-4', '2026-05-04x'] as $value) {
             $this->assertNull(PolishDate::parse($value), var_export($value, true));
         }
+    }
+
+    public function testFormatsDatesInPolishByDefault(): void
+    {
+        $date = PolishDate::parse('2026-05-03');
+
+        $this->assertSame('Niedziela, 3 maja', PolishDate::full($date));
+        $this->assertSame('3 maja 2026', PolishDate::dayMonthYear($date));
+        $this->assertSame('ND', PolishDate::dayShort($date));
+        $this->assertSame('maju', PolishDate::monthLocative($date));
+        $this->assertSame('za 8 dni', PolishDate::inDays(8));
+    }
+
+    public function testFormatsDatesInEnglish(): void
+    {
+        PolishDate::useLanguage('en');
+        $date = PolishDate::parse('2026-05-03');
+
+        $this->assertSame('Sunday, May 3', PolishDate::full($date));
+        $this->assertSame('May 3, 2026', PolishDate::dayMonthYear($date));
+        $this->assertSame('SU', PolishDate::dayShort($date));
+        $this->assertSame('May', PolishDate::monthGenitive($date));
+        $this->assertSame('May', PolishDate::monthLocative($date));
+        $this->assertSame('in 8 days', PolishDate::inDays(8));
+        $this->assertSame('tomorrow', PolishDate::inDays(1));
+        $this->assertSame('yesterday', PolishDate::ago(PolishDate::today()->modify('-1 day')->getTimestamp()));
+        $this->assertSame('3 days ago', PolishDate::ago(PolishDate::today()->modify('-3 days')->getTimestamp()));
+    }
+
+    public function testUnknownLanguageFallsBackToPolish(): void
+    {
+        PolishDate::useLanguage('de');
+
+        $this->assertSame('pl', PolishDate::language());
+        $this->assertSame('jutro', PolishDate::inDays(1));
     }
 }

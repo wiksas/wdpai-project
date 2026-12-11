@@ -32,13 +32,7 @@
     let shownQuery = null; // fraza, której wynik jest w panelu (ponowne otwarcie bez nowego żądania)
     let active = -1;
 
-    const plural = (n, one, few, many) => {
-        if (n === 1) {
-            return one;
-        }
-        const tens = n % 100;
-        return n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many;
-    };
+    const t = K.t;
     const queryOf = () => input.value.trim();
     const allResultsUrl = (query) => `${form.getAttribute('action')}?${new URLSearchParams({ q: query })}`;
     const options = () => [...list.querySelectorAll('[role="option"]')];
@@ -172,7 +166,7 @@
     function renderLoading() {
         list.setAttribute('aria-busy', 'true');
         panel.dataset.state = 'loading';
-        setStatus('Szukam w kolekcji…', 'loading');
+        setStatus(t('app.search.loading'), 'loading');
         setOptions([]);
         setTotal('');
         open();
@@ -184,9 +178,9 @@
         panel.dataset.state = items.length > 0 ? 'results' : 'empty';
 
         if (items.length === 0) {
-            const message = `Brak okazów pasujących do „${query}”.`;
+            const message = t('app.search.empty', { query });
             setStatus(message, 'empty');
-            setOptions([allResultsOption(query, 'Pokaż wszystkie wyniki')]);
+            setOptions([allResultsOption(query, t('app.search.all'))]);
             setTotal('');
             announce(message);
             return;
@@ -194,15 +188,15 @@
 
         const nodes = items.map(treeOption);
         if (count > items.length) {
-            nodes.push(allResultsOption(query, 'Pokaż wszystkie wyniki'));
+            nodes.push(allResultsOption(query, t('app.search.all')));
         }
         setStatus('', null);
         setOptions(nodes);
         const summary = count > items.length
-            ? `${items.length} z ${count} ${plural(count, 'okazu', 'okazów', 'okazów')}`
-            : `${count} ${plural(count, 'okaz', 'okazy', 'okazów')}`;
+            ? t('app.search.partial', { shown: items.length, count })
+            : t('app.search.total', { count });
         setTotal(summary);
-        announce(`Znaleziono ${count} ${plural(count, 'okaz', 'okazy', 'okazów')}. Strzałka w dół wybiera wynik.`);
+        announce(t('app.search.found', { count }));
     }
 
     function errorMessage(result) {
@@ -210,13 +204,13 @@
             return result.data.message;
         }
         if (result.status === 0) {
-            return 'Brak połączenia z serwerem.';
+            return t('app.search.offline');
         }
         if (result.status === 429) {
-            return 'Za dużo wyszukiwań w krótkim czasie. Odczekaj chwilę.';
+            return t('app.search.tooMany');
         }
 
-        return 'Serwer nie odpowiedział poprawnie. Spróbuj za chwilę.';
+        return t('app.search.badResponse');
     }
 
     function renderError(query, result) {
@@ -227,11 +221,11 @@
         const retry = el('button', 'search-option search-option--retry');
         retry.type = 'button';
         retry.dataset.retry = '';
-        retry.append(icon('refresh'), el('span', 'search-option__name', 'Spróbuj ponownie'));
+        retry.append(icon('refresh'), el('span', 'search-option__name', t('app.search.retry')));
         // Strona /collection filtruje po stronie serwera, więc działa także, gdy zawiodło API.
-        setOptions([retry, allResultsOption(query, 'Pokaż wszystkie wyniki')]);
+        setOptions([retry, allResultsOption(query, t('app.search.all'))]);
         setTotal('');
-        announce(`${message} Możesz spróbować ponownie.`);
+        announce(t('app.search.retryHint', { message }));
     }
 
     async function search(query) {

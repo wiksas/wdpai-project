@@ -7,6 +7,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use App\Controllers\AppController;
 use App\Routing;
 use App\Service\SecurityHeaders;
+use App\Service\Translator;
 
 $path = trim($_SERVER['REQUEST_URI'], '/');
 $path = (string) parse_url($path, PHP_URL_PATH);
@@ -122,7 +123,7 @@ try {
     if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
         http_response_code(503);
         header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(['ok' => false, 'message' => 'Baza danych chwilowo nie odpowiada. Spróbuj ponownie za chwilę.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'message' => Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null)->t('app.errors.database')], JSON_UNESCAPED_UNICODE);
     } else {
         (new AppController())->databaseUnavailable();
     }
@@ -136,7 +137,7 @@ try {
     if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
         http_response_code(500);
         header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(['ok' => false, 'message' => 'Wystąpił błąd serwera. Spróbuj ponownie za chwilę.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'message' => Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null)->t('app.errors.server')], JSON_UNESCAPED_UNICODE);
     } else {
         (new AppController())->serverError();
     }

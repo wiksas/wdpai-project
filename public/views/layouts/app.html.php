@@ -7,8 +7,6 @@
  * Treść widoku trafia do `$content` (renderuje ją AppController::render()).
  */
 $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-// Formularze aplikacji są po polsku, więc i komunikaty skryptów (walidacja, toasty) zostają polskie.
-$clientLanguage = 'pl';
 ?>
 <!DOCTYPE html>
 <html lang="<?= $layoutHtml($lang) ?>" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
@@ -26,8 +24,7 @@ $clientLanguage = 'pl';
         <div class="app-main">
             <?php include __DIR__ . '/../components/topbar.html.php'; ?>
 
-            <?php /* Treść aplikacji po zalogowaniu jest tylko po polsku; po angielsku tłumaczone są wspólne elementy (menu konta, motyw, dolna nawigacja). */ ?>
-            <main id="main-content" class="app-content <?= $layoutHtml($mainClass ?? '') ?>"<?= $lang !== 'pl' ? ' lang="pl"' : '' ?>>
+            <main id="main-content" class="app-content <?= $layoutHtml($mainClass ?? '') ?>">
                 <?= $content ?>
             </main>
         </div>
