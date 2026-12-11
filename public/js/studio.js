@@ -82,8 +82,8 @@
 
     // Kalkulator grubości drutu
     const WIRE = {
-        aluminium: { label: 'aluminium', sizes: [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6], factor: 1 / 3 },
-        copper: { label: 'miedź wyżarzana', sizes: [0.8, 1, 1.3, 1.6, 2, 2.5, 3, 3.5, 4, 5], factor: 1 / 4 },
+        aluminium: { label: 'studio.wire.aluminium', sizes: [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6], factor: 1 / 3 },
+        copper: { label: 'studio.wire.copper', sizes: [0.8, 1, 1.3, 1.6, 2, 2.5, 3, 3.5, 4, 5], factor: 1 / 4 },
     };
 
     function updateWire(form) {
@@ -93,21 +93,16 @@
         const ideal = diameter * alloy.factor;
         const size = alloy.sizes.reduce((best, item) => (Math.abs(item - ideal) < Math.abs(best - ideal) ? item : best), alloy.sizes[0]);
 
-        const time = diameter < 6 ? '2–4 miesiącach' : diameter < 15 ? '6–9 miesiącach' : diameter < 25 ? '8–12 miesiącach' : '10–14 miesiącach';
-        const anchor = diameter < 6
-            ? 'o sąsiednią gałąź (dwie gałęzie jednym drutem)'
-            : diameter < 15
-              ? 'o pień, min. półtora zwoju przed gałęzią'
-              : diameter < 25
-                ? 'dwa druty obok siebie, zakotwiczone o pień'
-                : 'odciąg zamiast drutu (linka do donicy lub pnia)';
+        const band = diameter < 6 ? 0 : diameter < 15 ? 1 : diameter < 25 ? 2 : 3;
+        const time = K.t(`studio.wire.${['time_short', 'time_medium', 'time_long', 'time_longest'][band]}`);
+        const anchor = K.t(`studio.wire.${['anchor_branch', 'anchor_trunk', 'anchor_double', 'anchor_guy'][band]}`);
 
         $('[data-wire-output]', form).textContent = `${diameter.toFixed(1)} mm`;
         input.style.setProperty('--value', pct(diameter, Number(input.min), Number(input.max)));
         const result = $('.studio-result', form);
         result.classList.add('is-updating');
         $('[data-wire-size]', form).textContent = `${size.toFixed(1)} mm`;
-        $('[data-wire-alloy]', form).textContent = alloy.label;
+        $('[data-wire-alloy]', form).textContent = K.t(alloy.label);
         $('[data-wire-time]', form).textContent = time;
         $('[data-wire-anchor]', form).textContent = anchor;
         setTimeout(() => result.classList.remove('is-updating'), 160);
@@ -176,17 +171,16 @@
         const tight = angle < 30;
         const loose = angle > 55;
         const badge = $('[data-angle-badge]');
-        badge.textContent = tight ? `Za ciasno (${angle}°)` : loose ? `Za luźno (${angle}°)` : `Dobry kąt (${angle}°)`;
+        const verdict = tight ? 'tight' : loose ? 'loose' : 'good';
+        badge.textContent = K.t(`studio.angle.${verdict}`, { angle });
         badge.classList.toggle('is-warn', tight || loose);
 
         const note = $('[data-angle-note]');
         note.classList.toggle('is-warn', tight || loose);
         $('.ms', note).textContent = tight || loose ? 'warning' : 'check_circle';
-        $('span:last-child', note).innerHTML = tight
-            ? '<strong>Za ciasno.</strong> Gęste zwoje uciskają korę i szybko w nią wrastają. Zwiększ kąt do około 45°.'
-            : loose
-              ? '<strong>Za luźno.</strong> Rzadkie zwoje nie utrzymają gałęzi i wróci ona na miejsce. Zmniejsz kąt do około 45°.'
-              : '<strong>Dobry kąt.</strong> Zwoje trzymają gałąź w nowym położeniu i nie uciskają kory w jednym miejscu.';
+        const title = doc.createElement('strong');
+        title.textContent = K.t(`studio.angle.${verdict}_title`);
+        $('span:last-child', note).replaceChildren(title, ` ${K.t(`studio.angle.${verdict}_text`)}`);
     }
 
     doc.addEventListener('input', (event) => {
@@ -219,26 +213,28 @@
         return { foliage: Math.round((keptArea / total) * 100), shift: Math.round(((x - AXIS_X) / CROWN_HALF) * 100), x, y };
     }
 
-    const shiftText = (shift) => (Math.abs(shift) < 5 ? 'na osi pnia' : `${Math.abs(shift)}% szerokości korony w ${shift < 0 ? 'lewo' : 'prawo'}`);
+    const shiftText = (shift) => (Math.abs(shift) < 5
+        ? K.t('studio.sim.on_axis')
+        : K.t(shift < 0 ? 'studio.sim.shift_left' : 'studio.sim.shift_right', { percent: Math.abs(shift) }));
 
     function advice(cuts, next) {
         const removed = 100 - next.foliage;
         if (cuts.length === 0) {
-            return 'Gałęzie 1 i 2 wyrastają naprzeciw siebie prawie na tej samej wysokości (kannuki-eda). Zwykle usuwa się jedną z nich.';
+            return K.t('studio.sim.start');
         }
         if (removed > MAX_CUT * 100) {
-            return `Usuwasz ${removed}% ulistnienia. Za jednym razem zdejmuj najwyżej około 1/3, resztę cięć rozłóż na następny sezon.`;
+            return K.t('studio.sim.too_much', { removed });
         }
         const pair = cuts.filter((id) => id === '1' || id === '2');
-        const side = Math.abs(next.shift) >= 5 ? ` Środek masy korony przesuwa się w ${next.shift < 0 ? 'lewo' : 'prawo'}, więc wierzchołek warto lekko odchylić w przeciwną stronę.` : '';
+        const side = Math.abs(next.shift) >= 5 ? K.t(next.shift < 0 ? 'studio.sim.side_left' : 'studio.sim.side_right') : '';
         if (pair.length === 2) {
-            return `Usunięcie obu gałęzi z pary zabiera całe dolne piętro korony. Zwykle wystarcza jedna z nich.${side}`;
+            return K.t('studio.sim.both', { side });
         }
         if (pair.length === 1) {
-            return `Usunięcie gałęzi ${pair[0]} likwiduje kannuki-eda.${side}`;
+            return K.t('studio.sim.one', { branch: pair[0], side });
         }
 
-        return `Gałęzie 1 i 2 nadal tworzą parę kannuki-eda.${side}`;
+        return K.t('studio.sim.pair', { side });
     }
 
     function renderSim(cuts) {
@@ -266,7 +262,7 @@
         const cut = !marker.classList.contains('is-cut');
         marker.classList.toggle('is-cut', cut);
         marker.setAttribute('aria-pressed', String(cut));
-        marker.setAttribute('aria-label', `Gałąź ${id}: ${cut ? 'przywróć' : 'zaznacz do usunięcia'}`);
+        marker.setAttribute('aria-label', K.t(cut ? 'studio.sim.restore' : 'studio.sim.mark', { branch: id }));
         const branch = $(`.studio-sim__branch[data-branch="${id}"]`);
         branch.classList.toggle('is-cut', cut);
         branch.classList.toggle('is-jin', cut && $('[data-sim-jin]').getAttribute('aria-pressed') === 'true');
@@ -277,7 +273,7 @@
         $$('.studio-sim__marker').forEach((marker) => {
             marker.classList.remove('is-cut');
             marker.setAttribute('aria-pressed', 'false');
-            marker.setAttribute('aria-label', `Gałąź ${marker.dataset.branchToggle}: zaznacz do usunięcia`);
+            marker.setAttribute('aria-label', K.t('studio.sim.mark', { branch: marker.dataset.branchToggle }));
         });
         $$('.studio-sim__branch').forEach((branch) => branch.classList.remove('is-cut', 'is-jin'));
         $('[data-sim-jin]').setAttribute('aria-pressed', 'false');
@@ -312,15 +308,14 @@
         if (save && !save.disabled) {
             const cuts = cutIds();
             const body = new FormData();
-            body.set('title', `Plan cięcia: gałęzie ${cuts.join(', ')}`);
-            body.set('note', `Próbne cięcie w Studio: zostaje ${shown.foliage}% ulistnienia, środek masy korony ${shiftText(shown.shift)}.`);
+            body.set('title', K.t('studio.sim.plan_title', { branches: cuts.join(', ') }));
+            body.set('note', K.t('studio.sim.plan_note', { foliage: shown.foliage, shift: shiftText(shown.shift) }));
             body.set('type', 'shape');
-            body.set('time', 'Cały dzień');
             body.set('date', new Date().toLocaleDateString('sv-SE'));
             save.disabled = true;
             const result = await K.request('/schedule/tasks', { method: 'POST', body });
             save.disabled = cutIds().length === 0;
-            K.toast(result.ok ? 'Dodano plan cięcia do harmonogramu na dziś.' : (result.data.message ?? 'Nie udało się zapisać planu.'), result.ok ? 'success' : 'error');
+            K.toast(result.ok ? K.t('studio.sim.saved') : (result.data.message ?? K.t('studio.sim.save_failed')), result.ok ? 'success' : 'error');
         }
     });
 

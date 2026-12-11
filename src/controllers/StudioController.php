@@ -14,13 +14,13 @@ class StudioController extends AppController
     {
         $this->requireLogin();
 
-        $catalog = new StudioCatalog();
+        $catalog = new StudioCatalog($this->translator());
         $styleId = $catalog->normalizeStyle($_GET['style'] ?? null);
         $speciesId = $catalog->normalizeSpecies($_GET['species'] ?? null);
         $today = PolishDate::today();
 
         $this->render('studio', [
-            'pageTitle' => 'Studio formowania | KOMOREBI',
+            'pageTitle' => $this->t('studio.page_title'),
             'activeNav' => 'studio',
             'styles' => $catalog->styles($styleId),
             'style' => $catalog->style($styleId),

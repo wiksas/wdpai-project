@@ -20,76 +20,72 @@ final class ScheduleService
 
     /** Kolory kropek w kalendarzu: nawadnianie / cięcie i formowanie / pielęgnacja. */
     public const TYPE_TONES = [self::TYPE_WATER => 'dark', self::TYPE_SHAPE => 'terra', self::TYPE_CARE => 'green'];
-    public const TYPE_LABELS = [
-        self::TYPE_WATER => 'Nawadnianie',
-        self::TYPE_SHAPE => 'Cięcie i formowanie',
-        self::TYPE_CARE => 'Pielęgnacja',
-    ];
 
-    /** 24 sekki: [miesiąc, dzień rozpoczęcia, kanji, romaji, polska nazwa, kategoria pory roku]. */
+    /** 24 sekki: [miesiąc, dzień rozpoczęcia, kanji, romaji, kategoria pory roku]; nazwy pór w katalogu `schedule.sekki`. */
     private const SEKKI = [
-        [2, 4, '立春', 'Risshun', 'Początek wiosny', 'spring'],
-        [2, 19, '雨水', 'Usui', 'Deszczowa woda', 'spring'],
-        [3, 6, '啓蟄', 'Keichitsu', 'Przebudzenie owadów', 'spring'],
-        [3, 21, '春分', 'Shunbun', 'Równonoc wiosenna', 'spring'],
-        [4, 5, '清明', 'Seimei', 'Czysta jasność', 'spring'],
-        [4, 20, '穀雨', 'Kokuu', 'Deszcz zbóż', 'spring'],
-        [5, 5, '立夏', 'Rikka', 'Początek lata', 'summer'],
-        [5, 21, '小満', 'Shōman', 'Małe pełnienie', 'summer'],
-        [6, 6, '芒種', 'Bōshu', 'Kłosy zbóż', 'summer'],
-        [6, 21, '夏至', 'Geshi', 'Przesilenie letnie', 'summer'],
-        [7, 7, '小暑', 'Shōsho', 'Małe upały', 'summer'],
-        [7, 23, '大暑', 'Taisho', 'Wielkie upały', 'summer'],
-        [8, 7, '立秋', 'Risshū', 'Początek jesieni', 'autumn'],
-        [8, 23, '処暑', 'Shosho', 'Kres upałów', 'autumn'],
-        [9, 8, '白露', 'Hakuro', 'Biała rosa', 'autumn'],
-        [9, 23, '秋分', 'Shūbun', 'Równonoc jesienna', 'autumn'],
-        [10, 8, '寒露', 'Kanro', 'Zimna rosa', 'autumn'],
-        [10, 23, '霜降', 'Sōkō', 'Opadanie szronu', 'autumn'],
-        [11, 7, '立冬', 'Rittō', 'Początek zimy', 'winter'],
-        [11, 22, '小雪', 'Shōsetsu', 'Mały śnieg', 'winter'],
-        [12, 7, '大雪', 'Taisetsu', 'Wielki śnieg', 'winter'],
-        [12, 22, '冬至', 'Tōji', 'Przesilenie zimowe', 'winter'],
-        [1, 5, '小寒', 'Shōkan', 'Mały chłód', 'winter'],
-        [1, 20, '大寒', 'Daikan', 'Wielki chłód', 'winter'],
+        [2, 4, '立春', 'Risshun', 'spring'],
+        [2, 19, '雨水', 'Usui', 'spring'],
+        [3, 6, '啓蟄', 'Keichitsu', 'spring'],
+        [3, 21, '春分', 'Shunbun', 'spring'],
+        [4, 5, '清明', 'Seimei', 'spring'],
+        [4, 20, '穀雨', 'Kokuu', 'spring'],
+        [5, 5, '立夏', 'Rikka', 'summer'],
+        [5, 21, '小満', 'Shōman', 'summer'],
+        [6, 6, '芒種', 'Bōshu', 'summer'],
+        [6, 21, '夏至', 'Geshi', 'summer'],
+        [7, 7, '小暑', 'Shōsho', 'summer'],
+        [7, 23, '大暑', 'Taisho', 'summer'],
+        [8, 7, '立秋', 'Risshū', 'autumn'],
+        [8, 23, '処暑', 'Shosho', 'autumn'],
+        [9, 8, '白露', 'Hakuro', 'autumn'],
+        [9, 23, '秋分', 'Shūbun', 'autumn'],
+        [10, 8, '寒露', 'Kanro', 'autumn'],
+        [10, 23, '霜降', 'Sōkō', 'autumn'],
+        [11, 7, '立冬', 'Rittō', 'winter'],
+        [11, 22, '小雪', 'Shōsetsu', 'winter'],
+        [12, 7, '大雪', 'Taisetsu', 'winter'],
+        [12, 22, '冬至', 'Tōji', 'winter'],
+        [1, 5, '小寒', 'Shōkan', 'winter'],
+        [1, 20, '大寒', 'Daikan', 'winter'],
     ];
 
-    private const SEASON_BLURBS = [
-        'spring' => 'Soki ruszają, a pąki pękają: czas przesadzania, drutowania i pierwszych nawozów.',
-        'summer' => 'Pierwsze żary i żywy wzrost pędów: pilnuj podlewania, osłony przed południowym słońcem i pinczowania.',
-        'autumn' => 'Drzewa gromadzą zapasy: ogranicz azot, przygotuj stanowisko do zimowania i kontroluj druty.',
-        'winter' => 'Okres spoczynku: rzadkie podlewanie, ochrona korzeni przed mrozem i planowanie cięcia strukturalnego.',
-    ];
-
-    /** Okna zabiegowe: [początek m-d, koniec m-d, tytuł, gatunek, opis]. Okno może przechodzić przez Nowy Rok. */
+    /** Okna zabiegowe: [początek m-d, koniec m-d]; tytuł, gatunek i opis w katalogu `schedule.windows` (ten sam indeks). Okno może przechodzić przez Nowy Rok. */
     private const WINDOWS = [
-        ['03-01', '04-10', 'Przesadzanie klonów i wiązów', 'Acer palmatum, Ulmus parvifolia', 'Przesadzaj, zanim pąki zaczną się rozwijać.'],
-        ['04-11', '05-09', 'Drutowanie młodych pędów', 'Juniperus chinensis (jałowiec Shimpaku)', 'Zakładaj drut, zanim pędy zdrewnieją.'],
-        ['05-10', '06-05', 'Mekiri: wycinanie świec sosny', 'Pinus thunbergii (sosna czarna)', 'Skracanie tegorocznych świec wyrównuje wigor korony.'],
-        ['06-06', '08-19', 'Letnie pinczowanie i osłona od słońca', 'Acer palmatum, Zelkova serrata', 'Czas intensywnego wzrostu: skracaj pędy i osłaniaj liście przed południowym słońcem.'],
-        ['08-20', '10-24', 'Drutowanie jesienne iglastych', 'Pinus thunbergii, Juniperus chinensis', 'Drutuj iglaste przed spoczynkiem zimowym.'],
-        ['10-25', '11-30', 'Przygotowanie do zimowania', 'cała kolekcja', 'Zabezpiecz donice i stanowisko przed pierwszymi przymrozkami.'],
-        ['12-01', '02-28', 'Cięcie strukturalne w spoczynku', 'drzewa liściaste', 'Tnij gałęzie strukturalne, dopóki drzewa są w spoczynku.'],
+        ['03-01', '04-10'],
+        ['04-11', '05-09'],
+        ['05-10', '06-05'],
+        ['06-06', '08-19'],
+        ['08-20', '10-24'],
+        ['10-25', '11-30'],
+        ['12-01', '02-28'],
     ];
 
-    /** Zasada miesiąca: [tytuł (miejscownik w UI), treść]. */
-    private const TIPS = [
-        1 => 'Nie podlewaj zamarzniętej bryły: poczekaj, aż podłoże odmarznie, i chroń korzenie w donicach przed przemarznięciem.',
-        2 => 'Nie przesadzaj przed ruszeniem pąków; cięcie strukturalne wykonuj tylko w suche, bezmroźne dni.',
-        3 => 'Nie nawoź drzew przed rozwinięciem pierwszych liści: zimne korzenie nie pobiorą składników.',
-        4 => 'Nie wystawiaj świeżo przesadzonych drzew na pełne słońce i wiatr; chroń młode liście klonów.',
-        5 => 'Nie przycinaj pędów klonów w pełnym słońcu: grozi to wyciekiem soków i zaschnięciem kambium. Tnij wczesnym rankiem lub po zmierzchu.',
-        6 => 'Nie podlewaj w upalne południe zimną wodą. Rób to rano lub wieczorem, najlepiej odstaną deszczówką.',
-        7 => 'Nie dopuszczaj do przesuszenia bryły w upały; na parapecie południowym sprawdzaj wilgotność dwa razy dziennie.',
-        8 => 'Nie stosuj nawozów z dużą ilością azotu: pędy nie zdążą zdrewnieć przed jesienią.',
-        9 => 'Nie wykonuj mocnych cięć na drzewach iglastych; ogranicz nawożenie i kontroluj wrastanie drutu.',
-        10 => 'Nie zwlekaj z przygotowaniem stanowiska zimowego: drzewa liściaste potrzebują chłodu, ale nie mrozu poniżej -8°C.',
-        11 => 'Nie trzymaj drzew liściastych w ciepłym mieszkaniu: spoczynek zimowy jest niezbędny do wiosennego wzrostu.',
-        12 => 'Nie nawoź w okresie spoczynku i nie podlewaj „na kalendarz”. Sprawdzaj wilgotność przed każdym podlaniem.',
-    ];
+    private readonly Translator $translator;
 
-    public function __construct(private readonly CollectionService $collection)
+    public function __construct(private readonly CollectionService $collection, ?Translator $translator = null)
     {
+        $this->translator = $translator ?? new Translator();
+    }
+
+    /**
+     * Nazwy rodzajów zabiegów w języku interfejsu, w kolejności TYPE_TONES.
+     *
+     * @return array<string, string>
+     */
+    public function typeLabels(): array
+    {
+        $labels = [];
+        foreach (array_keys(self::TYPE_TONES) as $type) {
+            $labels[$type] = $this->translator->t('schedule.types.' . $type);
+        }
+
+        return $labels;
+    }
+
+    /** @param array<string, string|int|float> $params */
+    private function t(string $key, array $params = []): string
+    {
+        return $this->translator->t('schedule.' . $key, $params);
     }
 
     /**
@@ -113,11 +109,12 @@ final class ScheduleService
                 'key' => 'custom-' . $custom['id'],
                 'type' => in_array($custom['type'] ?? '', array_keys(self::TYPE_TONES), true) ? $custom['type'] : self::TYPE_CARE,
                 'urgent' => false,
-                'time' => (string) ($custom['time'] ?? 'Cały dzień'),
+                // Zadania zapisane bez godziny mają w stanie tekst „Cały dzień” (starsze wpisy i Klinika).
+                'time' => preg_match('/^\d{2}:\d{2}$/', (string) ($custom['time'] ?? '')) === 1 ? (string) $custom['time'] : $this->t('time.all_day'),
                 'title' => (string) $custom['title'],
                 'text' => (string) ($custom['note'] ?? ''),
                 'treeId' => isset($custom['treeId']) ? (int) $custom['treeId'] : null,
-                'meta' => 'Własny zabieg',
+                'meta' => $this->t('rules.custom_meta'),
                 'note' => '',
                 'custom' => true,
                 'sort' => 40,
@@ -160,7 +157,7 @@ final class ScheduleService
 
             $groups[] = [
                 'date' => $date->format('Y-m-d'),
-                'label' => $i === 0 ? 'Dziś' : ($i === 1 ? 'Jutro' : PolishDate::full($date)),
+                'label' => $i === 0 ? $this->t('day.today') : ($i === 1 ? $this->t('day.tomorrow') : PolishDate::full($date)),
                 'isToday' => $i === 0,
                 'tasks' => $tasks,
             ];
@@ -291,8 +288,8 @@ final class ScheduleService
             'number' => $current['index'] + 1,
             'kanji' => $entry[2],
             'romaji' => $entry[3],
-            'name' => $entry[4],
-            'blurb' => self::SEASON_BLURBS[$entry[5]],
+            'name' => $this->t('sekki.' . $current['index']),
+            'blurb' => $this->t('season_blurbs.' . $entry[4]),
             'month' => PolishDate::month($date) . ' ' . $date->format('Y'),
             'dayNumber' => $dayNumber,
             'length' => $length,
@@ -309,7 +306,7 @@ final class ScheduleService
     {
         $best = null;
 
-        foreach (self::WINDOWS as [$from, $to, $title, $species, $text]) {
+        foreach (self::WINDOWS as $index => [$from, $to]) {
             foreach ([-1, 0, 1] as $shift) {
                 $year = (int) $date->format('Y') + $shift;
                 $start = DateTimeImmutable::createFromFormat('!Y-m-d', $year . '-' . $from, $date->getTimezone());
@@ -320,16 +317,17 @@ final class ScheduleService
                     $days = (int) $date->diff($end)->days;
 
                     return [
+                        'key' => $from,
                         'state' => 'open',
                         'days' => $days,
-                        'title' => $title,
-                        'species' => $species,
-                        'text' => 'Okno trwa do ' . PolishDate::dayMonth($end) . '. ' . $text,
+                        'title' => $this->t('windows.' . $index . '.title'),
+                        'species' => $this->t('windows.' . $index . '.species'),
+                        'text' => $this->t('window.ends', ['date' => PolishDate::dayMonth($end), 'text' => $this->t('windows.' . $index . '.text')]),
                     ];
                 }
 
                 if ($start > $date && ($best === null || $start < $best['start'])) {
-                    $best = ['start' => $start, 'title' => $title, 'species' => $species, 'text' => $text];
+                    $best = ['start' => $start, 'index' => $index, 'from' => $from];
                 }
             }
         }
@@ -337,23 +335,24 @@ final class ScheduleService
         $days = (int) $date->diff($best['start'])->days;
 
         return [
+            'key' => $best['from'],
             'state' => 'soon',
             'days' => $days,
-            'title' => $best['title'],
-            'species' => $best['species'],
-            'text' => 'Okno otwiera się ' . PolishDate::dayMonth($best['start']) . '. ' . $best['text'],
+            'title' => $this->t('windows.' . $best['index'] . '.title'),
+            'species' => $this->t('windows.' . $best['index'] . '.species'),
+            'text' => $this->t('window.opens', ['date' => PolishDate::dayMonth($best['start']), 'text' => $this->t('windows.' . $best['index'] . '.text')]),
         ];
     }
 
     /**
-     * @return array{title: string, text: string}
+     * @return array{title: string, text: string, eyebrow: string}
      */
     public function tip(DateTimeImmutable $date): array
     {
         return [
-            'title' => 'Czego unikać w ' . mb_strtolower(PolishDate::monthLocative($date)) . '?',
-            'text' => self::TIPS[(int) $date->format('n')],
-            'eyebrow' => 'Zasada miesiąca',
+            'title' => $this->t('tip.title', ['month' => $this->translator->language() === 'pl' ? mb_strtolower(PolishDate::monthLocative($date)) : PolishDate::month($date)]),
+            'text' => $this->t('tips.' . $date->format('n')),
+            'eyebrow' => $this->t('tip.eyebrow'),
         ];
     }
 
@@ -379,16 +378,16 @@ final class ScheduleService
                     'key' => 'water-' . $tree['id'],
                     'type' => self::TYPE_WATER,
                     'urgent' => $isToday && $thirsty,
-                    'time' => $isToday && $thirsty ? 'Przed 11:30' : ((int) $tree['id'] % 2 === 0 ? 'Popołudnie' : 'Wieczorem'),
-                    'title' => 'Podlanie: ' . $tree['name'] . ' (' . $tree['commonName'] . ')',
+                    'time' => $isToday && $thirsty ? $this->t('time.before_noon') : ((int) $tree['id'] % 2 === 0 ? $this->t('time.afternoon') : $this->t('time.evening')),
+                    'title' => $this->t('rules.water.title', ['name' => $tree['name'], 'common' => $tree['commonName']]),
                     'text' => match ($tree['status']) {
-                        'critical' => 'Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.',
-                        'attention' => 'Niska wilgotność: kąpiel podsiąkowa w odstanej deszczówce przez 15 minut.',
-                        default => 'Sprawdź wilgotność patyczkiem i podlej, gdy górny centymetr podłoża przeschnie.',
+                        'critical' => $this->t('rules.water.critical'),
+                        'attention' => $this->t('rules.water.attention'),
+                        default => $this->t('rules.water.default'),
                     },
                     'treeId' => $tree['id'],
                     'meta' => $tree['species'] . ' #' . sprintf('%02d', $tree['id']) . ' • ' . $tree['ageLabel'],
-                    'note' => 'Wilgotność ' . $tree['moisture'] . '%',
+                    'note' => $this->t('rules.water.note', ['value' => $tree['moisture']]),
                     'sort' => $thirsty ? 5 : 20 + (int) $tree['id'],
                 ];
             }
@@ -398,11 +397,11 @@ final class ScheduleService
                     'key' => 'wire-' . $tree['id'],
                     'type' => self::TYPE_SHAPE,
                     'urgent' => false,
-                    'time' => 'Popołudnie',
-                    'title' => 'Kontrola wcinania drutu: ' . $tree['name'],
-                    'text' => 'Gałąź boczna poddana silnym naprężeniom; sprawdź przyrost kalusa i w razie potrzeby zdejmij drut.',
+                    'time' => $this->t('time.afternoon'),
+                    'title' => $this->t('rules.wire.title', ['name' => $tree['name']]),
+                    'text' => $this->t('rules.wire.text'),
                     'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • Kontrola drutu',
+                    'meta' => $tree['species'] . ' • ' . $this->t('rules.wire.meta'),
                     'note' => '',
                     'sort' => 15,
                 ];
@@ -413,12 +412,12 @@ final class ScheduleService
                     'key' => 'candles-' . $tree['id'],
                     'type' => self::TYPE_SHAPE,
                     'urgent' => false,
-                    'time' => 'Rano',
-                    'title' => 'Uszczykiwanie świeczek: ' . $tree['name'],
-                    'text' => 'Wyrównanie wigoru: najpierw silne świeczki u góry, po 5 dniach dolne partie.',
+                    'time' => $this->t('time.morning'),
+                    'title' => $this->t('rules.candles.title', ['name' => $tree['name']]),
+                    'text' => $this->t('rules.candles.text'),
                     'treeId' => $tree['id'],
                     'meta' => $tree['species'] . ' • Mekiri',
-                    'note' => 'Palcami, nie nożyczkami',
+                    'note' => $this->t('rules.candles.note'),
                     'sort' => 12,
                 ];
             }
@@ -428,12 +427,12 @@ final class ScheduleService
                     'key' => 'defoliation-' . $tree['id'],
                     'type' => self::TYPE_SHAPE,
                     'urgent' => false,
-                    'time' => 'Wczesny ranek',
-                    'title' => 'Defoliacja selektywna: ' . $tree['name'],
-                    'text' => 'Redukcja wielkości liści w zewnętrznej partii korony; wykonuj poza pełnym słońcem.',
+                    'time' => $this->t('time.early_morning'),
+                    'title' => $this->t('rules.defoliation.title', ['name' => $tree['name']]),
+                    'text' => $this->t('rules.defoliation.text'),
                     'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • Redukcja liści',
-                    'note' => 'Nożyczki Satsuki',
+                    'meta' => $tree['species'] . ' • ' . $this->t('rules.defoliation.meta'),
+                    'note' => $this->t('rules.defoliation.note'),
                     'sort' => 13,
                 ];
             }
@@ -443,12 +442,12 @@ final class ScheduleService
                     'key' => 'mist-' . $tree['id'],
                     'type' => self::TYPE_CARE,
                     'urgent' => false,
-                    'time' => 'Rano',
-                    'title' => 'Zraszanie korony: ' . $tree['name'],
-                    'text' => 'Delikatne zraszanie igieł miękką wodą poprawia turgor i zmywa kurz.',
+                    'time' => $this->t('time.morning'),
+                    'title' => $this->t('rules.mist.title', ['name' => $tree['name']]),
+                    'text' => $this->t('rules.mist.text'),
                     'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • Zraszanie',
-                    'note' => 'Bez zwilżania pnia',
+                    'meta' => $tree['species'] . ' • ' . $this->t('rules.mist.meta'),
+                    'note' => $this->t('rules.mist.note'),
                     'sort' => 30 + (int) $tree['id'],
                 ];
             }
@@ -459,11 +458,11 @@ final class ScheduleService
                 'key' => 'feed',
                 'type' => self::TYPE_CARE,
                 'urgent' => false,
-                'time' => 'Przedpołudnie',
-                'title' => 'Nawożenie organiczne',
-                'text' => 'Rozmieść koszyczki z granulatem wokół krawędzi donic u wszystkich dojrzałych okazów.',
+                'time' => $this->t('time.forenoon'),
+                'title' => $this->t('rules.feed.title'),
+                'text' => $this->t('rules.feed.text'),
                 'treeId' => null,
-                'meta' => 'Wszystkie dojrzałe okazy liściaste i iglaste',
+                'meta' => $this->t('rules.feed.meta'),
                 'note' => '',
                 'sort' => 18,
             ];

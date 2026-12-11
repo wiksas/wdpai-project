@@ -30,13 +30,13 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
 <div class="schedule-layout">
     <div class="schedule-main">
         <header class="schedule-head">
-            <h1 class="schedule-head__title">Harmonogram</h1>
+            <h1 class="schedule-head__title"><?= $t('schedule.title') ?></h1>
             <div class="schedule-season">
                 <p class="schedule-season__name">
                     <span class="term schedule-season__term"><?= $e($sekki['romaji']) ?> <span lang="ja"><?= $e($sekki['kanji']) ?></span></span>
                     <span class="schedule-season__pl"><?= $e($sekki['name']) ?></span>
                 </p>
-                <p class="schedule-season__meta">Pora <?= (int) $sekki['number'] ?> z 24 sekki, dzień <?= (int) $sekki['dayNumber'] ?> z <?= (int) $sekki['length'] ?>. Następna: <?= $e($sekki['next']) ?>.</p>
+                <p class="schedule-season__meta"><?= $t('schedule.season.meta', ['number' => (int) $sekki['number'], 'day' => (int) $sekki['dayNumber'], 'length' => (int) $sekki['length'], 'next' => $sekki['next']]) ?></p>
                 <p class="schedule-season__text"><?= $e($sekki['blurb']) ?></p>
             </div>
         </header>
@@ -44,17 +44,17 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
         <section class="schedule-week" aria-labelledby="schedule-week-title" data-week>
             <header class="schedule-week__head">
                 <h2 class="schedule-week__title" id="schedule-week-title">
-                    Tydzień <?= (int) $week['number'] ?>
+                    <?= $t('schedule.week.title', ['number' => (int) $week['number']]) ?>
                     <span class="schedule-week__range"><?= $e($week['range']) ?></span>
                 </h2>
                 <div class="schedule-week__nav">
-                    <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['prev']) ?>" data-week-nav="prev" aria-label="Poprzedni tydzień" rel="prev">
+                    <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['prev']) ?>" data-week-nav="prev" aria-label="<?= $t('schedule.week.prev') ?>" rel="prev">
                         <span class="ms" aria-hidden="true">chevron_left</span>
                     </a>
                     <?php if (!$isToday || !$todayInWeek): ?>
-                        <a class="schedule-week__today" href="/schedule" data-week-nav="today">Dziś</a>
+                        <a class="schedule-week__today" href="/schedule" data-week-nav="today"><?= $t('schedule.week.today') ?></a>
                     <?php endif; ?>
-                    <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['next']) ?>" data-week-nav="next" aria-label="Następny tydzień" rel="next">
+                    <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['next']) ?>" data-week-nav="next" aria-label="<?= $t('schedule.week.next') ?>" rel="next">
                         <span class="ms" aria-hidden="true">chevron_right</span>
                     </a>
                 </div>
@@ -65,8 +65,12 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                     <?php
                     $dayTotal = (int) $day['total'];
                     $dayOpen = (int) $day['open'];
-                    $dayLabel = $day['name'] . ', ' . (int) $day['day'] . ($day['isToday'] ? ' (dziś)' : '') . ': '
-                        . ($dayTotal === 0 ? 'brak zabiegów' : $dayTotal . ' ' . PolishDate::plural($dayTotal, 'zabieg', 'zabiegi', 'zabiegów') . ', do zrobienia ' . $dayOpen);
+                    $dayLabel = $translator->t('schedule.js.day.label', [
+                        'name' => $day['name'],
+                        'day' => (int) $day['day'],
+                        'today' => $day['isToday'] ? $translator->t('schedule.js.day.today') : '',
+                        'tasks' => $dayTotal === 0 ? $translator->t('schedule.js.day.none') : $translator->t('schedule.js.day.tasks', ['count' => $dayTotal, 'open' => $dayOpen]),
+                    ]);
                     ?>
                     <li>
                         <a class="schedule-day<?= $day['isSelected'] ? ' is-active' : '' ?><?= $day['isToday'] ? ' is-today' : '' ?>" href="/schedule?date=<?= $e($day['date']) ?>" data-day="<?= $e($day['date']) ?>"<?= $day['isSelected'] ? ' aria-current="date"' : '' ?>>
@@ -78,22 +82,22 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                     </li>
                 <?php endforeach; ?>
             </ol>
-            <p class="schedule-week__hint">Liczba pod datą to zabiegi do zrobienia tego dnia.</p>
+            <p class="schedule-week__hint"><?= $t('schedule.week.hint') ?></p>
         </section>
 
         <section class="schedule-today" aria-labelledby="schedule-today-title" data-day-panel>
             <header class="schedule-section-head">
                 <div>
-                    <h2 class="schedule-section-head__title" id="schedule-today-title"><?= $isToday ? 'Zadania na dziś' : 'Zadania: ' . $e(mb_strtolower(PolishDate::dayName($selected))) ?></h2>
+                    <h2 class="schedule-section-head__title" id="schedule-today-title"><?= $isToday ? $t('schedule.day.tasks_today') : $t('schedule.day.tasks_on', ['day' => $lang === 'pl' ? mb_strtolower(PolishDate::dayName($selected)) : PolishDate::dayName($selected)]) ?></h2>
                     <p class="schedule-today__date" data-day-summary><?= $e($summary) ?></p>
                 </div>
-                <p class="schedule-today__urgent" data-urgent<?= $urgentCount > 0 ? '' : ' hidden' ?>>Pilne: <?= $urgentCount ?></p>
+                <p class="schedule-today__urgent" data-urgent<?= $urgentCount > 0 ? '' : ' hidden' ?>><?= $t('schedule.day.urgent_count', ['count' => $urgentCount]) ?></p>
             </header>
 
             <?php if ($tasks === []): ?>
                 <div class="schedule-empty">
-                    <p>Na ten dzień reguły pielęgnacji nie wyznaczyły podlewania ani formowania i nie dodano własnych zabiegów.</p>
-                    <a class="schedule-empty__action" href="#add-title" data-open-add>Dodaj własny zabieg</a>
+                    <p><?= $t('schedule.day.empty') ?></p>
+                    <a class="schedule-empty__action" href="#add-title" data-open-add><?= $t('schedule.day.add_custom') ?></a>
                 </div>
             <?php endif; ?>
 
@@ -107,14 +111,14 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                             <input type="hidden" name="_back" value="<?= $e($self) ?>">
                             <input type="hidden" name="done" value="0">
                             <label class="schedule-task__hit">
-                                <input class="schedule-task__check" type="checkbox" name="done" value="1" aria-label="Oznacz jako wykonane: <?= $e($task['title']) ?>"<?= $task['done'] ? ' checked' : '' ?>>
+                                <input class="schedule-task__check" type="checkbox" name="done" value="1" aria-label="<?= $t('schedule.task.mark_done', ['title' => $task['title']]) ?>"<?= $task['done'] ? ' checked' : '' ?>>
                             </label>
                             <div class="schedule-task__body">
                                 <p class="schedule-task__when">
                                     <span class="ms schedule-task__icon" aria-hidden="true"><?= $e($typeIcons[$task['type']]) ?></span>
-                                    <span><?= $e($legend[$task['type']]) ?>, <?= $e($task['time']) ?></span>
+                                    <span><?= $t('schedule.task.when', ['type' => $legend[$task['type']], 'time' => $task['time']]) ?></span>
                                     <?php if ($task['urgent']): ?>
-                                        <strong class="schedule-task__urgent">Pilne</strong>
+                                        <strong class="schedule-task__urgent"><?= $t('schedule.task.urgent') ?></strong>
                                     <?php endif; ?>
                                 </p>
                                 <h3 class="schedule-task__title">
@@ -134,7 +138,7 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                                     <?php endif; ?>
                                 </p>
                             </div>
-                            <button type="submit" class="schedule-task__save">Zapisz</button>
+                            <button type="submit" class="schedule-task__save"><?= $t('schedule.task.save') ?></button>
                         </form>
                         <?php if (!empty($task['custom'])): ?>
                             <form class="schedule-task__remove" action="/schedule/tasks/delete" method="POST" data-task-delete>
@@ -142,7 +146,7 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                                 <input type="hidden" name="task" value="<?= $e(substr((string) $task['key'], 7)) ?>">
                                 <input type="hidden" name="date" value="<?= $e($task['date']) ?>">
                                 <input type="hidden" name="_back" value="<?= $e($self) ?>">
-                                <button type="submit" class="schedule-task__delete" aria-label="Usuń zabieg: <?= $e($task['title']) ?>" title="Usuń zabieg">
+                                <button type="submit" class="schedule-task__delete" aria-label="<?= $t('schedule.task.delete_label', ['title' => $task['title']]) ?>" title="<?= $t('schedule.task.delete') ?>">
                                     <span class="ms" aria-hidden="true">delete</span>
                                 </button>
                             </form>
@@ -155,24 +159,24 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
         <details class="schedule-add" data-add>
             <summary class="schedule-add__toggle">
                 <span class="ms" aria-hidden="true">add</span>
-                Dodaj własny zabieg
+                <?= $t('schedule.add.toggle') ?>
             </summary>
             <form class="schedule-add__form" action="/schedule/tasks" method="POST" data-add-form data-validate data-error-class="schedule-add__error">
                 <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                 <input type="hidden" name="date" value="<?= $e($selectedIso) ?>">
                 <input type="hidden" name="_back" value="<?= $e($self) ?>">
-                <div class="schedule-add__summary" role="alert" tabindex="-1" data-error-summary data-lead="Zabieg nie został dodany." hidden>
+                <div class="schedule-add__summary" role="alert" tabindex="-1" data-error-summary data-lead="<?= $t('schedule.add.lead') ?>" hidden>
                     <p class="schedule-add__summary-title" data-summary-title></p>
                     <ul class="schedule-add__summary-list" data-summary-list></ul>
                 </div>
-                <p class="schedule-add__hint">Dzień: <strong><?= $e(PolishDate::full($selected)) ?></strong></p>
+                <p class="schedule-add__hint"><?= $translator->html('schedule.add.day', ['date' => '<strong>' . $e(PolishDate::full($selected)) . '</strong>']) ?></p>
                 <div class="field">
-                    <label class="field__label" for="add-title">Nazwa zabiegu</label>
-                    <input class="input" id="add-title" name="title" type="text" maxlength="80" minlength="3" placeholder="np. Przesadzenie wiązu" required data-msg="Podaj nazwę zabiegu (3–80 znaków).">
+                    <label class="field__label" for="add-title"><?= $t('schedule.add.title_label') ?></label>
+                    <input class="input" id="add-title" name="title" type="text" maxlength="80" minlength="3" placeholder="<?= $t('schedule.add.title_placeholder') ?>" required data-msg="<?= $t('schedule.messages.title_length') ?>">
                 </div>
                 <div class="schedule-add__row">
                     <div class="field">
-                        <label class="field__label" for="add-type">Rodzaj</label>
+                        <label class="field__label" for="add-type"><?= $t('schedule.add.type_label') ?></label>
                         <select class="select" id="add-type" name="type">
                             <?php foreach ($legend as $type => $label): ?>
                                 <option value="<?= $e($type) ?>"<?= $type === 'care' ? ' selected' : '' ?>><?= $e($label) ?></option>
@@ -180,40 +184,40 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                         </select>
                     </div>
                     <div class="field">
-                        <label class="field__label" for="add-time">Godzina (opcjonalnie)</label>
-                        <input class="input" id="add-time" name="time" type="time" data-label="Godzina" data-msg-bad="Wpisz pełną godzinę albo zostaw pole puste.">
+                        <label class="field__label" for="add-time"><?= $t('schedule.add.time_label') ?></label>
+                        <input class="input" id="add-time" name="time" type="time" data-label="<?= $t('schedule.add.time_field') ?>" data-msg-bad="<?= $t('schedule.add.time_bad') ?>">
                     </div>
                 </div>
                 <div class="field">
-                    <label class="field__label" for="add-note">Notatka (opcjonalnie)</label>
-                    <textarea class="textarea" id="add-note" name="note" rows="2" maxlength="240" placeholder="Co przygotować, na co uważać" data-label="Notatka" data-msg="Sprawdź opis (maks. 240 znaków) i rodzaj zabiegu."></textarea>
+                    <label class="field__label" for="add-note"><?= $t('schedule.add.note_label') ?></label>
+                    <textarea class="textarea" id="add-note" name="note" rows="2" maxlength="240" placeholder="<?= $t('schedule.add.note_placeholder') ?>" data-label="<?= $t('schedule.add.note_field') ?>" data-msg="<?= $t('schedule.messages.note_type') ?>"></textarea>
                 </div>
-                <button type="submit" class="btn btn--primary btn--block">Dodaj do harmonogramu</button>
+                <button type="submit" class="btn btn--primary btn--block"><?= $t('schedule.add.submit') ?></button>
             </form>
         </details>
     </div>
 
     <div class="schedule-side">
         <section class="schedule-window" aria-labelledby="schedule-window-title">
-            <p class="schedule-window__kicker"><?= $window['state'] === 'open' ? 'Trwa okno sezonowe' : 'Najbliższe okno sezonowe' ?></p>
+            <p class="schedule-window__kicker"><?= $t($window['state'] === 'open' ? 'schedule.window.open' : 'schedule.window.soon') ?></p>
             <h2 class="schedule-window__title" id="schedule-window-title"><?= $e($window['title']) ?></h2>
             <p class="schedule-window__days">
                 <span class="schedule-window__count"><?= (int) $window['days'] ?></span>
-                <?= $e(PolishDate::plural((int) $window['days'], 'dzień', 'dni', 'dni')) ?> <?= $window['state'] === 'open' ? 'do końca' : 'do otwarcia' ?>
+                <?= $t($window['state'] === 'open' ? 'schedule.window.days_left' : 'schedule.window.days_to_open', ['count' => (int) $window['days']]) ?>
             </p>
             <p class="schedule-window__text"><?= $e($window['text']) ?></p>
-            <p class="schedule-window__species">Dotyczy: <?= $e($window['species']) ?></p>
-            <a class="schedule-window__link" href="/studio">Kalendarz zabiegów w Studio</a>
+            <p class="schedule-window__species"><?= $t('schedule.window.species', ['species' => $window['species']]) ?></p>
+            <a class="schedule-window__link" href="/studio"><?= $t('schedule.window.link') ?></a>
         </section>
 
         <section class="schedule-upcoming" aria-labelledby="schedule-upcoming-title">
-            <h2 class="schedule-section-head__title" id="schedule-upcoming-title">Najbliższe zabiegi</h2>
-            <p class="schedule-upcoming__scope">Kolejne 14 dni, bez podlewania</p>
+            <h2 class="schedule-section-head__title" id="schedule-upcoming-title"><?= $t('schedule.upcoming.title') ?></h2>
+            <p class="schedule-upcoming__scope"><?= $t('schedule.upcoming.scope') ?></p>
 
             <?php if ($upcoming === []): ?>
                 <div class="schedule-empty schedule-empty--compact">
-                    <p>W najbliższych dwóch tygodniach nie ma formowania, nawożenia ani własnych zabiegów.</p>
-                    <a class="schedule-empty__action" href="#add-title" data-open-add>Zaplanuj własny zabieg</a>
+                    <p><?= $t('schedule.upcoming.empty') ?></p>
+                    <a class="schedule-empty__action" href="#add-title" data-open-add><?= $t('schedule.upcoming.plan') ?></a>
                 </div>
             <?php endif; ?>
 
