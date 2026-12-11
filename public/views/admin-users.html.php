@@ -14,23 +14,26 @@ $activeNav = 'admin';
  */
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $statusBadges = ['active' => 'badge--green', 'unverified' => 'badge--neutral', 'blocked' => 'badge--terra'];
-$roleOptions = ['all' => 'Wszystkie role', 'user' => 'Użytkownicy', 'admin' => 'Administratorzy'];
+$roleOptions = [];
+foreach (['all', 'user', 'admin'] as $roleOption) {
+    $roleOptions[$roleOption] = $translator->t('admin.filter.roles.' . $roleOption);
+}
 $back = (string) ($currentPath ?? '/admin/users');
 $adminCount = count(array_filter($accounts, static fn (array $account): bool => $account['role'] === 'admin'));
 ?>
 <header class="admin-head">
-    <p class="eyebrow">Administracja</p>
-    <h1 class="admin-head__title">Konta hodowców</h1>
-    <p class="admin-head__lead">Znajdź konto, zmień jego rolę, zablokuj logowanie albo usuń je razem z drzewkami. Każda zmiana trafia do dziennika poniżej.</p>
+    <p class="eyebrow"><?= $t('admin.eyebrow') ?></p>
+    <h1 class="admin-head__title"><?= $t('admin.title') ?></h1>
+    <p class="admin-head__lead"><?= $t('admin.lead') ?></p>
 </header>
 
-<form class="admin-filter" action="/admin/users" method="get" role="search" aria-label="Szukaj kont">
+<form class="admin-filter" action="/admin/users" method="get" role="search" aria-label="<?= $t('admin.filter.label') ?>">
     <div class="field admin-filter__query">
-        <label class="field__label" for="admin-q">Login, imię albo e-mail</label>
-        <input class="input" type="search" id="admin-q" name="q" value="<?= $e($query) ?>" maxlength="120" autocomplete="off" placeholder="np. hodowca">
+        <label class="field__label" for="admin-q"><?= $t('admin.filter.query') ?></label>
+        <input class="input" type="search" id="admin-q" name="q" value="<?= $e($query) ?>" maxlength="120" autocomplete="off" placeholder="<?= $t('admin.filter.placeholder') ?>">
     </div>
     <div class="field admin-filter__role">
-        <label class="field__label" for="admin-role">Rola</label>
+        <label class="field__label" for="admin-role"><?= $t('admin.filter.role') ?></label>
         <select class="select" id="admin-role" name="role">
             <?php foreach ($roleOptions as $value => $label): ?>
                 <option value="<?= $e($value) ?>"<?= $value === $roleFilter ? ' selected' : '' ?>><?= $e($label) ?></option>
@@ -40,39 +43,39 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
     <div class="admin-filter__actions">
         <button type="submit" class="btn btn--primary">
             <span class="ms" aria-hidden="true">search</span>
-            Szukaj
+            <?= $t('admin.filter.submit') ?>
         </button>
         <?php if ($filtered): ?>
-            <a class="btn btn--ghost" href="/admin/users">Wyczyść filtr</a>
+            <a class="btn btn--ghost" href="/admin/users"><?= $t('admin.filter.clear') ?></a>
         <?php endif; ?>
     </div>
 </form>
 
 <section class="admin-accounts" aria-labelledby="admin-accounts-title" data-admin-accounts>
     <h2 class="admin-section-title" id="admin-accounts-title" tabindex="-1">
-        <?= $filtered ? 'Wyniki' : 'Wszystkie konta' ?>
-        <span class="admin-section-title__meta"><?= count($accounts) ?> <?= \App\Support\PolishDate::plural(count($accounts), 'konto', 'konta', 'kont') ?>, w tym <?= $adminCount ?> <?= \App\Support\PolishDate::plural($adminCount, 'administrator', 'administratorzy', 'administratorów') ?></span>
+        <?= $filtered ? $t('admin.list.results') : $t('admin.list.all') ?>
+        <span class="admin-section-title__meta"><?= $t('admin.list.accounts', ['count' => count($accounts)]) ?>, <?= $t('admin.list.admins', ['count' => $adminCount]) ?></span>
     </h2>
 
     <?php if ($accounts === []): ?>
         <div class="admin-empty">
             <span class="ms" aria-hidden="true">person_search</span>
             <p>
-                Żadne konto nie pasuje<?= $query !== '' ? ' do „' . $e($query) . '”' : '' ?><?= $roleFilter !== 'all' ? ' w filtrze „' . $e($roleOptions[$roleFilter]) . '”' : '' ?>.
-                Sprawdź pisownię albo pokaż wszystkie konta.
+                <?= $t('admin.list.emptyStart') ?><?= $query !== '' ? $t('admin.list.emptyQuery', ['query' => $query]) : '' ?><?= $roleFilter !== 'all' ? $t('admin.list.emptyRole', ['role' => $roleOptions[$roleFilter]]) : '' ?>.
+                <?= $t('admin.list.emptyHint') ?>
             </p>
-            <a class="btn btn--secondary" href="/admin/users">Wyczyść filtr</a>
+            <a class="btn btn--secondary" href="/admin/users"><?= $t('admin.filter.clear') ?></a>
         </div>
     <?php else: ?>
         <table class="admin-table">
             <thead>
                 <tr>
-                    <th scope="col">Konto</th>
-                    <th scope="col">Rola</th>
-                    <th scope="col">Stan</th>
-                    <th scope="col">Drzewka</th>
-                    <th scope="col">Ostatnie logowanie</th>
-                    <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                    <th scope="col"><?= $t('admin.table.account') ?></th>
+                    <th scope="col"><?= $t('admin.table.role') ?></th>
+                    <th scope="col"><?= $t('admin.table.status') ?></th>
+                    <th scope="col"><?= $t('admin.table.trees') ?></th>
+                    <th scope="col"><?= $t('admin.table.lastLogin') ?></th>
+                    <th scope="col"><span class="visually-hidden"><?= $t('admin.table.actions') ?></span></th>
                 </tr>
             </thead>
             <tbody>
@@ -82,27 +85,27 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                     $url = '/admin/users/' . $id;
                     $self = (bool) $account['isSelf'];
                     $reasonId = 'admin-self-' . $id;
-                    $loginHidden = '<span class="visually-hidden"> konto ' . $e($account['login']) . '</span>';
+                    $loginHidden = '<span class="visually-hidden">' . $t('admin.table.accountHidden', ['login' => $account['login']]) . '</span>';
                     ?>
                     <tr class="admin-row<?= $self ? ' is-self' : '' ?>" data-admin-row="<?= $id ?>">
                         <th scope="row" class="admin-row__who">
                             <div class="admin-row__identity">
-                                <span class="admin-row__login"><?= $e($account['login']) ?><?php if ($self): ?> <span class="admin-row__you">(Ty)</span><?php endif; ?></span>
+                                <span class="admin-row__login"><?= $e($account['login']) ?><?php if ($self): ?> <span class="admin-row__you"><?= $t('admin.table.you') ?></span><?php endif; ?></span>
                                 <span class="admin-row__name"><?= $e($account['name']) ?></span>
                                 <span class="admin-row__email"><?= $e($account['email']) ?></span>
                             </div>
                         </th>
-                        <td data-label="Rola"><span data-admin-role><?= $e($account['roleLabel']) ?></span></td>
-                        <td data-label="Stan"><span class="badge <?= $statusBadges[$account['status']] ?>" data-admin-status><?= $e($account['statusLabel']) ?></span></td>
-                        <td data-label="Drzewka"><?= (int) $account['trees'] ?></td>
-                        <td data-label="Ostatnie logowanie"><?= $e($account['lastLogin']) ?></td>
+                        <td data-label="<?= $t('admin.table.role') ?>"><span data-admin-role><?= $e($account['roleLabel']) ?></span></td>
+                        <td data-label="<?= $t('admin.table.status') ?>"><span class="badge <?= $statusBadges[$account['status']] ?>" data-admin-status><?= $e($account['statusLabel']) ?></span></td>
+                        <td data-label="<?= $t('admin.table.trees') ?>"><?= (int) $account['trees'] ?></td>
+                        <td data-label="<?= $t('admin.table.lastLogin') ?>"><?= $e($account['lastLogin']) ?></td>
                         <td class="admin-row__actions">
                             <?php if ($self): ?>
-                                <p class="admin-row__reason" id="<?= $e($reasonId) ?>">To Twoje konto: rolę, blokadę i usunięcie może zmienić tylko inny administrator.</p>
+                                <p class="admin-row__reason" id="<?= $e($reasonId) ?>"><?= $t('admin.table.selfReason') ?></p>
                                 <div class="admin-row__buttons">
-                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>">Zmień rolę</button>
-                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>">Zablokuj</button>
-                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>">Usuń</button>
+                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>"><?= $t('admin.table.changeRole') ?></button>
+                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>"><?= $t('admin.table.block') ?></button>
+                                    <button type="button" class="btn btn--sm btn--tonal" disabled aria-describedby="<?= $e($reasonId) ?>"><?= $t('admin.table.delete') ?></button>
                                 </div>
                             <?php else: ?>
                                 <div class="admin-row__buttons">
@@ -111,7 +114,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                                         <input type="hidden" name="_back" value="<?= $e($back) ?>">
                                         <input type="hidden" name="role" value="<?= $account['role'] === 'admin' ? 'user' : 'admin' ?>" data-admin-next-role>
                                         <button type="submit" class="btn btn--sm btn--tonal">
-                                            <span data-admin-label><?= $account['role'] === 'admin' ? 'Odbierz rolę administratora' : 'Nadaj rolę administratora' ?></span><?= $loginHidden ?>
+                                            <span data-admin-label><?= $account['role'] === 'admin' ? $t('admin.table.revokeAdmin') : $t('admin.table.grantAdmin') ?></span><?= $loginHidden ?>
                                         </button>
                                     </form>
                                     <form action="<?= $e($url) ?>/block" method="post" data-admin-form="block">
@@ -119,22 +122,19 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                                         <input type="hidden" name="_back" value="<?= $e($back) ?>">
                                         <input type="hidden" name="blocked" value="<?= $account['blocked'] ? '0' : '1' ?>" data-admin-next-blocked>
                                         <button type="submit" class="btn btn--sm btn--tonal">
-                                            <span data-admin-label><?= $account['blocked'] ? 'Odblokuj' : 'Zablokuj' ?></span><?= $loginHidden ?>
+                                            <span data-admin-label><?= $account['blocked'] ? $t('admin.table.unblock') : $t('admin.table.block') ?></span><?= $loginHidden ?>
                                         </button>
                                     </form>
                                 </div>
                                 <details class="admin-delete">
-                                    <summary>Usuń<?= $loginHidden ?></summary>
-                                    <p>
-                                        Konto <strong><?= $e($account['login']) ?></strong> zniknie razem z <?= (int) $account['trees'] ?> <?= \App\Support\PolishDate::plural((int) $account['trees'], 'drzewkiem', 'drzewkami', 'drzewkami') ?>,
-                                        czujnikami, zdjęciami i harmonogramem. Tej zmiany nie da się cofnąć.
-                                    </p>
+                                    <summary><?= $t('admin.table.delete') ?><?= $loginHidden ?></summary>
+                                    <p><?= strtr($e($translator->t('admin.table.deleteWarning', ['count' => (int) $account['trees']])), ['{login}' => '<strong>' . $e($account['login']) . '</strong>']) ?></p>
                                     <form action="<?= $e($url) ?>/delete" method="post" data-admin-form="delete">
                                         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                                         <input type="hidden" name="_back" value="<?= $e($back) ?>">
                                         <button type="submit" class="btn btn--sm btn--tonal admin-delete__button">
                                             <span class="ms" aria-hidden="true">delete</span>
-                                            Tak, usuń <?= $e($account['login']) ?>
+                                            <?= $t('admin.table.deleteConfirm', ['login' => $account['login']]) ?>
                                         </button>
                                     </form>
                                 </details>
@@ -149,11 +149,11 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
 
 <section class="admin-log" aria-labelledby="admin-log-title" data-admin-log>
     <h2 class="admin-section-title" id="admin-log-title">
-        Dziennik zmian
-        <span class="admin-section-title__meta">ostatnie 20 akcji administratorów</span>
+        <?= $t('admin.log.title') ?>
+        <span class="admin-section-title__meta"><?= $t('admin.log.meta') ?></span>
     </h2>
     <?php if ($actions === []): ?>
-        <p class="admin-log__empty">Brak zmian w kontach. Każda zmiana roli, blokada i usunięcie konta pojawi się tutaj z datą i nazwą administratora.</p>
+        <p class="admin-log__empty"><?= $t('admin.log.empty') ?></p>
     <?php else: ?>
         <ol class="admin-log__list">
             <?php foreach ($actions as $action): ?>
@@ -162,7 +162,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                     <span class="admin-log__what">
                         <strong><?= $e($action['label']) ?></strong>: <?= $e($action['target']) ?><?= $action['detail'] !== '' ? ' (' . $e($action['detail']) . ')' : '' ?>
                     </span>
-                    <span class="admin-log__who">administrator: <?= $e($action['admin']) ?></span>
+                    <span class="admin-log__who"><?= $t('admin.log.by', ['admin' => $action['admin']]) ?></span>
                 </li>
             <?php endforeach; ?>
         </ol>

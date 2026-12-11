@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\Service\Translator;
+
 /**
  * Konto użytkownika: wiersz tabeli `users` z gatunkami z `user_species`. Hash hasła nie opuszcza modelu,
  * repozytorium i `AuthService`: widoki dostają `toView()`.
@@ -14,11 +16,7 @@ final class User
     public const ROLE_USER = 'user';
     public const ROLE_ADMIN = 'admin';
 
-    private const LEVEL_LABELS = [
-        'beginner' => 'Początkujący',
-        'enthusiast' => 'Pasjonat',
-        'master' => 'Mistrz',
-    ];
+    private const LEVELS = ['beginner', 'enthusiast', 'master'];
 
     /**
      * @param list<string> $species
@@ -73,9 +71,15 @@ final class User
         return $initials !== '' ? $initials : '?';
     }
 
-    public function label(): string
+    /** Bez tłumacza etykieta jest po polsku. */
+    public function label(?Translator $translator = null): string
     {
-        return $this->isAdmin() ? 'Administrator' : (self::LEVEL_LABELS[$this->level] ?? 'Opiekun kolekcji');
+        $translator ??= new Translator();
+        if ($this->isAdmin()) {
+            return $translator->t('admin.roles.admin');
+        }
+
+        return $translator->t('admin.levels.' . (in_array($this->level, self::LEVELS, true) ? $this->level : 'default'));
     }
 
     /**
@@ -83,7 +87,7 @@ final class User
      *
      * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string, isAdmin: bool}
      */
-    public function toView(): array
+    public function toView(?Translator $translator = null): array
     {
         return [
             'id' => $this->id,
@@ -92,7 +96,7 @@ final class User
             'email' => $this->email,
             'role' => $this->role,
             'initials' => $this->initials(),
-            'label' => $this->label(),
+            'label' => $this->label($translator),
             'isAdmin' => $this->isAdmin(),
         ];
     }

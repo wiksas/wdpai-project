@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Service\AdminActionException;
+use App\Service\Translator;
 use PDO;
 use Throwable;
 
@@ -19,7 +20,7 @@ final class AdminRepository
 
     private const COLUMNS = 'id, login, name, email, role, level, verified, blocked_at, created_at, last_login_at, tree_count, sensor_count';
 
-    public function __construct(private readonly PDO $db)
+    public function __construct(private readonly PDO $db, private readonly Translator $translator = new Translator())
     {
     }
 
@@ -164,7 +165,7 @@ final class AdminRepository
                 $statement->execute(['id' => $targetId]);
                 $target = $statement->fetch();
                 if ($target === false) {
-                    throw new AdminActionException('Nie ma takiego konta. Mogło zostać usunięte.', 404);
+                    throw new AdminActionException($this->translator->t('admin.messages.accountGone'), 404);
                 }
 
                 $check($target, $activeAdmins);
