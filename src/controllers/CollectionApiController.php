@@ -21,11 +21,11 @@ class CollectionApiController extends AppController
 
         $query = $_GET['q'] ?? '';
         if (!is_string($query) || !mb_check_encoding($query, 'UTF-8')) {
-            $this->json(['ok' => false, 'message' => 'Nieprawidłowa fraza wyszukiwania.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('collection.api.badQuery')], 400);
         }
         $query = trim($query);
         if (mb_strlen($query) > self::MAX_QUERY) {
-            $this->json(['ok' => false, 'message' => 'Fraza wyszukiwania może mieć najwyżej ' . self::MAX_QUERY . ' znaków.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('collection.api.longQuery', ['max' => self::MAX_QUERY])], 400);
         }
 
         $limit = $_GET['limit'] ?? '';
@@ -34,7 +34,7 @@ class CollectionApiController extends AppController
         } elseif (is_string($limit) && ctype_digit($limit) && (int) $limit >= 1 && (int) $limit <= self::MAX_LIMIT) {
             $limit = (int) $limit;
         } else {
-            $this->json(['ok' => false, 'message' => 'Limit wyników musi być liczbą od 1 do ' . self::MAX_LIMIT . '.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('collection.api.badLimit', ['max' => self::MAX_LIMIT])], 400);
         }
 
         $matches = $this->collection()->filter($this->collection()->all($user['id']), ['q' => $query]);
@@ -53,12 +53,12 @@ class CollectionApiController extends AppController
         $user = $this->apiUser();
 
         if (!ctype_digit($id)) {
-            $this->json(['ok' => false, 'message' => 'Nieprawidłowy identyfikator okazu.'], 400);
+            $this->json(['ok' => false, 'message' => $this->t('collection.api.badId')], 400);
         }
 
         $tree = $this->collection()->find($user['id'], (int) $id);
         if ($tree === null) {
-            $this->json(['ok' => false, 'message' => 'Okaz o podanym identyfikatorze nie istnieje w kolekcji.'], 404);
+            $this->json(['ok' => false, 'message' => $this->t('collection.api.notFound')], 404);
         }
 
         $this->json([
@@ -76,7 +76,7 @@ class CollectionApiController extends AppController
     private function apiUser(): array
     {
         return $this->auth()->currentUser()
-            ?? $this->json(['ok' => false, 'message' => 'Sesja wygasła. Zaloguj się ponownie.', 'redirect' => '/login'], 401);
+            ?? $this->json(['ok' => false, 'message' => $this->t('collection.api.sessionExpired'), 'redirect' => '/login'], 401);
     }
 
     /**

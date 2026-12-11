@@ -20,14 +20,13 @@ use App\Support\PolishDate;
 
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
-$treeNoun = static fn (int $count): string => PolishDate::plural($count, 'drzewko', 'drzewka', 'drzewek');
 $alertStatuses = ['attention', 'critical'];
 
-$journalWhen = static function (int $timestamp): string {
+$journalWhen = static function (int $timestamp) use ($translator): string {
     $moment = PolishDate::now()->setTimestamp($timestamp);
     $isToday = $moment->format('Y-m-d') === PolishDate::today()->format('Y-m-d');
 
-    return ($isToday ? 'Dzisiaj' : PolishDate::dayMonth($moment)) . ', ' . $moment->format('H:i');
+    return $translator->t('collection.index.when', ['day' => $isToday ? $translator->t('collection.index.today') : PolishDate::dayMonth($moment), 'time' => $moment->format('H:i')]);
 };
 
 $waterDue = count(array_filter($dueTrees, static fn (array $t): bool => $t['actionType'] === 'water'));
@@ -39,41 +38,41 @@ $query = static fn (array $params): string => '/collection' . ($params === [] ? 
 $keepQ = $criteria['q'] !== '' ? ['q' => $criteria['q']] : [];
 $keepFilters = array_filter(['category' => $criteria['category'], 'status' => $criteria['status']]);
 $filters = [
-    'all' => ['label' => 'Wszystkie', 'params' => []],
-    'conifer' => ['label' => 'Iglaste', 'params' => ['category' => 'conifer']],
-    'deciduous' => ['label' => 'Liściaste', 'params' => ['category' => 'deciduous']],
-    'attention' => ['label' => 'Wymagające uwagi', 'params' => ['status' => 'attention']],
+    'all' => ['label' => $t('collection.list.filters.all'), 'params' => []],
+    'conifer' => ['label' => $t('collection.list.filters.conifer'), 'params' => ['category' => 'conifer']],
+    'deciduous' => ['label' => $t('collection.list.filters.deciduous'), 'params' => ['category' => 'deciduous']],
+    'attention' => ['label' => $t('collection.list.filters.attention'), 'params' => ['status' => 'attention']],
 ];
 ?>
 <header class="dash-head">
-    <h1 class="dash-head__title">Kolekcja</h1>
+    <h1 class="dash-head__title"><?= $t('collection.index.title') ?></h1>
     <p class="dash-head__summary" data-summary>
-        <?= (int) $treeCount ?> <?= $e($treeNoun((int) $treeCount)) ?> w kolekcji.
+        <?= $t('collection.index.inCollection', ['trees' => $translator->t('collection.trees', ['count' => (int) $treeCount])]) ?>
         <?php if ($dueTrees === []): ?>
-            Dziś nic nie czeka na podlanie ani korektę.
+            <?= $t('collection.index.nothingDue') ?>
         <?php else: ?>
-            Teraz: <?= implode(', ', array_filter([
-                $waterDue > 0 ? $waterDue . ' do podlania' : '',
-                $adjustDue > 0 ? $adjustDue . ' do korekty drutu' : '',
-            ])) ?>.
+            <?= $t('collection.index.now', ['items' => implode(', ', array_filter([
+                $waterDue > 0 ? $translator->t('collection.index.toWater', ['count' => $waterDue]) : '',
+                $adjustDue > 0 ? $translator->t('collection.index.toAdjust', ['count' => $adjustDue]) : '',
+            ]))]) ?>
         <?php endif; ?>
-        <a href="/schedule">Harmonogram na dziś: <?= (int) $tasksToday ?> <?= $e(PolishDate::plural((int) $tasksToday, 'otwarte zadanie', 'otwarte zadania', 'otwartych zadań')) ?></a>
+        <a href="/schedule"><?= $t('collection.index.tasksToday', ['count' => (int) $tasksToday]) ?></a>
     </p>
     <a href="/collection/new" class="btn btn--primary dash-head__add">
         <span class="ms" aria-hidden="true">add</span>
-        Dodaj drzewko
+        <?= $t('collection.index.add') ?>
     </a>
 </header>
 
 <div class="dash-layout">
     <div class="dash-primary">
         <section class="dash-due" aria-labelledby="dash-due-title" data-due>
-            <h2 class="dash-section-title" id="dash-due-title">Wymaga zabiegu teraz</h2>
+            <h2 class="dash-section-title" id="dash-due-title"><?= $t('collection.due.title') ?></h2>
             <?php if ($dueTrees === []): ?>
                 <div class="dash-empty dash-empty--due">
-                    <p class="dash-empty__title"><?= $doneToday > 0 ? 'Dzisiejsze zabiegi są zapisane.' : 'Żadne drzewko nie czeka na zabieg.' ?></p>
-                    <p>Wilgotność podłoża i drut są w normie. Kolejne prace (nawożenie, uszczykiwanie) znajdziesz w harmonogramie.</p>
-                    <a href="/schedule" class="btn btn--tonal btn--sm">Otwórz harmonogram</a>
+                    <p class="dash-empty__title"><?= $t($doneToday > 0 ? 'collection.due.doneTitle' : 'collection.due.emptyTitle') ?></p>
+                    <p><?= $t('collection.due.emptyText') ?></p>
+                    <a href="/schedule" class="btn btn--tonal btn--sm"><?= $t('collection.due.openSchedule') ?></a>
                 </div>
             <?php else: ?>
                 <ol class="dash-due__list">
@@ -102,9 +101,9 @@ $filters = [
                                     <p class="dash-due__detail"><?= $e($detail) ?></p>
                                 <?php endif; ?>
                                 <?php if ($isWater): ?>
-                                    <p class="dash-due__facts">Wilgotność podłoża <?= (int) $tree['moisture'] ?>% (<?= $e(mb_strtolower((string) $tree['moistureLabel'])) ?>), podlano: <?= $e($tree['lastWatering']) ?></p>
+                                    <p class="dash-due__facts"><?= $t('collection.due.facts', ['moisture' => (int) $tree['moisture'], 'label' => mb_strtolower((string) $tree['moistureLabel']), 'watered' => (string) $tree['lastWatering']]) ?></p>
                                     <?php if ($isLead): ?>
-                                        <div class="progress progress--thin dash-due__meter" role="progressbar" aria-label="Wilgotność podłoża: <?= $e($tree['name']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $tree['moisture'] ?>">
+                                        <div class="progress progress--thin dash-due__meter" role="progressbar" aria-label="<?= $t('collection.due.meter', ['name' => (string) $tree['name']]) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $tree['moisture'] ?>">
                                             <span class="progress__bar <?= $isAlert ? 'progress__bar--terra' : 'progress__bar--green' ?>" style="--value: <?= (int) $tree['moisture'] ?>%"></span>
                                         </div>
                                     <?php endif; ?>
@@ -128,57 +127,57 @@ $filters = [
 
         <section class="dash-trees" aria-labelledby="dash-trees-title">
             <div class="dash-trees__head">
-                <h2 class="dash-section-title" id="dash-trees-title">Wszystkie okazy</h2>
+                <h2 class="dash-section-title" id="dash-trees-title"><?= $t('collection.list.title') ?></h2>
                 <form class="dash-search" action="/collection" method="GET" role="search">
-                    <label class="dash-search__label" for="dash-search">Szukaj w kolekcji</label>
+                    <label class="dash-search__label" for="dash-search"><?= $t('collection.list.searchLabel') ?></label>
                     <div class="search dash-search__field">
                         <span class="ms" aria-hidden="true">search</span>
-                        <input class="search__input" type="search" id="dash-search" name="q" value="<?= $e($criteria['q']) ?>" placeholder="Nazwa, gatunek, styl lub donica" autocomplete="off" data-search>
+                        <input class="search__input" type="search" id="dash-search" name="q" value="<?= $e($criteria['q']) ?>" placeholder="<?= $t('collection.list.searchPlaceholder') ?>" autocomplete="off" data-search>
                     </div>
                     <?php foreach ($keepFilters as $name => $value): ?>
                         <input type="hidden" name="<?= $e($name) ?>" value="<?= $e($value) ?>">
                     <?php endforeach; ?>
-                    <button type="submit" class="btn btn--tonal dash-search__submit">Szukaj</button>
+                    <button type="submit" class="btn btn--tonal dash-search__submit"><?= $t('collection.list.searchSubmit') ?></button>
                 </form>
             </div>
 
             <div class="dash-collection" data-collection>
-                <nav class="dash-filters" aria-label="Filtr okazów">
+                <nav class="dash-filters" aria-label="<?= $t('collection.list.filtersLabel') ?>">
                     <?php foreach ($filters as $key => $filter): ?>
                         <a href="<?= $e($query($keepQ + $filter['params'])) ?>" class="dash-filter<?= $activeFilter === $key ? ' is-active' : '' ?>" data-filter-link<?= $activeFilter === $key ? ' aria-current="page"' : '' ?>>
-                            <?= $e($filter['label']) ?> <span class="dash-filter__count"><?= (int) $counts[$key] ?></span>
+                            <?= $filter['label'] ?> <span class="dash-filter__count"><?= (int) $counts[$key] ?></span>
                         </a>
                     <?php endforeach; ?>
                 </nav>
 
                 <?php if ($criteria['q'] !== '' && $trees !== []): ?>
                     <p class="dash-query" role="status">
-                        Wyniki dla „<?= $e($criteria['q']) ?>”: <?= count($trees) ?> <?= $e($treeNoun(count($trees))) ?>.
-                        <a href="<?= $e($query($keepFilters)) ?>" data-filter-link>Wyczyść wyszukiwanie</a>
+                        <?= $t('collection.list.results', ['query' => $criteria['q'], 'trees' => $translator->t('collection.trees', ['count' => count($trees)])]) ?>
+                        <a href="<?= $e($query($keepFilters)) ?>" data-filter-link><?= $t('collection.list.clearSearch') ?></a>
                     </p>
                 <?php endif; ?>
 
                 <?php if ($trees === []): ?>
                     <div class="dash-empty dash-empty--trees" role="status">
                         <?php if ($treeCount === 0): ?>
-                            <p class="dash-empty__title">Kolekcja jest pusta.</p>
-                            <p>Dodaj pierwsze drzewko: nazwę, gatunek, styl i wiek. Zdjęcie możesz dołożyć od razu albo później na karcie okazu.</p>
+                            <p class="dash-empty__title"><?= $t('collection.list.emptyTitle') ?></p>
+                            <p><?= $t('collection.list.emptyText') ?></p>
                             <div class="dash-empty__actions">
-                                <a href="/collection/new" class="btn btn--primary btn--sm">Dodaj drzewko</a>
+                                <a href="/collection/new" class="btn btn--primary btn--sm"><?= $t('collection.index.add') ?></a>
                             </div>
                         <?php elseif ($criteria['q'] !== ''): ?>
-                            <p class="dash-empty__title">Żaden okaz nie pasuje do „<?= $e($criteria['q']) ?>”<?= $hasFilters ? ' w wybranym filtrze' : '' ?>.</p>
-                            <p>Szukamy w nazwie, kanji, gatunku, stylu i donicy. Sprawdź pisownię albo wyczyść wyszukiwanie.</p>
+                            <p class="dash-empty__title"><?= $t($hasFilters ? 'collection.list.noMatchFiltered' : 'collection.list.noMatch', ['query' => $criteria['q']]) ?></p>
+                            <p><?= $t('collection.list.noMatchText') ?></p>
                         <?php else: ?>
-                            <p class="dash-empty__title">Brak okazów w tym filtrze.</p>
-                            <p>Żadne drzewko w kolekcji nie spełnia tego warunku.</p>
+                            <p class="dash-empty__title"><?= $t('collection.list.emptyFilterTitle') ?></p>
+                            <p><?= $t('collection.list.emptyFilterText') ?></p>
                         <?php endif; ?>
                         <?php if ($treeCount > 0): ?>
                             <div class="dash-empty__actions">
                                 <?php if ($criteria['q'] !== '' && $hasFilters): ?>
-                                    <a href="<?= $e($query($keepFilters)) ?>" class="btn btn--tonal btn--sm" data-filter-link>Wyczyść wyszukiwanie</a>
+                                    <a href="<?= $e($query($keepFilters)) ?>" class="btn btn--tonal btn--sm" data-filter-link><?= $t('collection.list.clearSearch') ?></a>
                                 <?php endif; ?>
-                                <a href="/collection" class="btn btn--primary btn--sm" data-filter-link>Pokaż wszystkie okazy</a>
+                                <a href="/collection" class="btn btn--primary btn--sm" data-filter-link><?= $t('collection.list.showAll') ?></a>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -198,15 +197,15 @@ $filters = [
                                         <a href="<?= $e($url) ?>"><span class="term"><?= $e($tree['name']) ?> <span lang="ja"><?= $e($tree['kanji']) ?></span></span></a>
                                     </h3>
                                     <p class="dash-row__species"><?= $e($tree['commonName']) ?>, <i><?= $e($tree['species']) ?></i></p>
-                                    <p class="dash-row__meta"><?= $e($tree['ageLabel']) ?> · <?= $e($tree['style']) ?> (<?= $e(mb_strtolower((string) $tree['styleDescription'])) ?>) · donica <?= $e($tree['pot']) ?></p>
+                                    <p class="dash-row__meta"><?= $t('collection.list.meta', ['age' => (string) $tree['ageLabel'], 'style' => (string) $tree['style'], 'description' => mb_strtolower((string) $tree['styleDescription']), 'pot' => (string) $tree['pot']]) ?></p>
                                 </div>
                                 <div class="dash-row__state">
                                     <p class="dash-row__status<?= $isAlert ? ' is-alert' : '' ?>"><?= $e($tree['statusLabel']) ?></p>
-                                    <p class="dash-row__moisture">Wilgotność <?= (int) $tree['moisture'] ?>%</p>
-                                    <div class="progress progress--thin dash-row__meter" role="progressbar" aria-label="Wilgotność podłoża: <?= $e($tree['name']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $tree['moisture'] ?>">
+                                    <p class="dash-row__moisture"><?= $t('collection.list.moisture', ['moisture' => (int) $tree['moisture']]) ?></p>
+                                    <div class="progress progress--thin dash-row__meter" role="progressbar" aria-label="<?= $t('collection.due.meter', ['name' => (string) $tree['name']]) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $tree['moisture'] ?>">
                                         <span class="progress__bar <?= $isAlert ? 'progress__bar--terra' : 'progress__bar--green' ?>" style="--value: <?= (int) $tree['moisture'] ?>%"></span>
                                     </div>
-                                    <p class="dash-row__water">Podlano: <?= $e($tree['lastWatering']) ?></p>
+                                    <p class="dash-row__water"><?= $t('collection.list.watered', ['watered' => (string) $tree['lastWatering']]) ?></p>
                                 </div>
                             </li>
                         <?php endforeach; ?>
@@ -216,15 +215,15 @@ $filters = [
         </section>
     </div>
 
-    <aside class="dash-side" aria-label="Harmonogram i dziennik">
+    <aside class="dash-side" aria-label="<?= $t('collection.side.label') ?>">
         <section class="dash-panel dash-calendar" aria-labelledby="dash-calendar-title">
-            <h2 class="dash-panel__title" id="dash-calendar-title">Najbliższe zabiegi</h2>
+            <h2 class="dash-panel__title" id="dash-calendar-title"><?= $t('collection.side.upcomingTitle') ?></h2>
             <p class="dash-calendar__season">
-                Pora roku: <span class="term"><?= $e($sekki['romaji']) ?> <span lang="ja"><?= $e($sekki['kanji']) ?></span></span>
+                <?= $t('collection.side.season') ?> <span class="term"><?= $e($sekki['romaji']) ?> <span lang="ja"><?= $e($sekki['kanji']) ?></span></span>
                 <span class="dash-calendar__season-name">(<?= $e($sekki['name']) ?>)</span>
             </p>
             <?php if ($upcoming === []): ?>
-                <p class="dash-empty dash-empty--inline">Na najbliższe 14 dni nie ma zabiegów poza podlewaniem. Własny zabieg dodasz w harmonogramie.</p>
+                <p class="dash-empty dash-empty--inline"><?= $t('collection.side.noUpcoming') ?></p>
             <?php else: ?>
                 <ol class="dash-timeline">
                     <?php foreach ($upcoming as $event): ?>
@@ -235,22 +234,22 @@ $filters = [
                     <?php endforeach; ?>
                 </ol>
             <?php endif; ?>
-            <a href="/schedule" class="btn btn--tonal btn--sm btn--block">Otwórz harmonogram</a>
+            <a href="/schedule" class="btn btn--tonal btn--sm btn--block"><?= $t('collection.due.openSchedule') ?></a>
         </section>
 
         <section class="dash-panel dash-journal" aria-labelledby="dash-journal-title">
-            <h2 class="dash-panel__title" id="dash-journal-title">Dziennik obserwacji</h2>
+            <h2 class="dash-panel__title" id="dash-journal-title"><?= $t('collection.side.journalTitle') ?></h2>
             <form action="/journal" method="POST" data-journal-form>
                 <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                 <input type="hidden" name="_back" value="/collection">
-                <label class="dash-journal__label" for="dash-journal-entry">Nowy wpis</label>
-                <textarea class="textarea dash-journal__input" id="dash-journal-entry" name="text" rows="3" maxlength="500" minlength="3" required placeholder="Np. przyrost pąków, stan podłoża, korekta drutu"></textarea>
+                <label class="dash-journal__label" for="dash-journal-entry"><?= $t('collection.side.newEntry') ?></label>
+                <textarea class="textarea dash-journal__input" id="dash-journal-entry" name="text" rows="3" maxlength="500" minlength="3" required placeholder="<?= $t('collection.side.journalPlaceholder') ?>"></textarea>
                 <div class="dash-journal__tools">
                     <span class="dash-journal__status">
                         <span data-journal-counter>0 / 500</span>
                         <span class="dash-journal__draft" data-autosave aria-live="polite"></span>
                     </span>
-                    <button type="submit" class="btn btn--primary btn--sm">Zapisz wpis</button>
+                    <button type="submit" class="btn btn--primary btn--sm"><?= $t('collection.side.saveEntry') ?></button>
                 </div>
             </form>
             <div class="dash-journal__list" data-journal-list>
@@ -260,7 +259,7 @@ $filters = [
                         <p class="dash-journal__entry-text"><?= $e($entry['text']) ?></p>
                     </article>
                 <?php endforeach; ?>
-                <p class="dash-empty dash-empty--inline" data-journal-empty<?= $journal === [] ? '' : ' hidden' ?>>Brak wpisów. Pierwsza notatka pojawi się tutaj po zapisaniu.</p>
+                <p class="dash-empty dash-empty--inline" data-journal-empty<?= $journal === [] ? '' : ' hidden' ?>><?= $t('collection.side.journalEmpty') ?></p>
             </div>
         </section>
     </aside>

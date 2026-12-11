@@ -68,7 +68,7 @@
         } catch {
             if (mine === ticket) {
                 region?.classList.remove('is-loading');
-                K.toast('Nie udało się wczytać kolekcji. Sprawdź połączenie i spróbuj ponownie.', 'error');
+                K.toast(K.t('collection.loadFailed'), 'error');
             }
             return;
         }
@@ -155,7 +155,7 @@
         if (!result.ok) {
             button?.removeAttribute('disabled');
             button?.classList.remove('is-busy');
-            K.toast(result.data.message ?? 'Nie udało się zapisać zabiegu.', 'error');
+            K.toast(result.data.message ?? K.t('collection.careFailed'), 'error');
             return;
         }
 
@@ -181,7 +181,7 @@
         try {
             if (!area.value && localStorage.getItem(key)) {
                 area.value = localStorage.getItem(key);
-                draft.textContent = 'Przywrócono szkic';
+                draft.textContent = K.t('collection.draftRestored');
             }
         } catch {
             /* localStorage może być niedostępny (tryb prywatny) */
@@ -194,7 +194,7 @@
             saveTimer = setTimeout(() => {
                 try {
                     area.value ? localStorage.setItem(key, area.value) : localStorage.removeItem(key);
-                    draft.textContent = area.value ? 'Szkic zapisany w przeglądarce' : '';
+                    draft.textContent = area.value ? K.t('collection.draftSaved') : '';
                 } catch {
                     draft.textContent = '';
                 }
@@ -213,7 +213,7 @@
             button.disabled = false;
 
             if (!result.ok) {
-                K.toast(result.data.message ?? 'Nie udało się zapisać wpisu.', 'error');
+                K.toast(result.data.message ?? K.t('collection.journalFailed'), 'error');
                 return;
             }
 

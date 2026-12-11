@@ -22,7 +22,7 @@ final class MediaStorage
 
     private readonly string $root;
 
-    public function __construct(?string $root = null)
+    public function __construct(?string $root = null, private readonly Translator $translator = new Translator())
     {
         $this->root = $root ?? dirname(__DIR__, 2) . '/storage/uploads';
     }
@@ -143,21 +143,21 @@ final class MediaStorage
     {
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new \InvalidArgumentException('Zdjęcie jest zbyt duże (maks. 2 MB).');
+            throw new \InvalidArgumentException($this->message('photoTooBig'));
         }
 
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
-            throw new \InvalidArgumentException('Nie udało się odebrać pliku. Wybierz zdjęcie i spróbuj ponownie.');
+            throw new \InvalidArgumentException($this->message('photoUploadFailed'));
         }
 
         $size = (int) ($file['size'] ?? 0);
         if ($size <= 0 || $size > self::MAX_BYTES) {
-            throw new \InvalidArgumentException('Zdjęcie jest zbyt duże (maks. 2 MB).');
+            throw new \InvalidArgumentException($this->message('photoTooBig'));
         }
 
         $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
         if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
-            throw new \InvalidArgumentException('Dozwolone są tylko zdjęcia JPG, PNG lub WebP.');
+            throw new \InvalidArgumentException($this->message('photoType'));
         }
 
         $path = (string) $file['tmp_name'];
@@ -165,11 +165,11 @@ final class MediaStorage
         $info = @getimagesize($path);
 
         if (!is_string($mime) || !isset(self::TYPES[$mime]) || $info === false) {
-            throw new \InvalidArgumentException('Dozwolone są tylko zdjęcia JPG, PNG lub WebP.');
+            throw new \InvalidArgumentException($this->message('photoType'));
         }
 
         if ($info[0] > self::MAX_SIDE || $info[1] > self::MAX_SIDE) {
-            throw new \InvalidArgumentException('Zdjęcie ma zbyt dużą rozdzielczość.');
+            throw new \InvalidArgumentException($this->message('photoResolution'));
         }
 
         return ['path' => $path, 'mime' => $mime];
@@ -189,20 +189,26 @@ final class MediaStorage
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         $size = (int) ($file['size'] ?? 0);
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE || $size > self::MAX_VIDEO_BYTES) {
-            throw new \InvalidArgumentException('Film jest zbyt duży (maks. 20 MB).');
+            throw new \InvalidArgumentException($this->message('videoTooBig'));
         }
 
         if ($error !== UPLOAD_ERR_OK || $size <= 0 || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
-            throw new \InvalidArgumentException('Nie udało się odebrać pliku. Wybierz film i spróbuj ponownie.');
+            throw new \InvalidArgumentException($this->message('videoUploadFailed'));
         }
 
         $path = (string) $file['tmp_name'];
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
         if (!is_string($mime) || !isset(self::VIDEO_TYPES[$mime])) {
-            throw new \InvalidArgumentException('Dozwolone są tylko filmy MP4 lub WebM.');
+            throw new \InvalidArgumentException($this->message('videoType'));
         }
 
         return ['path' => $path, 'mime' => $mime];
+    }
+
+    /** Komunikat dla użytkownika z katalogu `collection.media`. */
+    private function message(string $key): string
+    {
+        return $this->translator->t('collection.media.' . $key);
     }
 
     private function directory(int $userId): string

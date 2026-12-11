@@ -38,8 +38,8 @@
         }
 
         return field === latitude
-            ? 'Podaj też szerokość geograficzną albo zostaw oba pola stanowiska puste.'
-            : 'Podaj też długość geograficzną albo zostaw oba pola stanowiska puste.';
+            ? K.t('collection.latitudeMissing')
+            : K.t('collection.longitudeMissing');
     });
 
     const locate = document.querySelector('[data-locate]');
@@ -50,23 +50,24 @@
     }
 
     const ERRORS = {
-        1: 'Przeglądarka nie ma zgody na lokalizację. Zezwól na nią w ustawieniach strony albo wpisz współrzędne ręcznie.',
-        2: 'Nie udało się ustalić położenia. Spróbuj ponownie przy włączonej lokalizacji albo wpisz współrzędne ręcznie.',
-        3: 'Ustalanie położenia trwało zbyt długo. Spróbuj ponownie albo wpisz współrzędne ręcznie.',
+        1: K.t('collection.geoDenied'),
+        2: K.t('collection.geoUnavailable'),
+        3: K.t('collection.geoTimeout'),
     };
     const round = (value) => String(Number(value.toFixed(3)));
 
     locate.hidden = false;
     button.addEventListener('click', () => {
         button.disabled = true;
-        status.textContent = 'Ustalam położenie…';
+        status.textContent = K.t('collection.locating');
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 latitude.value = round(position.coords.latitude);
                 longitude.value = round(position.coords.longitude);
                 [latitude, longitude].forEach((field) => K.validation?.validateField(field));
-                status.textContent = `Wpisano stanowisko: ${latitude.value.replace('.', ',')}, ${longitude.value.replace('.', ',')} (z dokładnością do ok. 100 m).`;
+                const decimal = K.t('collection.decimal');
+                status.textContent = K.t('collection.located', { lat: latitude.value.replace('.', decimal), lng: longitude.value.replace('.', decimal) });
                 button.disabled = false;
             },
             (error) => {

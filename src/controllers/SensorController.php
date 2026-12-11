@@ -21,7 +21,7 @@ class SensorController extends AppController
         // Token pokazujemy raz, zaraz po wystawieniu; w bazie zostaje tylko jego skrót.
         $this->session()->set('sensor_token_' . $tree['id'], $token);
 
-        $this->respond('Czujnik dodany. Skopiuj token do urządzenia, bo drugi raz go nie pokażemy.', '/collection/' . $tree['id'] . '#passport-sensor');
+        $this->respond($this->t('collection.sensorMessages.issued'), '/collection/' . $tree['id'] . '#passport-sensor');
     }
 
     // Obsługa trasy: POST /collection/{id}/sensor/delete, usuń czujnik okazu razem z odczytami
@@ -34,7 +34,7 @@ class SensorController extends AppController
         (new SensorRepository())->delete($user['id'], $tree['id']);
         $this->session()->forget('sensor_token_' . $tree['id']);
 
-        $this->respond('Usunięto czujnik okazu ' . $tree['name'] . '.', '/collection/' . $tree['id'] . '#passport-sensor');
+        $this->respond($this->t('collection.sensorMessages.removed', ['name' => $tree['name']]), '/collection/' . $tree['id'] . '#passport-sensor');
     }
 
     // Obsługa trasy: POST /collection/{id}/sensor/calibrate, ostatni odczyt jako punkt `dry` (0%) albo `wet` (100%)
@@ -47,13 +47,13 @@ class SensorController extends AppController
 
         $point = (string) ($_POST['point'] ?? '');
         if (!in_array($point, ['dry', 'wet'], true)) {
-            $this->respond('Nieznany punkt kalibracji.', $back, [], false, 422);
+            $this->respond($this->t('collection.sensorMessages.badPoint'), $back, [], false, 422);
         }
         if (!(new SensorRepository())->calibrate($user['id'], $tree['id'], $point)) {
-            $this->respond('Czujnik nie wysłał jeszcze żadnego odczytu, więc nie ma czego zapisać.', $back, [], false, 422);
+            $this->respond($this->t('collection.sensorMessages.noReading'), $back, [], false, 422);
         }
 
-        $this->respond($point === 'dry' ? 'Zapisano ostatni odczyt jako suche podłoże (0%).' : 'Zapisano ostatni odczyt jako mokre podłoże (100%).', $back);
+        $this->respond($this->t($point === 'dry' ? 'collection.sensorMessages.dry' : 'collection.sensorMessages.wet'), $back);
     }
 
     // Obsługa trasy: POST /api/sensor/readings, odczyt wysyłany przez urządzenie (token zamiast sesji i CSRF)
@@ -63,19 +63,19 @@ class SensorController extends AppController
         $raw = $this->rawValue();
 
         if (preg_match(SensorRepository::TOKEN_PATTERN, $token) !== 1) {
-            $this->json(['ok' => false, 'message' => 'Brak lub zły token czujnika.'], 401);
+            $this->json(['ok' => false, 'message' => $this->t('collection.sensorMessages.badToken')], 401);
         }
         if ($raw === null) {
-            $this->json(['ok' => false, 'message' => 'Pole raw musi być liczbą całkowitą 0-65535.'], 422);
+            $this->json(['ok' => false, 'message' => $this->t('collection.sensorMessages.badRaw')], 422);
         }
 
         $result = (new SensorRepository())->record($token, $raw);
         if ($result['status'] === 'unknown') {
-            $this->json(['ok' => false, 'message' => 'Brak lub zły token czujnika.'], 401);
+            $this->json(['ok' => false, 'message' => $this->t('collection.sensorMessages.badToken')], 401);
         }
         if ($result['status'] === 'rate') {
             header('Retry-After: 30');
-            $this->json(['ok' => false, 'message' => 'Za często: wysyłaj odczyt najwyżej co 30 sekund.'], 429);
+            $this->json(['ok' => false, 'message' => $this->t('collection.sensorMessages.rate')], 429);
         }
 
         $this->json(['ok' => true, 'percent' => $result['percent']]);
@@ -88,7 +88,7 @@ class SensorController extends AppController
     {
         $tree = ctype_digit($id) ? $this->collection()->find($userId, (int) $id) : null;
         if ($tree === null) {
-            $this->respond('Nie znaleziono okazu.', '/collection', [], false, 404);
+            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
         }
 
         return $tree;
