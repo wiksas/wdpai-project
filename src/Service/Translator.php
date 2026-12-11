@@ -167,11 +167,9 @@ final class Translator
     {
         $messages = $this->group('js');
         foreach (array_keys(self::catalog(self::DEFAULT_LANGUAGE)) as $area) {
-            if (is_file(dirname(__DIR__, 2) . '/lang/' . self::DEFAULT_LANGUAGE . '/' . $area . '.php')) {
-                $js = $this->group($area . '.js');
-                if ($js !== []) {
-                    $messages[$area] = $js;
-                }
+            $js = $this->group($area . '.js');
+            if ($js !== []) {
+                $messages[$area] = $js;
             }
         }
 
