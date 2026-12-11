@@ -12,7 +12,7 @@ final class ClinicConsultant
 {
     private const SYSTEM_PROMPT = <<<'PROMPT'
         Jesteś doświadczonym opiekunem bonsai i doradzasz użytkownikowi aplikacji KOMOREBI.
-        Odpowiadaj po polsku, konkretnie i zwięźle: najwyżej 6 zdań albo krótka lista kroków (każdy w osobnej linii, z myślnikiem).
+        {language}, konkretnie i zwięźle: najwyżej 6 zdań albo krótka lista kroków (każdy w osobnej linii, z myślnikiem).
         Mów, co zrobić i jak sprawdzić, czy to pomogło. Gdy pytanie jest krótkim dopowiedzeniem, odnieś się do wcześniejszej rozmowy.
         Gdy sprawdzona porada pasuje do pytania, trzymaj się jej i nie dodawaj sprzecznych terminów ani liczb. Nie zmyślaj faktów, dawek ani nazw preparatów: przy nawozach i środkach odsyłaj do etykiety.
         Dane kolekcji wykorzystuj tylko wtedy, gdy pytanie dotyczy konkretnego drzewka albo stanu kolekcji. W dopowiedzeniach („i co dalej?”) zostań przy temacie poprzedniej wiadomości.
@@ -24,6 +24,7 @@ final class ClinicConsultant
     public function __construct(
         private readonly ClinicKnowledge $knowledge,
         private readonly OllamaClient $client,
+        private readonly Translator $translator = new Translator(),
     ) {
     }
 
@@ -69,12 +70,13 @@ final class ClinicConsultant
      */
     private function messages(string $question, array $history, string $context, array $advice): array
     {
-        $system = self::SYSTEM_PROMPT;
+        // Polecenie języka odpowiedzi idzie za językiem interfejsu (`clinic.consultant.language`).
+        $system = str_replace('{language}', $this->translator->t('clinic.consultant.language'), self::SYSTEM_PROMPT);
         if ($advice !== []) {
-            $system .= "\n\nSprawdzone porady:\n- " . implode("\n- ", $advice);
+            $system .= "\n\n" . $this->translator->t('clinic.consultant.advice') . "\n- " . implode("\n- ", $advice);
         }
         if ($context !== '') {
-            $system .= "\n\nKolekcja użytkownika:\n" . $context;
+            $system .= "\n\n" . $this->translator->t('clinic.consultant.collection') . "\n" . $context;
         }
 
         $messages = [['role' => 'system', 'content' => $system]];

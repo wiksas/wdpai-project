@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Service\PlantVision;
+use App\Service\Translator;
 use Tests\TestCase;
 
 final class PlantVisionTest extends TestCase
@@ -78,6 +79,24 @@ final class PlantVisionTest extends TestCase
         $this->assertSame('overwatering', $withNote['cause']);
         $this->assertSame('high', $withNote['confidence'], 'zdjęcie i opis wskazują to samo');
         $this->assertSame(1, count($withNote['noteHints']));
+    }
+
+    public function testEnglishNoteResolvesPhotoAndRespectsNegation(): void
+    {
+        $answers = ['plant' => true, 'limp' => true];
+        $english = new Translator('en');
+
+        $overwatered = PlantVision::diagnose($answers, 'I think I overwatered it, the pot is always wet', $english);
+        $negated = PlantVision::diagnose($answers, "I didn't overwater it, I water once a week", $english);
+        $forgot = PlantVision::diagnose(['plant' => true, 'crisp' => true], 'I forgot to water it during the holidays', $english);
+
+        $this->assertSame('overwatering', $overwatered['cause']);
+        $this->assertSame('Possible overwatering', PlantVision::causeLabel($overwatered['cause'], $english));
+        $this->assertSame(['From your notes: the tree may have been watered too often'], $overwatered['noteHints']);
+        $this->assertSame('unclear', $negated['cause']);
+        $this->assertSame([], $negated['noteHints']);
+        $this->assertSame('underwatering', $forgot['cause']);
+        $this->assertSame('high', $forgot['confidence'], 'zdjęcie i opis wskazują to samo');
     }
 
     public function testNegatedNoteIsIgnored(): void

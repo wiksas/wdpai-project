@@ -11,12 +11,11 @@
     }
 
     const doc = document;
-    const LEVELS = {
-        good: { label: 'dobra kondycja', title: 'Przeważa zdrowa, intensywna zieleń' },
-        watch: { label: 'do obserwacji', title: 'Lekkie odbarwienia, warto obserwować' },
-        warning: { label: 'ostrzeżenie', title: 'Widoczne żółknięcie lub zasychanie' },
-        critical: { label: 'stan krytyczny', title: 'Przeważają tkanki suche lub żółte' },
-    };
+    const t = (key, params) => K.t(`clinic.${key}`, params);
+    const LEVELS = Object.fromEntries(['good', 'watch', 'warning', 'critical'].map((level) => [level, {
+        label: t(`levels.${level}.label`),
+        title: t(`levels.${level}.title`),
+    }]));
 
     /** Zapasowa analiza barwy (zieleń / żółć / brąz-susz) na pomniejszonej kopii, używana tylko gdy model wizyjny jest niedostępny. */
     function analyze(img) {
@@ -49,7 +48,7 @@
 
         const plant = green + yellow + dry;
         if (plant < size * size * 0.04) {
-            return { vitality: 0, level: 'watch', title: 'Nie wykryto wyraźnej tkanki roślinnej', noPlant: true };
+            return { vitality: 0, level: 'watch', title: t('noPlant'), noPlant: true };
         }
 
         const vitality = Math.round(((green + yellow * 0.35 + dry * 0.5) / plant) * 100);
@@ -104,7 +103,7 @@
 
     function showResult(analysis) {
         resultPanel.dataset.level = analysis.condition;
-        resultPanel.querySelector('[data-result-confidence]').textContent = `Pewność wyniku: ${analysis.confidenceLabel}`;
+        resultPanel.querySelector('[data-result-confidence]').textContent = t('confidence', { label: analysis.confidenceLabel });
         resultPanel.querySelector('[data-result-cause]').textContent = analysis.causeLabel;
         resultPanel.querySelector('[data-result-summary]').textContent = analysis.summary;
         fillList('[data-result-observations]', analysis.observations);
@@ -118,7 +117,7 @@
         const schedule = resultPanel.querySelector('[data-result-schedule]');
         schedule.disabled = false;
         schedule.classList.remove('is-done');
-        schedule.querySelector('[data-result-schedule-label]').textContent = 'Dodaj kroki do harmonogramu';
+        schedule.querySelector('[data-result-schedule-label]').textContent = t('schedule');
         resultPanel.hidden = false;
         K.play(resultPanel, 'fx-in');
     }
@@ -128,7 +127,7 @@
             return;
         }
         if (!file.type.startsWith('image/')) {
-            K.toast('Wybierz zdjęcie w formacie JPG, PNG lub WebP.', 'error');
+            K.toast(t('badType'), 'error');
             return;
         }
         const preview = form.querySelector('[data-scan-preview]');
@@ -141,7 +140,7 @@
             loaded = await loadImage(blob);
             loaded.blob = blob;
         } catch {
-            K.toast('Nie udało się odczytać tego pliku jako zdjęcia.', 'error');
+            K.toast(t('unreadable'), 'error');
             return;
         }
 
@@ -161,7 +160,7 @@
         preview.hidden = false;
         delete preview.dataset.level;
         preview.classList.add('is-scanning');
-        summary.textContent = 'Model przygląda się drzewku…';
+        summary.textContent = t('scanning');
 
         const body = new FormData();
         body.set('photo', loaded.blob, 'scan.jpg');
@@ -177,7 +176,7 @@
             const analysis = response.data.analysis;
             preview.dataset.level = analysis.plantVisible ? analysis.condition : 'none';
             summary.textContent = analysis.plantVisible
-                ? `Wskaźnik kondycji ${analysis.vitality}/100, ${LEVELS[analysis.condition].label}.`
+                ? t('vitality', { vitality: analysis.vitality, level: LEVELS[analysis.condition].label })
                 : `${analysis.summary} ${analysis.actions[0] ?? ''}`.trim();
             if (analysis.plantVisible) {
                 showResult(analysis);
@@ -189,16 +188,17 @@
         }
 
         if (response.status === 422) {
-            K.toast(response.data.message ?? 'Nie udało się odczytać zdjęcia.', 'error');
-            summary.textContent = response.data.message ?? 'Nie udało się odczytać zdjęcia.';
+            K.toast(response.data.message ?? t('readFailed'), 'error');
+            summary.textContent = response.data.message ?? t('readFailed');
             return;
         }
 
         // Model wizyjny niedostępny: zostaje prosta analiza barwy policzona w przeglądarce.
         preview.dataset.level = colour.noPlant ? 'none' : colour.level;
+        const unavailable = response.data.message ?? t('unavailable');
         summary.textContent = colour.noPlant
-            ? `${response.data.message ?? 'Analiza zdjęcia jest niedostępna.'} ${colour.title}. Zrób zbliżenie na igły lub liście, żeby wypełniały większość kadru.`
-            : `${response.data.message ?? 'Analiza zdjęcia jest niedostępna.'} Pokazuję tylko indeks barwy: ${colour.vitality}/100, ${LEVELS[colour.level].label}.`;
+            ? `${unavailable} ${colour.title}. ${t('closer')}`
+            : `${unavailable} ${t('colourOnly', { vitality: colour.vitality, level: LEVELS[colour.level].label })}`;
         form.querySelector('[data-scan-level]').value = colour.level;
         form.querySelector('[data-scan-vitality]').value = String(colour.vitality);
         form.querySelector('[data-scan-title]').value = colour.title;
@@ -221,7 +221,7 @@
                 own.textContent = count.textContent;
             }
         } catch {
-            K.toast('Skan zapisany. Odśwież stronę, żeby zobaczyć go w historii.', 'info');
+            K.toast(t('refreshFailed'), 'info');
         }
     }
 
@@ -252,12 +252,12 @@
 
         if (!result.ok) {
             button.disabled = false;
-            K.toast(result.data.message ?? 'Nie udało się dodać kroków. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? t('stepsFailed'), 'error');
             return;
         }
         K.toast(result.data.message, 'success');
         button.classList.add('is-done');
-        button.querySelector('[data-result-schedule-label]').textContent = 'Dodano do harmonogramu';
+        button.querySelector('[data-result-schedule-label]').textContent = t('scheduled');
     });
 
     doc.addEventListener('dragover', (event) => {
@@ -285,7 +285,7 @@
         event.preventDefault();
 
         if (!current) {
-            K.toast('Najpierw wybierz zdjęcie i poczekaj na wynik analizy.', 'error');
+            K.toast(t('pickFirst'), 'error');
             return;
         }
         const button = form.querySelector('.clinic-upload__save');
@@ -297,7 +297,7 @@
         button.disabled = false;
 
         if (!result.ok) {
-            K.toast(result.data.message ?? 'Nie udało się zapisać skanu. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? t('saveFailed'), 'error');
             return;
         }
         K.toast(result.data.message, 'success');
@@ -338,18 +338,18 @@
         const faq = submitter?.name === 'faq' ? submitter.value : '';
         const question = (faq || input.value).trim();
         if (question.length < 3) {
-            K.toast('Wpisz pytanie (co najmniej 3 znaki).', 'error');
+            K.toast(t('questionShort'), 'error');
             input.focus();
             return;
         }
 
-        const time = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-        addMessage({ text: question, meta: `Ty, ${time}`, user: true });
+        const time = new Date().toLocaleTimeString(doc.documentElement.lang || 'pl', { hour: '2-digit', minute: '2-digit' });
+        addMessage({ text: question, meta: t('you', { time }), user: true });
         if (!faq) {
             input.value = '';
         }
 
-        const pending = addMessage({ text: 'Konsultant pisze…', meta: 'Konsultant' });
+        const pending = addMessage({ text: t('typing'), meta: t('consultant') });
         pending.classList.add('is-pending');
 
         const body = new FormData();
@@ -360,11 +360,11 @@
         pending.remove();
 
         if (!result.ok) {
-            K.toast(result.data.message ?? 'Nie udało się pobrać odpowiedzi. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? t('answerFailed'), 'error');
             return;
         }
 
-        const label = result.data.source === 'knowledge' ? 'Konsultant (baza porad)' : 'Konsultant';
+        const label = result.data.source === 'knowledge' ? t('fromKnowledge') : t('consultant');
         const reply = addMessage({ text: result.data.answer, meta: `${label}, ${result.data.time}` });
         if (!result.data.matched && result.data.topics?.length) {
             const topics = doc.createElement('div');
@@ -398,7 +398,7 @@
 
         if (!result.ok) {
             button.disabled = false;
-            K.toast(result.data.message ?? 'Nie udało się dodać kroków. Spróbuj ponownie.', 'error');
+            K.toast(result.data.message ?? t('stepsFailed'), 'error');
             return;
         }
         K.toast(result.data.message, 'success');
@@ -407,7 +407,7 @@
         link.className = 'btn clinic-protocol__button is-done';
         link.href = result.data.href ?? '/schedule';
         link.innerHTML = '<span class="ms" aria-hidden="true">check</span><span></span>';
-        link.lastChild.textContent = 'Dodano. Otwórz harmonogram';
+        link.lastChild.textContent = t('protocolDone');
         button.replaceWith(link);
         link.focus();
     });
