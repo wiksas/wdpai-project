@@ -19,12 +19,11 @@ final class UserAdministration
 {
     public const ROLES = [User::ROLE_USER, User::ROLE_ADMIN];
 
-    private const NOT_ADMIN = 'Twoje konto nie ma już roli administratora. Odśwież stronę.';
-
     public function __construct(
         private readonly AdminRepository $repository,
         private readonly MediaStorage $media,
         private readonly UserStateRepository $states,
+        private readonly Translator $translator = new Translator(),
     ) {
     }
 
@@ -34,17 +33,17 @@ final class UserAdministration
     public function changeRole(int $adminId, int $targetId, string $role): array
     {
         if (!in_array($role, self::ROLES, true)) {
-            throw new AdminActionException('Nieznana rola. Wybierz użytkownika albo administratora.', 422);
+            throw new AdminActionException($this->translator->t('admin.messages.unknownRole'), 422);
         }
-        $this->notSelf($adminId, $targetId, 'Nie możesz zmienić roli własnego konta.');
+        $this->notSelf($adminId, $targetId, $this->translator->t('admin.messages.selfRole'));
 
         $this->repository->setRole($adminId, $targetId, $role, function (array $target, array $activeAdmins) use ($adminId, $role): void {
             $this->actorActive($adminId, $activeAdmins);
             if ($target['role'] === $role) {
-                throw new AdminActionException('Konto ' . $target['login'] . ' ma już tę rolę.', 409);
+                throw new AdminActionException($this->translator->t('admin.messages.sameRole', ['login' => $target['login']]), 409);
             }
             if ($role === User::ROLE_USER) {
-                $this->keepLastAdmin($target, $activeAdmins, 'Nie można odebrać roli ostatniemu aktywnemu administratorowi.');
+                $this->keepLastAdmin($target, $activeAdmins, $this->translator->t('admin.messages.lastAdminRole'));
             }
         });
 
@@ -56,15 +55,15 @@ final class UserAdministration
      */
     public function setBlocked(int $adminId, int $targetId, bool $blocked): array
     {
-        $this->notSelf($adminId, $targetId, 'Nie możesz zablokować własnego konta.');
+        $this->notSelf($adminId, $targetId, $this->translator->t('admin.messages.selfBlock'));
 
         $this->repository->setBlocked($adminId, $targetId, $blocked, function (array $target, array $activeAdmins) use ($adminId, $blocked): void {
             $this->actorActive($adminId, $activeAdmins);
             if ($target['blocked'] === $blocked) {
-                throw new AdminActionException('Konto ' . $target['login'] . ($blocked ? ' jest już zablokowane.' : ' nie jest zablokowane.'), 409);
+                throw new AdminActionException($this->translator->t($blocked ? 'admin.messages.alreadyBlocked' : 'admin.messages.notBlocked', ['login' => $target['login']]), 409);
             }
             if ($blocked) {
-                $this->keepLastAdmin($target, $activeAdmins, 'Nie można zablokować ostatniego aktywnego administratora.');
+                $this->keepLastAdmin($target, $activeAdmins, $this->translator->t('admin.messages.lastAdminBlock'));
             }
         });
 
@@ -78,11 +77,11 @@ final class UserAdministration
      */
     public function delete(int $adminId, int $targetId): array
     {
-        $this->notSelf($adminId, $targetId, 'Nie możesz usunąć własnego konta.');
+        $this->notSelf($adminId, $targetId, $this->translator->t('admin.messages.selfDelete'));
 
         $target = $this->repository->delete($adminId, $targetId, function (array $target, array $activeAdmins) use ($adminId): void {
             $this->actorActive($adminId, $activeAdmins);
-            $this->keepLastAdmin($target, $activeAdmins, 'Nie można usunąć ostatniego aktywnego administratora.');
+            $this->keepLastAdmin($target, $activeAdmins, $this->translator->t('admin.messages.lastAdminDelete'));
         });
 
         // Pliki dopiero po zatwierdzonym usunięciu wiersza: odrzucona akcja ich nie rusza.
@@ -107,7 +106,7 @@ final class UserAdministration
     private function actorActive(int $adminId, array $activeAdmins): void
     {
         if (!in_array($adminId, $activeAdmins, true)) {
-            throw new AdminActionException(self::NOT_ADMIN, 403);
+            throw new AdminActionException($this->translator->t('admin.messages.notAdmin'), 403);
         }
     }
 
@@ -129,6 +128,6 @@ final class UserAdministration
     private function reload(int $targetId): array
     {
         return $this->repository->find($targetId)
-            ?? throw new AdminActionException('Nie ma takiego konta. Mogło zostać usunięte.', 404);
+            ?? throw new AdminActionException($this->translator->t('admin.messages.accountGone'), 404);
     }
 }

@@ -24,11 +24,11 @@
 
         const roleForm = row.querySelector('[data-admin-form="role"]');
         roleForm.querySelector('[data-admin-next-role]').value = user.role === 'admin' ? 'user' : 'admin';
-        roleForm.querySelector('[data-admin-label]').textContent = user.role === 'admin' ? 'Odbierz rolę administratora' : 'Nadaj rolę administratora';
+        roleForm.querySelector('[data-admin-label]').textContent = K.t(user.role === 'admin' ? 'admin.revokeAdmin' : 'admin.grantAdmin');
 
         const blockForm = row.querySelector('[data-admin-form="block"]');
         blockForm.querySelector('[data-admin-next-blocked]').value = user.blocked ? '0' : '1';
-        blockForm.querySelector('[data-admin-label]').textContent = user.blocked ? 'Odblokuj' : 'Zablokuj';
+        blockForm.querySelector('[data-admin-label]').textContent = K.t(user.blocked ? 'admin.unblock' : 'admin.block');
     }
 
     /**

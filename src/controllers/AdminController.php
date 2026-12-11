@@ -23,10 +23,6 @@ class AdminController extends AppController
     private const MAX_SEARCH = 120;
     private const BACK = '/admin/users';
 
-    private const ROLE_LABELS = ['user' => 'Użytkownik', 'admin' => 'Administrator'];
-    private const STATUS_LABELS = ['active' => 'Aktywne', 'unverified' => 'Niepotwierdzone', 'blocked' => 'Zablokowane'];
-    private const ACTION_LABELS = ['role' => 'Zmiana roli', 'block' => 'Blokada', 'unblock' => 'Odblokowanie', 'delete' => 'Usunięcie konta'];
-
     private ?AdminRepository $adminRepository = null;
 
     // Obsługa trasy: GET /admin/users?q=…&role=all|user|admin
@@ -40,7 +36,7 @@ class AdminController extends AppController
         $rows = $this->adminRepository()->overview($query !== '' ? $query : null, $role !== 'all' ? $role : null);
 
         $this->render('admin-users', [
-            'pageTitle' => 'Administracja kont | KOMOREBI',
+            'pageTitle' => $this->t('admin.pageTitle'),
             'query' => $query,
             'roleFilter' => $role,
             'filtered' => $query !== '' || $role !== 'all',
@@ -64,8 +60,8 @@ class AdminController extends AppController
         }
 
         $message = $row['role'] === 'admin'
-            ? 'Konto ' . $row['login'] . ' ma teraz rolę administratora.'
-            : 'Konto ' . $row['login'] . ' ma teraz rolę użytkownika.';
+            ? $this->t('admin.messages.nowAdmin', ['login' => $row['login']])
+            : $this->t('admin.messages.nowUser', ['login' => $row['login']]);
         $this->respond($message, self::BACK, ['user' => $this->present($row, (int) $admin['id'])]);
     }
 
@@ -77,7 +73,7 @@ class AdminController extends AppController
         $targetId = $this->targetId($id);
         $blocked = $_POST['blocked'] ?? null;
         if ($blocked !== '1' && $blocked !== '0') {
-            $this->respond('Nieznana akcja. Odśwież stronę i spróbuj ponownie.', self::BACK, [], false, 422);
+            $this->respond($this->t('admin.messages.unknownAction'), self::BACK, [], false, 422);
         }
 
         try {
@@ -87,8 +83,8 @@ class AdminController extends AppController
         }
 
         $message = $blocked === '1'
-            ? 'Konto ' . $row['login'] . ' zablokowane. Nie zaloguje się, dopóki go nie odblokujesz.'
-            : 'Konto ' . $row['login'] . ' odblokowane.';
+            ? $this->t('admin.messages.blocked', ['login' => $row['login']])
+            : $this->t('admin.messages.unblocked', ['login' => $row['login']]);
         $this->respond($message, self::BACK, ['user' => $this->present($row, (int) $admin['id'])]);
     }
 
@@ -105,13 +101,13 @@ class AdminController extends AppController
             $this->respond($exception->getMessage(), self::BACK, [], false, $exception->status);
         }
 
-        $this->respond('Konto ' . $row['login'] . ' usunięte razem z drzewkami i zdjęciami.', self::BACK, ['user' => ['id' => $targetId, 'deleted' => true]]);
+        $this->respond($this->t('admin.messages.deleted', ['login' => $row['login']]), self::BACK, ['user' => ['id' => $targetId, 'deleted' => true]]);
     }
 
     private function targetId(string $id): int
     {
         if (!ctype_digit($id) || strlen($id) > 9) {
-            $this->abort(404, 'Nie ma takiego konta.');
+            $this->abort(404, $this->t('admin.messages.noSuchAccount'));
         }
 
         return (int) $id;
@@ -119,12 +115,12 @@ class AdminController extends AppController
 
     private function adminRepository(): AdminRepository
     {
-        return $this->adminRepository ??= new AdminRepository(Database::connection());
+        return $this->adminRepository ??= new AdminRepository(Database::connection(), $this->translator());
     }
 
     private function administration(): UserAdministration
     {
-        return new UserAdministration($this->adminRepository(), new MediaStorage(), $this->states());
+        return new UserAdministration($this->adminRepository(), new MediaStorage(), $this->states(), $this->translator());
     }
 
     /**
@@ -147,13 +143,13 @@ class AdminController extends AppController
             'name' => (string) $row['name'],
             'email' => (string) $row['email'],
             'role' => (string) $row['role'],
-            'roleLabel' => self::ROLE_LABELS[$row['role']] ?? (string) $row['role'],
+            'roleLabel' => in_array($row['role'], UserAdministration::ROLES, true) ? $this->t('admin.roles.' . $row['role']) : (string) $row['role'],
             'status' => $status,
-            'statusLabel' => self::STATUS_LABELS[$status],
+            'statusLabel' => $this->t('admin.statuses.' . $status),
             'blocked' => $status === 'blocked',
             'trees' => (int) $row['tree_count'],
             'sensors' => (int) $row['sensor_count'],
-            'lastLogin' => $row['last_login_at'] !== null ? $this->formatDate((string) $row['last_login_at']) : 'Jeszcze nie',
+            'lastLogin' => $row['last_login_at'] !== null ? $this->formatDate((string) $row['last_login_at']) : $this->t('admin.neverLoggedIn'),
             'isSelf' => (int) $row['id'] === $selfId,
         ];
     }
@@ -164,17 +160,22 @@ class AdminController extends AppController
      */
     private function presentAction(array $row): array
     {
+        // `detail` zmiany roli to kody ról („user na admin”), więc opis składamy w języku strony.
         $detail = (string) $row['detail'];
-        if ($row['action'] === 'role') {
-            $detail = strtr($detail, ['user' => 'użytkownik', 'admin' => 'administrator']);
+        if ($row['action'] === 'role' && preg_match('/^(user|admin) na (user|admin)$/', $detail, $roles) === 1) {
+            $detail = $this->t('admin.log.roleChange', [
+                'from' => $this->t('admin.log.roleNames.' . $roles[1]),
+                'to' => $this->t('admin.log.roleNames.' . $roles[2]),
+            ]);
         }
+        $action = (string) $row['action'];
 
         return [
-            'label' => self::ACTION_LABELS[$row['action']] ?? (string) $row['action'],
+            'label' => in_array($action, ['role', 'block', 'unblock', 'delete'], true) ? $this->t('admin.log.actions.' . $action) : $action,
             'action' => (string) $row['action'],
             'detail' => $detail,
             'target' => (string) $row['target_login'],
-            'admin' => $row['admin_login'] !== null ? (string) $row['admin_login'] : 'usunięte konto',
+            'admin' => $row['admin_login'] !== null ? (string) $row['admin_login'] : $this->t('admin.log.deletedAdmin'),
             'date' => $this->formatDate((string) $row['created_at']),
             'datetime' => (new DateTimeImmutable((string) $row['created_at']))->format(DATE_ATOM),
         ];
