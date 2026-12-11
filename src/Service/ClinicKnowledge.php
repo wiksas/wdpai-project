@@ -30,7 +30,7 @@ final class ClinicKnowledge
         [
             'id' => 'stare-igly',
             'keys' => ['igly', 'zzolkn', 'zolkn', 'zeszlego roku', 'stare igly', 'usunac', 'opadaj'],
-            'en' => ['needles', 'yellowed', 'yellowing', 'last year', 'old needles', 'remove', 'dropping', 'shedding'],
+            'en' => ['needles', 'yellow', 'last year', 'old needles', 'remove', 'dropping', 'shedding'],
         ],
         [
             'id' => 'chelat',
