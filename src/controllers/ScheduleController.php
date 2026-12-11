@@ -23,7 +23,7 @@ class ScheduleController extends AppController
         $open = count(array_filter($tasks, static fn (array $t): bool => !$t['done']));
 
         $this->render('schedule', [
-            'pageTitle' => 'Harmonogram | KOMOREBI',
+            'pageTitle' => $this->t('schedule.page_title'),
             'activeNav' => 'schedule',
             'today' => $today,
             'selected' => $selected,
@@ -36,7 +36,7 @@ class ScheduleController extends AppController
             'window' => $this->schedule()->window($today),
             'upcoming' => $this->schedule()->upcoming($user['id'], $state),
             'tip' => $this->schedule()->tip($selected),
-            'legend' => ScheduleService::TYPE_LABELS,
+            'legend' => $this->schedule()->typeLabels(),
         ]);
     }
 
@@ -51,13 +51,13 @@ class ScheduleController extends AppController
         $done = ($_POST['done'] ?? '') === '1';
 
         if ($date === null || !str_starts_with($id, $date->format('Y-m-d') . ':')) {
-            $this->respond('Nieprawidłowe zadanie.', '/schedule', [], false, 422);
+            $this->respond($this->t('schedule.messages.invalid_task'), '/schedule', [], false, 422);
         }
 
         // Przyjmujemy tylko zadania, które naprawdę istnieją tego dnia (id nie może być dowolnym tekstem).
         $known = array_column($this->schedule()->tasksFor($user['id'], $date, $this->states()->get($user['id'])), 'id');
         if (!in_array($id, $known, true)) {
-            $this->respond('Nie znaleziono zadania.', '/schedule', [], false, 404);
+            $this->respond($this->t('schedule.messages.task_not_found'), '/schedule', [], false, 404);
         }
 
         $state = $this->states()->update($user['id'], static function (array $state) use ($id, $done): array {
@@ -75,7 +75,7 @@ class ScheduleController extends AppController
         $week = $this->schedule()->week($user['id'], $date, $state);
 
         $this->respond(
-            $done ? 'Zadanie wykonane.' : 'Przywrócono zadanie.',
+            $done ? $this->t('schedule.messages.task_done') : $this->t('schedule.messages.task_restored'),
             '/schedule?date=' . $date->format('Y-m-d'),
             ['done' => $done, 'open' => $open, 'total' => count($tasks), 'urgent' => count(array_filter($tasks, static fn (array $t): bool => $t['urgent'] && !$t['done'])), 'summary' => $this->summary($date, $open, count($tasks)), 'week' => $week['days'], 'unread' => $this->notifications()->forUser($user['id'])['unread']],
         );
@@ -95,18 +95,18 @@ class ScheduleController extends AppController
         $back = '/schedule?date=' . $date->format('Y-m-d');
 
         if (mb_strlen($title) < 3 || mb_strlen($title) > 80) {
-            $this->respond('Podaj nazwę zabiegu (3–80 znaków).', $back, [], false, 422);
+            $this->respond($this->t('schedule.messages.title_length'), $back, [], false, 422);
         }
 
         if (mb_strlen($note) > 240 || !in_array($type, array_keys(ScheduleService::TYPE_TONES), true)) {
-            $this->respond('Sprawdź opis (maks. 240 znaków) i rodzaj zabiegu.', $back, [], false, 422);
+            $this->respond($this->t('schedule.messages.note_type'), $back, [], false, 422);
         }
 
         $time = preg_match('/^\d{2}:\d{2}$/', $time) === 1 ? $time : 'Cały dzień';
 
         $count = count($this->states()->get($user['id'])['customTasks']);
         if ($count >= self::MAX_CUSTOM_TASKS) {
-            $this->respond('Osiągnięto limit własnych zabiegów. Usuń nieaktualne.', $back, [], false, 422);
+            $this->respond($this->t('schedule.messages.limit'), $back, [], false, 422);
         }
 
         $this->states()->update($user['id'], static function (array $state) use ($title, $note, $time, $type, $date): array {
@@ -122,7 +122,7 @@ class ScheduleController extends AppController
             return $state;
         });
 
-        $this->respond('Dodano zabieg: ' . $title . '.', $back, ['reload' => true]);
+        $this->respond($this->t('schedule.messages.added', ['title' => $title]), $back, ['reload' => true]);
     }
 
     // Obsługa trasy: POST /schedule/tasks/delete — usuń własny zabieg
@@ -144,14 +144,14 @@ class ScheduleController extends AppController
             return $state;
         });
 
-        $this->respond($removed ? 'Usunięto zabieg.' : 'Nie znaleziono zabiegu.', $back, ['reload' => true], $removed, 404);
+        $this->respond($removed ? $this->t('schedule.messages.deleted') : $this->t('schedule.messages.not_found'), $back, ['reload' => true], $removed, 404);
     }
 
     private function summary(\DateTimeImmutable $date, int $open, int $total): string
     {
         $done = $total - $open;
 
-        return PolishDate::full($date) . ', ' . $total . ' ' . PolishDate::plural($total, 'zabieg', 'zabiegi', 'zabiegów')
-            . ($done > 0 ? ', wykonano ' . $done : '');
+        return $this->t('schedule.summary.total', ['date' => PolishDate::full($date), 'count' => $total])
+            . ($done > 0 ? $this->t('schedule.summary.done', ['done' => $done]) : '');
     }
 }

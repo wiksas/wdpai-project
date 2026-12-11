@@ -15,52 +15,36 @@ $pageScripts = ['studio'];
  */
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
-$months = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+$months = $translator->group('studio.calendar.months');
 $currentMonth = $calendar['currentMonth'];
-$cellLabels = ['best' => 'najlepszy termin', 'possible' => 'możliwy, ostrożnie'];
+$cellLabels = ['best' => $translator->t('studio.calendar.best'), 'possible' => $translator->t('studio.calendar.possible')];
 $season = $calendar['season'];
-$monthLower = mb_strtolower($monthName);
+$monthLabel = $lang === 'pl' ? mb_strtolower($monthName) : $monthName;
 
-$techniques = [
-    [
-        'image' => '/images/wiring-copper-branch-2.jpg',
-        'alt' => 'Gałąź sosny owinięta drutem miedzianym',
-        'title' => 'Drutowanie miedzią',
-        'text' => 'Miedź wyżarzana twardnieje po owinięciu, więc dobrze trzyma sztywne gałęzie iglaków. Drut prowadź pod kątem około 45° i zdejmuj, zanim zacznie wrastać w korę.',
-    ],
-    [
-        'image' => '/images/bonsai-table-scissors.jpg',
-        'alt' => 'Klon japoński po defoliacji na drewnianym stole obok nożyc',
-        'title' => 'Defoliacja',
-        'text' => 'Usunięcie liści na początku lata pobudza drugi przyrost z drobniejszymi liśćmi. Tylko dla zdrowych, silnych drzew liściastych.',
-    ],
-    [
-        'image' => '/images/bonsai-jin-portrait.jpg',
-        'alt' => 'Jałowiec z wyrzeźbionym martwym drewnem na szczycie',
-        'title' => 'Jin i shari',
-        'text' => 'Zbędny konar można zamiast odcinać zamienić w martwe drewno: zdjąć korę i zabezpieczyć drewno wapnem siarkowym.',
-    ],
-];
+$techniques = [];
+foreach (['/images/wiring-copper-branch-2.jpg', '/images/bonsai-table-scissors.jpg', '/images/bonsai-jin-portrait.jpg'] as $index => $image) {
+    $techniques[] = ['image' => $image] + $translator->group('studio.cases.items.' . $index);
+}
 ?>
 <header class="studio-hero" aria-labelledby="studio-title">
-    <p class="eyebrow">Formowanie, cięcie i drutowanie</p>
-    <h1 class="studio-hero__title" id="studio-title">Studio formowania <span class="term studio-hero__term">Zōkei <span lang="ja">造形</span></span></h1>
-    <p class="studio-hero__lead">Pięć klasycznych stylów z rysunkami drzewek, kalendarz zabiegów dla gatunku, dobór drutu i próbne cięcie na rysunku, zanim sięgniesz po nożyce.</p>
-    <nav class="studio-jump" aria-label="Narzędzia na tej stronie">
-        <a href="#studio-styles-title">Style</a>
-        <a href="#studio-calendar-title">Kalendarz zabiegów</a>
-        <a href="#studio-wiring-title">Drutowanie</a>
-        <a href="#studio-simulator-title">Próbne cięcie</a>
+    <p class="eyebrow"><?= $t('studio.hero.eyebrow') ?></p>
+    <h1 class="studio-hero__title" id="studio-title"><?= $t('studio.hero.title') ?> <span class="term studio-hero__term">Zōkei <span lang="ja">造形</span></span></h1>
+    <p class="studio-hero__lead"><?= $t('studio.hero.lead') ?></p>
+    <nav class="studio-jump" aria-label="<?= $t('studio.hero.jump') ?>">
+        <a href="#studio-styles-title"><?= $t('studio.hero.jump_styles') ?></a>
+        <a href="#studio-calendar-title"><?= $t('studio.hero.jump_calendar') ?></a>
+        <a href="#studio-wiring-title"><?= $t('studio.hero.jump_wiring') ?></a>
+        <a href="#studio-simulator-title"><?= $t('studio.hero.jump_simulator') ?></a>
     </nav>
 </header>
 
 <section class="studio-section" aria-labelledby="studio-styles-title">
     <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-styles-title">Pięć stylów klasycznych</h2>
-        <p class="studio-head__desc">Wybierz styl, żeby zobaczyć rysunek drzewka z trójkątem korony, numerowane cechy i gatunki, które go znoszą.</p>
+        <h2 class="studio-head__title" id="studio-styles-title"><?= $t('studio.styles.title') ?></h2>
+        <p class="studio-head__desc"><?= $t('studio.styles.desc') ?></p>
     </header>
 
-    <ul class="studio-styles" aria-label="Style klasyczne">
+    <ul class="studio-styles" aria-label="<?= $t('studio.styles.list') ?>">
         <?php foreach ($styles as $item): ?>
             <li>
                 <a href="/studio?style=<?= $e($item['id']) ?>&amp;species=<?= $e($calendar['id']) ?>#studio-styles-title" class="studio-style<?= $item['active'] ? ' is-active' : '' ?>" data-style="<?= $e($item['id']) ?>"<?= $item['active'] ? ' aria-current="true"' : '' ?>>
@@ -76,11 +60,11 @@ $techniques = [
         <figure class="studio-detail__visual">
             <label class="studio-detail__toggle">
                 <input type="checkbox" checked>
-                Pokaż trójkąt korony i numery
+                <?= $t('studio.styles.toggle') ?>
             </label>
             <?php include __DIR__ . '/partials/studio-diagram.html.php'; ?>
             <figcaption class="studio-detail__caption">
-                Trójkąt korony: <?= $e($style['balance']) ?>. Linia przerywana to pion nad nasadą, a numery odpowiadają opisom obok. <?= $e($style['diagram']['note']) ?>
+                <?= $t('studio.styles.caption', ['balance' => $style['balance'], 'note' => $style['note']]) ?>
             </figcaption>
         </figure>
 
@@ -99,7 +83,7 @@ $techniques = [
             </dl>
 
             <div class="studio-detail__block">
-                <h4 class="studio-label">Gatunki, które dobrze go znoszą</h4>
+                <h4 class="studio-label"><?= $t('studio.styles.species') ?></h4>
                 <ul class="studio-species">
                     <?php foreach ($style['species'] as $name): ?>
                         <li><?= $e($name) ?></li>
@@ -108,7 +92,7 @@ $techniques = [
             </div>
 
             <div class="studio-detail__block">
-                <h4 class="studio-label">Gałęzie do usunięcia w każdym stylu (imi-eda)</h4>
+                <h4 class="studio-label"><?= $t('studio.styles.errors') ?></h4>
                 <ul class="studio-errors">
                     <?php foreach ($style['errors'] as $error): ?>
                         <li><span class="term"><?= $e($error['term']) ?> <span lang="ja"><?= $e($error['kanji']) ?></span></span> <?= $e($error['text']) ?></li>
@@ -121,8 +105,8 @@ $techniques = [
 
 <section class="studio-section" aria-labelledby="studio-calendar-title">
     <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-calendar-title">Kalendarz zabiegów</h2>
-        <nav class="studio-tabs" aria-label="Gatunek">
+        <h2 class="studio-head__title" id="studio-calendar-title"><?= $t('studio.calendar.title') ?></h2>
+        <nav class="studio-tabs" aria-label="<?= $t('studio.calendar.species') ?>">
             <?php foreach ($speciesTabs as $tab): ?>
                 <a href="/studio?style=<?= $e($style['id']) ?>&amp;species=<?= $e($tab['id']) ?>#studio-calendar-title" class="studio-tabs__tab<?= $tab['active'] ? ' is-active' : '' ?>" data-species="<?= $e($tab['id']) ?>"<?= $tab['active'] ? ' aria-current="true"' : '' ?>><?= $e($tab['tab']) ?></a>
             <?php endforeach; ?>
@@ -135,15 +119,15 @@ $techniques = [
                 <h3 class="studio-calendar__title" id="studio-species-title"><?= $e($calendar['title']) ?> <span class="studio-calendar__latin"><?= $e($calendar['latin']) ?></span></h3>
                 <p class="studio-calendar__subtitle"><span class="term"><?= $e($calendar['jaName']) ?> <span lang="ja"><?= $e($calendar['jaKanji']) ?></span></span> <?= $e($calendar['subtitle']) ?></p>
             </div>
-            <button type="button" class="btn btn--secondary btn--sm studio-calendar__print" data-print><span class="ms" aria-hidden="true">print</span>Drukuj kalendarz</button>
+            <button type="button" class="btn btn--secondary btn--sm studio-calendar__print" data-print><span class="ms" aria-hidden="true">print</span><?= $t('studio.calendar.print') ?></button>
         </header>
 
         <div class="studio-season<?= $season['urgent'] ? ' is-urgent' : '' ?>">
             <span class="ms" aria-hidden="true"><?= $season['urgent'] ? 'warning' : 'event' ?></span>
-            <p><strong><?= $season['urgent'] ? 'Uwaga' : 'Teraz' ?>, <?= $e($monthLower) ?> (<?= $e($season['state']) ?>):</strong> <?= $e($season['alert']) ?></p>
+            <p><strong><?= $t($season['urgent'] ? 'studio.calendar.warning' : 'studio.calendar.now', ['month' => $monthLabel, 'state' => $season['state']]) ?></strong> <?= $e($season['alert']) ?></p>
         </div>
 
-        <div class="studio-gantt" role="region" aria-label="Terminy zabiegów w ciągu roku" tabindex="0">
+        <div class="studio-gantt" role="region" aria-label="<?= $t('studio.calendar.chart') ?>" tabindex="0">
             <div class="studio-gantt__inner">
                 <ol class="studio-gantt__months" aria-hidden="true">
                     <?php foreach ($months as $index => $month): ?>
@@ -160,7 +144,7 @@ $techniques = [
                             <?php foreach ($months as $index => $month): ?>
                                 <?php $variant = $row['cells'][$index] ?? 'none'; ?>
                                 <li class="studio-gantt__cell studio-gantt__cell--<?= $e($variant) ?><?= $index === $currentMonth ? ' is-current' : '' ?>">
-                                    <?php if (isset($cellLabels[$variant])): ?><span class="visually-hidden"><?= $e($month) ?>: <?= $e($cellLabels[$variant]) ?></span><?php endif; ?>
+                                    <?php if (isset($cellLabels[$variant])): ?><span class="visually-hidden"><?= $t('studio.calendar.cell', ['month' => $month, 'label' => $cellLabels[$variant]]) ?></span><?php endif; ?>
                                 </li>
                             <?php endforeach; ?>
                         </ol>
@@ -169,76 +153,76 @@ $techniques = [
             </div>
         </div>
 
-        <ul class="studio-legend" aria-label="Legenda">
-            <li><span class="studio-legend__swatch studio-gantt__cell--best" aria-hidden="true"></span>Najlepszy termin</li>
-            <li><span class="studio-legend__swatch studio-gantt__cell--possible" aria-hidden="true"></span>Możliwy, ostrożnie</li>
-            <li><span class="studio-legend__swatch studio-legend__swatch--now" aria-hidden="true"></span>Bieżący miesiąc</li>
+        <ul class="studio-legend" aria-label="<?= $t('studio.calendar.legend') ?>">
+            <li><span class="studio-legend__swatch studio-gantt__cell--best" aria-hidden="true"></span><?= $t('studio.calendar.legend_best') ?></li>
+            <li><span class="studio-legend__swatch studio-gantt__cell--possible" aria-hidden="true"></span><?= $t('studio.calendar.legend_possible') ?></li>
+            <li><span class="studio-legend__swatch studio-legend__swatch--now" aria-hidden="true"></span><?= $t('studio.calendar.legend_now') ?></li>
         </ul>
     </article>
 </section>
 
 <section class="studio-section" aria-labelledby="studio-wiring-title">
     <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-wiring-title">Drutowanie bez wrastania</h2>
-        <p class="studio-head__desc">Za cienki drut nie utrzyma gałęzi, za gruby i za ciasny zostawi blizny na korze.</p>
+        <h2 class="studio-head__title" id="studio-wiring-title"><?= $t('studio.wiring.title') ?></h2>
+        <p class="studio-head__desc"><?= $t('studio.wiring.desc') ?></p>
     </header>
 
     <div class="studio-wiring">
         <form class="studio-panel studio-calc" action="/studio" method="get" aria-labelledby="studio-calc-title" data-wire-calc>
-            <h3 class="studio-panel__title" id="studio-calc-title">Dobór grubości drutu</h3>
-            <p class="studio-panel__text">Reguła: drut ma około 1/3 średnicy gałęzi (aluminium) albo 1/4 (miedź).</p>
+            <h3 class="studio-panel__title" id="studio-calc-title"><?= $t('studio.wiring.calc_title') ?></h3>
+            <p class="studio-panel__text"><?= $t('studio.wiring.calc_text') ?></p>
 
             <fieldset class="studio-calc__alloys">
-                <legend class="studio-label">Materiał</legend>
+                <legend class="studio-label"><?= $t('studio.wiring.material') ?></legend>
                 <label class="studio-alloy">
                     <input type="radio" name="alloy" value="aluminium" checked>
-                    <span class="studio-alloy__name">Aluminium</span>
-                    <span class="studio-alloy__hint">miękkie, do drzew liściastych</span>
+                    <span class="studio-alloy__name"><?= $t('studio.wiring.aluminium') ?></span>
+                    <span class="studio-alloy__hint"><?= $t('studio.wiring.aluminium_hint') ?></span>
                 </label>
                 <label class="studio-alloy">
                     <input type="radio" name="alloy" value="copper">
-                    <span class="studio-alloy__name">Miedź wyżarzana</span>
-                    <span class="studio-alloy__hint">sztywna, do iglaków</span>
+                    <span class="studio-alloy__name"><?= $t('studio.wiring.copper') ?></span>
+                    <span class="studio-alloy__hint"><?= $t('studio.wiring.copper_hint') ?></span>
                 </label>
             </fieldset>
 
             <div class="studio-range">
                 <div class="studio-range__head">
-                    <label for="studio-diameter" class="studio-label">Średnica gałęzi w miejscu gięcia</label>
+                    <label for="studio-diameter" class="studio-label"><?= $t('studio.wiring.diameter') ?></label>
                     <output for="studio-diameter" class="studio-range__value" data-wire-output>12.0 mm</output>
                 </div>
                 <input class="studio-range__input" type="range" id="studio-diameter" name="diameter" min="2" max="35" step="0.5" value="12" style="--value: 30%" data-wire-diameter>
                 <div class="studio-range__scale" aria-hidden="true">
-                    <span>2 mm, młody pęd</span>
-                    <span>35 mm, gruby konar</span>
+                    <span><?= $t('studio.wiring.scale_min') ?></span>
+                    <span><?= $t('studio.wiring.scale_max') ?></span>
                 </div>
             </div>
 
             <dl class="studio-result" aria-live="polite">
                 <div class="studio-result__main">
-                    <dt>Drut</dt>
-                    <dd><span class="studio-result__size" data-wire-size>4.0 mm</span> <span data-wire-alloy>aluminium</span></dd>
+                    <dt><?= $t('studio.wiring.wire') ?></dt>
+                    <dd><span class="studio-result__size" data-wire-size>4.0 mm</span> <span data-wire-alloy><?= $t('studio.js.wire.aluminium') ?></span></dd>
                 </div>
                 <div class="studio-result__row">
-                    <dt>Sprawdzaj i zdejmij po</dt>
-                    <dd data-wire-time>6–9 miesiącach</dd>
+                    <dt><?= $t('studio.wiring.check') ?></dt>
+                    <dd data-wire-time><?= $t('studio.js.wire.time_medium') ?></dd>
                 </div>
                 <div class="studio-result__row">
-                    <dt>Zakotwiczenie</dt>
-                    <dd data-wire-anchor>o sąsiednią gałąź (dwie gałęzie jednym drutem)</dd>
+                    <dt><?= $t('studio.wiring.anchor') ?></dt>
+                    <dd data-wire-anchor><?= $t('studio.js.wire.anchor_trunk') ?></dd>
                 </div>
             </dl>
 
-            <p class="studio-note"><span class="ms" aria-hidden="true">content_cut</span><span>Latem gałęzie szybko grubieją, więc oglądaj drut co dwa tygodnie. Wrastający drut rozetnij szczypcami przy każdym zwoju, nie odwijaj go.</span></p>
+            <p class="studio-note"><span class="ms" aria-hidden="true">content_cut</span><span><?= $t('studio.wiring.note') ?></span></p>
         </form>
 
         <article class="studio-panel studio-angle" aria-labelledby="studio-angle-title">
             <div class="studio-angle__head">
-                <h3 class="studio-panel__title" id="studio-angle-title">Kąt owijania</h3>
-                <span class="studio-angle__status" data-angle-badge>Dobry kąt (45°)</span>
+                <h3 class="studio-panel__title" id="studio-angle-title"><?= $t('studio.wiring.angle_title') ?></h3>
+                <span class="studio-angle__status" data-angle-badge><?= $t('studio.js.angle.good', ['angle' => 45]) ?></span>
             </div>
 
-            <svg class="studio-angle__diagram" viewBox="0 0 467 222" role="img" aria-label="Drut owinięty wokół gałęzi, kąt ustawiany suwakiem poniżej">
+            <svg class="studio-angle__diagram" viewBox="0 0 467 222" role="img" aria-label="<?= $t('studio.wiring.angle_diagram') ?>">
                 <defs><clipPath id="studio-angle-clip"><rect x="45" y="88" width="377" height="48"/></clipPath></defs>
                 <rect class="studio-svg-wood" x="45" y="88" width="377" height="48"/>
                 <line class="studio-svg-edge" x1="45" y1="88" x2="422" y2="88"/>
@@ -255,36 +239,36 @@ $techniques = [
                 </g>
                 <line class="studio-svg-measure" x1="195" y1="88" x2="243" y2="88" data-angle-measure/>
                 <text x="219" y="79" text-anchor="middle" class="studio-svg-label" data-angle-label>45°</text>
-                <text x="58" y="168" class="studio-svg-label studio-svg-label--muted">gałąź</text>
+                <text x="58" y="168" class="studio-svg-label studio-svg-label--muted"><?= $t('studio.wiring.branch') ?></text>
             </svg>
 
             <div class="studio-range">
                 <div class="studio-range__head">
-                    <label for="studio-angle" class="studio-label">Kąt zwojów względem gałęzi</label>
+                    <label for="studio-angle" class="studio-label"><?= $t('studio.wiring.angle_label') ?></label>
                     <output for="studio-angle" class="studio-range__value" data-angle-output>45°</output>
                 </div>
                 <input class="studio-range__input" type="range" id="studio-angle" name="angle" min="15" max="75" step="1" value="45" style="--value: 50%" data-angle-input>
                 <div class="studio-range__scale" aria-hidden="true">
-                    <span>15°, za ciasno</span>
+                    <span><?= $t('studio.wiring.scale_tight') ?></span>
                     <span>45°</span>
-                    <span>75°, za luźno</span>
+                    <span><?= $t('studio.wiring.scale_loose') ?></span>
                 </div>
             </div>
 
-            <p class="studio-note" data-angle-note><span class="ms" aria-hidden="true">check_circle</span><span><strong>Dobry kąt.</strong> Zwoje trzymają gałąź w nowym położeniu i nie uciskają kory w jednym miejscu.</span></p>
+            <p class="studio-note" data-angle-note><span class="ms" aria-hidden="true">check_circle</span><span><strong><?= $t('studio.js.angle.good_title') ?></strong> <?= $t('studio.js.angle.good_text') ?></span></p>
         </article>
     </div>
 </section>
 
 <section class="studio-section" aria-labelledby="studio-simulator-title">
     <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-simulator-title">Próbne cięcie</h2>
-        <p class="studio-head__desc">Zaznacz gałęzie do usunięcia na rysunku. Wynik pokazuje, ile ulistnienia zostaje i w którą stronę przesuwa się środek masy korony.</p>
+        <h2 class="studio-head__title" id="studio-simulator-title"><?= $t('studio.simulator.title') ?></h2>
+        <p class="studio-head__desc"><?= $t('studio.simulator.desc') ?></p>
     </header>
 
-    <article class="studio-sim" aria-label="Próbne cięcie">
+    <article class="studio-sim" aria-label="<?= $t('studio.simulator.title') ?>">
         <div class="studio-sim__stage">
-            <svg class="studio-sim__tree" viewBox="24 48 520 510" role="group" aria-label="Rysunek drzewka z czterema numerowanymi gałęziami">
+            <svg class="studio-sim__tree" viewBox="24 48 520 510" role="group" aria-label="<?= $t('studio.simulator.tree') ?>">
                 <?= \App\Support\BonsaiArt::tree($simulator, 'simulator', true) ?>
                 <line class="studio-svg-axis" x1="284" y1="120" x2="284" y2="438"/>
                 <circle class="studio-svg-center" cx="284" cy="300" r="7" data-sim-center/>
@@ -292,37 +276,37 @@ $techniques = [
                     <?php foreach ($simulator['branches'] as $branchIndex => $branch): ?>
                         <?php foreach ($simulator['pads'] as $pad): ?>
                             <?php if (($pad['branch'] ?? null) === $branchIndex): ?>
-                                <g class="studio-sim__marker" data-branch-toggle="<?= (int) $branch['group'] ?>" role="button" tabindex="0" aria-pressed="false" aria-label="Gałąź <?= (int) $branch['group'] ?>: zaznacz do usunięcia"><circle class="studio-sim__hit" cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="36"/><circle cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="14"/><text x="<?= $pad['cx'] ?>" y="<?= $pad['cy'] + 5 ?>"><?= (int) $branch['group'] ?></text></g>
+                                <g class="studio-sim__marker" data-branch-toggle="<?= (int) $branch['group'] ?>" role="button" tabindex="0" aria-pressed="false" aria-label="<?= $t('studio.js.sim.mark', ['branch' => (int) $branch['group']]) ?>"><circle class="studio-sim__hit" cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="36"/><circle cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="14"/><text x="<?= $pad['cx'] ?>" y="<?= $pad['cy'] + 5 ?>"><?= (int) $branch['group'] ?></text></g>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     <?php endforeach; ?>
                 </g>
             </svg>
-            <p class="studio-sim__hint">Kliknij numer gałęzi albo wybierz go klawiszem Tab i naciśnij Enter. Linia pionowa to oś pnia, kropka to środek masy korony.</p>
+            <p class="studio-sim__hint"><?= $t('studio.simulator.hint') ?></p>
         </div>
 
         <aside class="studio-sim__panel" aria-labelledby="studio-sim-result">
-            <h3 class="studio-panel__title" id="studio-sim-result">Wynik cięcia</h3>
+            <h3 class="studio-panel__title" id="studio-sim-result"><?= $t('studio.simulator.result') ?></h3>
             <dl class="studio-sim__metrics" aria-live="polite">
                 <div>
-                    <dt>Zostaje ulistnienia</dt>
+                    <dt><?= $t('studio.simulator.foliage') ?></dt>
                     <dd data-sim-metric="foliage">100%</dd>
                 </div>
                 <div>
-                    <dt>Środek masy korony</dt>
-                    <dd data-sim-metric="shift">na osi pnia</dd>
+                    <dt><?= $t('studio.simulator.center') ?></dt>
+                    <dd data-sim-metric="shift"><?= $t('studio.js.sim.on_axis') ?></dd>
                 </div>
             </dl>
             <div class="progress studio-sim__bar" aria-hidden="true">
                 <span class="progress__bar progress__bar--green" style="--value: 100%" data-sim-bar></span>
             </div>
 
-            <p class="studio-sim__advice" data-sim-advice>Gałęzie 1 i 2 wyrastają naprzeciw siebie prawie na tej samej wysokości (kannuki-eda). Zwykle usuwa się jedną z nich.</p>
+            <p class="studio-sim__advice" data-sim-advice><?= $t('studio.js.sim.start') ?></p>
 
             <div class="studio-sim__buttons">
-                <button type="button" class="btn btn--primary" data-sim-save disabled><span class="ms" aria-hidden="true">event_available</span>Dodaj plan cięcia do harmonogramu</button>
-                <button type="button" class="btn btn--tonal" data-sim-jin aria-pressed="false" disabled><span class="ms" aria-hidden="true">brush</span>Pokaż usunięte jako jin</button>
-                <button type="button" class="btn btn--ghost" data-sim-reset><span class="ms" aria-hidden="true">undo</span>Cofnij wszystkie cięcia</button>
+                <button type="button" class="btn btn--primary" data-sim-save disabled><span class="ms" aria-hidden="true">event_available</span><?= $t('studio.simulator.save') ?></button>
+                <button type="button" class="btn btn--tonal" data-sim-jin aria-pressed="false" disabled><span class="ms" aria-hidden="true">brush</span><?= $t('studio.simulator.jin') ?></button>
+                <button type="button" class="btn btn--ghost" data-sim-reset><span class="ms" aria-hidden="true">undo</span><?= $t('studio.simulator.reset') ?></button>
             </div>
         </aside>
     </article>
@@ -330,7 +314,7 @@ $techniques = [
 
 <section class="studio-section" aria-labelledby="studio-cases-title">
     <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-cases-title">Techniki na zdjęciach</h2>
+        <h2 class="studio-head__title" id="studio-cases-title"><?= $t('studio.cases.title') ?></h2>
     </header>
 
     <div class="studio-cases">

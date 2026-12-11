@@ -15,11 +15,18 @@ final class StudioCatalog
     public const DEFAULT_STYLE = 'moyogi';
     public const DEFAULT_SPECIES = 'pine';
 
-    /** Gałęzie do usunięcia (imi-eda), wspólne dla wszystkich stylów. */
+    private readonly Translator $translator;
+
+    public function __construct(?Translator $translator = null)
+    {
+        $this->translator = $translator ?? new Translator();
+    }
+
+    /** Gałęzie do usunięcia (imi-eda), wspólne dla wszystkich stylów; opisy w katalogu `studio.catalog.errors` (ten sam indeks). */
     private const ERRORS = [
-        ['term' => 'Kuruma-eda', 'kanji' => '車枝', 'text' => 'kilka gałęzi wyrasta z pnia na tej samej wysokości, jak szprychy koła.'],
-        ['term' => 'Kannuki-eda', 'kanji' => '閂枝', 'text' => 'dwie gałęzie wyrastają naprzeciw siebie na tej samej wysokości, jak rygiel w bramie.'],
-        ['term' => 'Kaeru-mata', 'kanji' => '蛙股', 'text' => 'pień lub gałąź rozwidla się symetrycznie w literę Y (żabie nogi) i rozbija stożek korony.'],
+        ['term' => 'Kuruma-eda', 'kanji' => '車枝'],
+        ['term' => 'Kannuki-eda', 'kanji' => '閂枝'],
+        ['term' => 'Kaeru-mata', 'kanji' => '蛙股'],
     ];
 
     /**
@@ -30,15 +37,7 @@ final class StudioCatalog
      */
     private const STYLES = [
         'chokkan' => [
-            'kanji' => '直幹', 'name' => 'Chokkan', 'subtitle' => 'Pionowy formalny',
-            'title' => 'Pień prosty', 'balance' => 'równoramienny',
-            'text' => 'Najbardziej formalny styl: prosty, zbieżny pień wyrasta pionowo z promienistego nebari, a gałęzie układają się spiralnie wokół niego. Wierzchołek znajduje się dokładnie nad środkiem podstawy. Pasuje do gatunków o naturalnie prostym pokroju.',
-            'metrics' => [
-                ['label' => 'Wierzchołek', 'value' => 'Dokładnie nad nasadą'],
-                ['label' => 'Nasada korzeniowa (nebari)', 'value' => 'Promieniste, na wszystkie strony'],
-                ['label' => 'Gałąź dominująca (sashi-eda)', 'value' => 'Pierwsza, na 1/3 wysokości'],
-            ],
-            'species' => ['Pinus thunbergii (sosna)', 'Zelkova serrata (zelkowa)', 'Picea glehnii (świerk)'],
+            'kanji' => '直幹', 'name' => 'Chokkan',
             'diagram' => [
                 'pot' => ['kind' => 'shallow', 'x' => 260, 'y' => 394, 'w' => 210, 'h' => 36],
                 'trunk' => ['pts' => [[260, 396], [257, 330], [263, 220], [260, 98]], 'w0' => 36, 'w1' => 6, 'flare' => 16],
@@ -60,19 +59,11 @@ final class StudioCatalog
                 'triangle' => [[260, 64], [112, 356], [412, 300]],
                 'axis' => [260, 60, 396],
                 'marks' => [[260, 86], [292, 402], [190, 338]],
-                'angle' => '90°', 'note' => 'Gałęzie układają się spiralnie wokół prostego pnia.',
+                'angle' => '90°',
             ],
         ],
         'moyogi' => [
-            'kanji' => '模様木', 'name' => 'Moyogi', 'subtitle' => 'Pionowy swobodny',
-            'title' => 'Drzewo faliste', 'balance' => 'asymetryczny',
-            'text' => 'Styl odwzorowuje drzewa z nizin i lasów, które w walce o światło wykształciły falisty pień. Kolejne wygięcia pnia maleją ku górze, a wierzchołek zawsze wraca pionowo nad nasadę korzeniową, czyli nad środek ciężkości.',
-            'metrics' => [
-                ['label' => 'Wierzchołek', 'value' => 'Nad nasadą, lekko ku widzowi'],
-                ['label' => 'Nasada korzeniowa (nebari)', 'value' => 'Promieniste, na wszystkie strony'],
-                ['label' => 'Gałąź dominująca (sashi-eda)', 'value' => 'Na zewnątrz pierwszego łuku'],
-            ],
-            'species' => ['Pinus densiflora (sosna)', 'Acer palmatum (klon)', 'Juniperus chinensis (jałowiec)'],
+            'kanji' => '模様木', 'name' => 'Moyogi',
             'diagram' => [
                 'pot' => ['kind' => 'shallow', 'x' => 260, 'y' => 394, 'w' => 210, 'h' => 36],
                 'trunk' => ['pts' => [[256, 398], [255, 366], [206, 356], [212, 320], [218, 288], [262, 276], [278, 240], [292, 208], [286, 190], [264, 170], [250, 154], [252, 122], [258, 100]], 'w0' => 38, 'w1' => 6, 'flare' => 18],
@@ -92,19 +83,11 @@ final class StudioCatalog
                 'triangle' => [[258, 64], [108, 372], [410, 262]],
                 'axis' => [258, 60, 396],
                 'marks' => [[258, 88], [290, 402], [150, 344]],
-                'angle' => '82°', 'note' => 'Gałąź tylna (ura-eda) wychodzi do tyłu, za pniem.',
+                'angle' => '82°',
             ],
         ],
         'shakan' => [
-            'kanji' => '斜幹', 'name' => 'Shakan', 'subtitle' => 'Pień pochylony',
-            'title' => 'Pień pochylony', 'balance' => 'przesunięty',
-            'text' => 'Pień jest pochylony pod kątem 60–80° względem podłoża, jak drzewo zginane wiatrem albo cieniem sąsiadów. Korzenie po stronie przeciwnej do pochylenia wizualnie trzymają drzewo, a pierwsza gałąź wyrasta w przeciwnym kierunku i równoważy kompozycję.',
-            'metrics' => [
-                ['label' => 'Wierzchołek', 'value' => 'Poza podstawą, po stronie pochylenia'],
-                ['label' => 'Nasada korzeniowa (nebari)', 'value' => 'Silniejsze po stronie przeciwnej'],
-                ['label' => 'Gałąź dominująca (sashi-eda)', 'value' => 'Przeciwnie do pochylenia'],
-            ],
-            'species' => ['Pinus thunbergii (sosna)', 'Juniperus chinensis (jałowiec)', 'Acer palmatum (klon)'],
+            'kanji' => '斜幹', 'name' => 'Shakan',
             'diagram' => [
                 'pot' => ['kind' => 'shallow', 'x' => 235, 'y' => 394, 'w' => 210, 'h' => 36],
                 'trunk' => ['pts' => [[210, 396], [214, 362], [248, 318], [284, 274], [312, 240], [330, 202], [346, 148], [350, 128], [351, 110], [350, 100]], 'w0' => 38, 'w1' => 6, 'flare' => 18],
@@ -122,19 +105,11 @@ final class StudioCatalog
                 'triangle' => [[350, 64], [104, 360], [430, 260]],
                 'axis' => [210, 60, 396],
                 'marks' => [[350, 90], [176, 404], [168, 344]],
-                'angle' => '68°', 'note' => 'Pień odchylony od pionu o 22°.',
+                'angle' => '68°',
             ],
         ],
         'kengai' => [
-            'kanji' => '懸崖', 'name' => 'Kengai', 'subtitle' => 'Pełna kaskada',
-            'title' => 'Kaskada', 'balance' => 'opadający',
-            'text' => 'Pień opada poniżej krawędzi donicy, jak drzewo wyrastające ze skalnej ściany nad przepaścią. Styl wymaga wysokiej donicy, silnego wierzchołka kaskady poniżej dna i starannego drutowania: korona nie zwisa bezwładnie, tylko kieruje się ku światłu.',
-            'metrics' => [
-                ['label' => 'Wierzchołek', 'value' => 'Poniżej dna donicy'],
-                ['label' => 'Nasada korzeniowa (nebari)', 'value' => 'Mocno zakotwiczone z jednej strony'],
-                ['label' => 'Gałąź dominująca (sashi-eda)', 'value' => 'Pierwszy łuk nad krawędzią donicy'],
-            ],
-            'species' => ['Juniperus procumbens (jałowiec)', 'Pinus thunbergii (sosna)', 'Cotoneaster (irga)'],
+            'kanji' => '懸崖', 'name' => 'Kengai',
             'diagram' => [
                 'pot' => ['kind' => 'cascade', 'x' => 214, 'y' => 142, 'w' => 118, 'h' => 124],
                 'stand' => ['x' => 214, 'w' => 154, 'top' => 266, 'floor' => 436],
@@ -153,19 +128,11 @@ final class StudioCatalog
                 'triangle' => [[130, 70], [446, 222], [336, 444]],
                 'axis' => [214, 60, 436],
                 'marks' => [[336, 420], [232, 146], [186, 68]],
-                'angle' => '135°', 'note' => 'Wierzchołek zwisa poniżej dna donicy.',
+                'angle' => '135°',
             ],
         ],
         'fukinagashi' => [
-            'kanji' => '吹流し', 'name' => 'Fukinagashi', 'subtitle' => 'Smagany wiatrem',
-            'title' => 'Pokrój smagany wiatrem', 'balance' => 'jednostronny',
-            'text' => 'Wszystkie gałęzie i wierzchołek układają się w jedną stronę, jakby drzewo przez dziesięciolecia rosło na wietrznym wybrzeżu. Liczy się jednolity kierunek masy, brak gałęzi po stronie nawietrznej i wrażenie ruchu, nawet w bezwietrzny dzień.',
-            'metrics' => [
-                ['label' => 'Wierzchołek', 'value' => 'Odchylony z wiatrem'],
-                ['label' => 'Nasada korzeniowa (nebari)', 'value' => 'Asymetryczne, od strony wiatru'],
-                ['label' => 'Gałąź dominująca (sashi-eda)', 'value' => 'Wszystkie w jednym kierunku'],
-            ],
-            'species' => ['Juniperus chinensis (jałowiec)', 'Pinus thunbergii (sosna)', 'Juniperus rigida (jałowiec sztywny)'],
+            'kanji' => '吹流し', 'name' => 'Fukinagashi',
             'diagram' => [
                 'pot' => ['kind' => 'shallow', 'x' => 205, 'y' => 394, 'w' => 210, 'h' => 36],
                 'trunk' => ['pts' => [[172, 396], [170, 352], [190, 308], [226, 276], [262, 248], [308, 230], [358, 216], [370, 212], [378, 208], [388, 204]], 'w0' => 38, 'w1' => 6, 'flare' => 18],
@@ -181,7 +148,7 @@ final class StudioCatalog
                 'triangle' => [[400, 166], [176, 344], [458, 268]],
                 'axis' => [172, 150, 396],
                 'marks' => [[400, 194], [146, 404], [300, 330]],
-                'angle' => '55°', 'note' => 'Wszystkie gałęzie biegną w jedną stronę, z wiatrem.',
+                'angle' => '55°',
             ],
         ],
     ];
@@ -193,71 +160,63 @@ final class StudioCatalog
      */
     private const SPECIES = [
         'pine' => [
-            'tab' => 'Sosna gęstokwiatowa',
-            'title' => 'Sosna gęstokwiatowa', 'latin' => 'Pinus densiflora', 'jaName' => 'Akamatsu', 'jaKanji' => '赤松',
-            'subtitle' => 'Iglasta, dwuigielna, z silną dominacją pąków szczytowych.',
+            'latin' => 'Pinus densiflora', 'jaName' => 'Akamatsu', 'jaKanji' => '赤松',
             'rows' => [
-                ['title' => 'Cięcie strukturalne grubych konarów', 'note' => 'W okresie uśpienia (X–II)', 'cells' => [0 => 'best', 1 => 'best', 9 => 'best', 10 => 'possible', 11 => 'best']],
-                ['title' => 'Wyłamywanie świec (midori-tsumi)', 'note' => 'Wyrównanie wigoru (V–VII)', 'cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 9 => 'possible']],
-                ['title' => 'Przerzedzanie igieł i pąków', 'note' => 'Jesienna selekcja (X–XI)', 'cells' => [9 => 'best', 10 => 'best']],
-                ['title' => 'Drutowanie', 'note' => 'Późna jesień i zima, bez ruchu soków (X–III)', 'cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
+                ['cells' => [0 => 'best', 1 => 'best', 9 => 'best', 10 => 'possible', 11 => 'best']],
+                ['cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 9 => 'possible']],
+                ['cells' => [9 => 'best', 10 => 'best']],
+                ['cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
             ],
             'seasons' => [
-                'winter' => ['state' => 'uśpienie, cięcie i drutowanie', 'urgent' => false, 'alert' => 'Najlepszy czas na cięcie konarów i drutowanie. Rany większe niż 4 mm zabezpiecz pastą gojącą, a bryłę korzeniową chroń przed przemarznięciem.'],
-                'spring' => ['state' => 'start wegetacji, obserwacja pąków', 'urgent' => false, 'alert' => 'Nie tnij grubych konarów, bo ruszają soki. Obserwuj świece pędów i przesadzaj, zanim się wydłużą.'],
-                'summer' => ['state' => 'wzrost, wyłamywanie świec', 'urgent' => false, 'alert' => 'Wyłamuj świece w czerwcu i lipcu, aby wyrównać wigor. W upał unikaj mocnych cięć i nawożenia azotem.'],
-                'autumn' => ['state' => 'spoczynek, drutowanie', 'urgent' => false, 'alert' => 'Dobry czas na drutowanie i cięcie konarów. Każdą ranę powyżej 4 mm zabezpiecz pastą gojącą, bo sosna mocno wycieka żywicą.'],
+                'winter' => ['urgent' => false],
+                'spring' => ['urgent' => false],
+                'summer' => ['urgent' => false],
+                'autumn' => ['urgent' => false],
             ],
         ],
         'maple' => [
-            'tab' => 'Klon japoński',
-            'title' => 'Klon japoński', 'latin' => 'Acer palmatum', 'jaName' => 'Iroha-momiji', 'jaKanji' => 'いろは紅葉',
-            'subtitle' => 'Liściasty, o delikatnej korze; wczesną wiosną po cięciu mocno krwawi sokiem.',
+            'latin' => 'Acer palmatum', 'jaName' => 'Iroha-momiji', 'jaKanji' => 'いろは紅葉',
             'rows' => [
-                ['title' => 'Cięcie strukturalne gałęzi głównych', 'note' => 'Po opadnięciu liści, przed ruszeniem soków (XI–II)', 'cells' => [0 => 'best', 1 => 'best', 10 => 'possible', 11 => 'best']],
-                ['title' => 'Defoliacja (hagari)', 'note' => 'Tylko zdrowe, silne drzewa (V–VI)', 'cells' => [4 => 'possible', 5 => 'best']],
-                ['title' => 'Przesadzanie i korekta nebari', 'note' => 'Przy nabrzmiewających pąkach (III–IV)', 'cells' => [2 => 'best', 3 => 'best']],
-                ['title' => 'Drutowanie', 'note' => 'W sezonie wzrostu, kontrola co 3 tygodnie (V–IX)', 'cells' => [4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
+                ['cells' => [0 => 'best', 1 => 'best', 10 => 'possible', 11 => 'best']],
+                ['cells' => [4 => 'possible', 5 => 'best']],
+                ['cells' => [2 => 'best', 3 => 'best']],
+                ['cells' => [4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
             ],
             'seasons' => [
-                'winter' => ['state' => 'uśpienie, cięcie strukturalne', 'urgent' => false, 'alert' => 'Idealny czas na cięcie gałęzi głównych, zanim ruszą soki. Rany zabezpiecz pastą; drzewko trzymaj w chłodzie, ale bez silnych mrozów.'],
-                'spring' => ['state' => 'pękanie pąków, przesadzanie', 'urgent' => true, 'alert' => 'Po ruszeniu wegetacji klon mocno krwawi sokiem z każdej rany, więc teraz nie tnij. Przesadzaj tuż przed rozwinięciem liści i chroń młode liście przed słońcem.'],
-                'summer' => ['state' => 'pełnia liści, defoliacja', 'urgent' => false, 'alert' => 'Defoliację wykonuj tylko na silnych drzewach na przełomie maja i czerwca. Chroń liście przed południowym słońcem i podlewaj obficie.'],
-                'autumn' => ['state' => 'przebarwianie, przygotowanie do zimy', 'urgent' => false, 'alert' => 'Ogranicz nawożenie i zapewnij jasne stanowisko, od tego zależą barwy liści. Po opadnięciu liści oceń strukturę gałęzi.'],
+                'winter' => ['urgent' => false],
+                'spring' => ['urgent' => true],
+                'summer' => ['urgent' => false],
+                'autumn' => ['urgent' => false],
             ],
         ],
         'juniper' => [
-            'tab' => 'Jałowiec chiński',
-            'title' => 'Jałowiec chiński', 'latin' => 'Juniperus chinensis', 'jaName' => 'Shimpaku', 'jaKanji' => '真柏',
-            'subtitle' => 'Iglasty, o łuskowatych igłach; dobrze znosi rzeźbienie martwego drewna (jin, shari).',
+            'latin' => 'Juniperus chinensis', 'jaName' => 'Shimpaku', 'jaKanji' => '真柏',
             'rows' => [
-                ['title' => 'Cięcie i redukcja korony', 'note' => 'Po wiosennym wzroście (IV–VIII)', 'cells' => [3 => 'best', 4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best']],
-                ['title' => 'Uszczykiwanie pędów', 'note' => 'Regularnie w sezonie (V–IX)', 'cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
-                ['title' => 'Przesadzanie i wymiana podłoża', 'note' => 'Wczesna wiosna (III–IV)', 'cells' => [2 => 'best', 3 => 'best']],
-                ['title' => 'Drutowanie', 'note' => 'Jesień i zima (IX–III)', 'cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 8 => 'best', 9 => 'best', 10 => 'best', 11 => 'best']],
+                ['cells' => [3 => 'best', 4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best']],
+                ['cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
+                ['cells' => [2 => 'best', 3 => 'best']],
+                ['cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 8 => 'best', 9 => 'best', 10 => 'best', 11 => 'best']],
             ],
             'seasons' => [
-                'winter' => ['state' => 'uśpienie, drutowanie', 'urgent' => false, 'alert' => 'Dobry moment na drutowanie i rzeźbienie jin oraz shari. Chroń bryłę przed przemarznięciem i nie dopuszczaj do przesuszenia.'],
-                'spring' => ['state' => 'start wzrostu, przesadzanie', 'urgent' => false, 'alert' => 'Przesadź drzewko w marcu lub kwietniu, zachowując mikoryzę. Nie nawoź przez 3 tygodnie po zabiegu.'],
-                'summer' => ['state' => 'wzrost, uszczykiwanie', 'urgent' => false, 'alert' => 'Uszczykuj końcówki palcami, nie nożyczkami, żeby nie brązowiały. Zraszaj koronę rano i dbaj o przewiew.'],
-                'autumn' => ['state' => 'spowolnienie wzrostu, drutowanie', 'urgent' => false, 'alert' => 'Sezon drutowania: sprawdzaj, czy drut nie wrasta. Pędy układaj łagodnie, bo jałowiec łatwo pęka przy ostrych zgięciach.'],
+                'winter' => ['urgent' => false],
+                'spring' => ['urgent' => false],
+                'summer' => ['urgent' => false],
+                'autumn' => ['urgent' => false],
             ],
         ],
         'azalea' => [
-            'tab' => 'Azalia satsuki',
-            'title' => 'Azalia satsuki', 'latin' => 'Rhododendron indicum', 'jaName' => 'Satsuki', 'jaKanji' => '皐月',
-            'subtitle' => 'Zimozielona, kwitnie obficie i późno; wymaga kwaśnego podłoża.',
+            'latin' => 'Rhododendron indicum', 'jaName' => 'Satsuki', 'jaKanji' => '皐月',
             'rows' => [
-                ['title' => 'Cięcie formujące', 'note' => 'Tuż po kwitnieniu (VI–VII)', 'cells' => [5 => 'best', 6 => 'best']],
-                ['title' => 'Usuwanie przekwitłych kwiatów', 'note' => 'Zaraz po przekwitnięciu (V–VI)', 'cells' => [4 => 'possible', 5 => 'best']],
-                ['title' => 'Przesadzanie do kwaśnego podłoża', 'note' => 'Po kwitnieniu (VI–VII)', 'cells' => [5 => 'best', 6 => 'best']],
-                ['title' => 'Drutowanie', 'note' => 'Jesień i zima (X–II)', 'cells' => [0 => 'best', 1 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
+                ['cells' => [5 => 'best', 6 => 'best']],
+                ['cells' => [4 => 'possible', 5 => 'best']],
+                ['cells' => [5 => 'best', 6 => 'best']],
+                ['cells' => [0 => 'best', 1 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
             ],
             'seasons' => [
-                'winter' => ['state' => 'spoczynek, drutowanie', 'urgent' => false, 'alert' => 'Chroń przed mrozem poniżej −5 °C. Drutuj ostrożnie, bo gałązki azalii są kruche.'],
-                'spring' => ['state' => 'rozwój pąków kwiatowych', 'urgent' => false, 'alert' => 'Nie tnij przed kwitnieniem. Podlewaj miękką, kwaśną wodą i nie mocz kwiatów.'],
-                'summer' => ['state' => 'po kwitnieniu, cięcie i przesadzanie', 'urgent' => true, 'alert' => 'Tnij i przesadzaj zaraz po przekwitnięciu; później usuniesz pąki na przyszły sezon. Używaj podłoża o pH 4,5–5,5.'],
-                'autumn' => ['state' => 'zawiązywanie pąków, drutowanie', 'urgent' => false, 'alert' => 'Pąki na przyszły rok są już zawiązane, więc nie przycinaj końcówek. Drutowanie jest dozwolone, ale bez zgięć na pąkach.'],
+                'winter' => ['urgent' => false],
+                'spring' => ['urgent' => false],
+                'summer' => ['urgent' => true],
+                'autumn' => ['urgent' => false],
             ],
         ],
     ];
@@ -294,7 +253,7 @@ final class StudioCatalog
     {
         $list = [];
         foreach (self::STYLES as $id => $style) {
-            $list[] = ['id' => $id, 'active' => $id === $activeId] + $style;
+            $list[] = ['id' => $id, 'active' => $id === $activeId] + $style + $this->translator->group('studio.catalog.styles.' . $id);
         }
 
         return $list;
@@ -304,8 +263,21 @@ final class StudioCatalog
     public function style(string $id): array
     {
         $id = isset(self::STYLES[$id]) ? $id : self::DEFAULT_STYLE;
+        $text = $this->translator->group('studio.catalog.styles.' . $id);
+        $labels = $this->translator->group('studio.catalog.metric_labels');
+        $notes = $this->translator->group('studio.catalog.errors');
 
-        return ['id' => $id, 'errors' => self::ERRORS] + self::STYLES[$id];
+        $metrics = [];
+        foreach ($text['metrics'] as $index => $value) {
+            $metrics[] = ['label' => $labels[$index], 'value' => $value];
+        }
+
+        $errors = [];
+        foreach (self::ERRORS as $index => $error) {
+            $errors[] = $error + ['text' => $notes[$index]];
+        }
+
+        return ['id' => $id, 'errors' => $errors, 'metrics' => $metrics] + $text + self::STYLES[$id];
     }
 
     public function normalizeStyle(mixed $id): string
@@ -322,8 +294,8 @@ final class StudioCatalog
     public function speciesTabs(string $activeId): array
     {
         $tabs = [];
-        foreach (self::SPECIES as $id => $species) {
-            $tabs[] = ['id' => $id, 'tab' => $species['tab'], 'active' => $id === $activeId];
+        foreach (array_keys(self::SPECIES) as $id) {
+            $tabs[] = ['id' => $id, 'tab' => $this->translator->t('studio.catalog.species.' . $id . '.title'), 'active' => $id === $activeId];
         }
 
         return $tabs;
@@ -338,6 +310,7 @@ final class StudioCatalog
     {
         $speciesId = $this->normalizeSpecies($speciesId);
         $species = self::SPECIES[$speciesId];
+        $text = $this->translator->group('studio.catalog.species.' . $speciesId);
         $month = (int) $today->format('n') - 1;
         $season = match (true) {
             in_array($month, [11, 0, 1], true) => 'winter',
@@ -346,16 +319,21 @@ final class StudioCatalog
             default => 'autumn',
         };
 
+        $rows = [];
+        foreach ($species['rows'] as $index => $row) {
+            $rows[] = $text['rows'][$index] + $row;
+        }
+
         return [
             'id' => $speciesId,
-            'title' => $species['title'],
+            'title' => $text['title'],
             'latin' => $species['latin'],
             'jaName' => $species['jaName'],
             'jaKanji' => $species['jaKanji'],
-            'subtitle' => $species['subtitle'],
-            'rows' => $species['rows'],
+            'subtitle' => $text['subtitle'],
+            'rows' => $rows,
             'currentMonth' => $month,
-            'season' => $species['seasons'][$season],
+            'season' => $text['seasons'][$season] + $species['seasons'][$season],
         ];
     }
 }

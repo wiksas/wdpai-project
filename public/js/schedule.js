@@ -17,14 +17,6 @@
     const dateOf = (url) => new URL(url, location.href).searchParams.get('date');
     const currentDate = () => doc.querySelector('[data-add-form] input[name="date"]')?.value ?? '';
 
-    const plural = (n, one, few, many) => {
-        if (n === 1) {
-            return one;
-        }
-        const tens = n % 100;
-        return n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many;
-    };
-
     /** Odświeża liczniki „do zrobienia” w pasku tygodnia na podstawie odpowiedzi serwera. */
     function updateWeek(days) {
         (days ?? []).forEach((day) => {
@@ -45,9 +37,14 @@
             }
 
             const tasks = day.total === 0
-                ? 'brak zabiegów'
-                : `${day.total} ${plural(day.total, 'zabieg', 'zabiegi', 'zabiegów')}, do zrobienia ${day.open}`;
-            link.querySelector('[data-day-name]').textContent = `${day.name}, ${day.day}${day.isToday ? ' (dziś)' : ''}: ${tasks}`;
+                ? K.t('schedule.day.none')
+                : K.t('schedule.day.tasks', { count: day.total, open: day.open });
+            link.querySelector('[data-day-name]').textContent = K.t('schedule.day.label', {
+                name: day.name,
+                day: day.day,
+                today: day.isToday ? K.t('schedule.day.today') : '',
+                tasks,
+            });
         });
     }
 
@@ -185,7 +182,7 @@
         if (!result.ok) {
             checkbox.checked = !checkbox.checked;
             task.classList.toggle('is-done', checkbox.checked);
-            K.toast(result.data.message ?? 'Nie udało się zapisać zadania.', 'error');
+            K.toast(result.data.message ?? K.t('schedule.save_failed'), 'error');
             return;
         }
 
@@ -196,14 +193,14 @@
 
         const urgent = doc.querySelector('[data-urgent]');
         if (urgent) {
-            urgent.textContent = `Pilne: ${result.data.urgent}`;
+            urgent.textContent = K.t('schedule.urgent', { count: result.data.urgent });
             urgent.hidden = result.data.urgent === 0;
         }
 
         updateWeek(result.data.week);
 
         if (result.data.open === 0 && result.data.total > 0) {
-            K.toast('Wszystkie zadania na ten dzień wykonane.', 'success');
+            K.toast(K.t('schedule.all_done'), 'success');
         }
 
         K.applyUnread(result.data.unread ?? 0);
@@ -222,7 +219,7 @@
 
             if (!result.ok) {
                 task.classList.remove('is-removing');
-                K.toast(result.data.message ?? 'Nie udało się usunąć zabiegu.', 'error');
+                K.toast(result.data.message ?? K.t('schedule.delete_failed'), 'error');
                 return;
             }
 
@@ -243,7 +240,7 @@
             button.disabled = false;
 
             if (!result.ok) {
-                K.toast(result.data.message ?? 'Nie udało się dodać zabiegu.', 'error');
+                K.toast(result.data.message ?? K.t('schedule.add_failed'), 'error');
                 return;
             }
 
