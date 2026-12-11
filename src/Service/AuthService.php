@@ -39,6 +39,7 @@ final class AuthService
     public function __construct(
         private readonly UserRepository $users,
         private readonly Session $session,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -78,7 +79,7 @@ final class AuthService
 
         $this->session->set(self::LAST_SEEN_AT_KEY, $now);
 
-        return $this->resolveAs($user->toView());
+        return $this->resolveAs($user->toView($this->translator));
     }
 
     /**

@@ -158,13 +158,45 @@ final class Translator
     }
 
     /**
+     * Teksty dla skryptów przeglądarki: gałąź `js` katalogu głównego i gałęzie `js` obszarów aplikacji pod kluczem obszaru
+     * (`Komorebi.t('collection.saved')` czyta `lang/<język>/collection.php` -> `js.saved`).
+     *
+     * @return array<string, mixed>
+     */
+    public function clientMessages(): array
+    {
+        $messages = $this->group('js');
+        foreach (array_keys(self::catalog(self::DEFAULT_LANGUAGE)) as $area) {
+            if (is_file(dirname(__DIR__, 2) . '/lang/' . self::DEFAULT_LANGUAGE . '/' . $area . '.php')) {
+                $js = $this->group($area . '.js');
+                if ($js !== []) {
+                    $messages[$area] = $js;
+                }
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Katalog języka: `lang/<język>.php` (strony publiczne, wspólne elementy) oraz pliki obszarów aplikacji
+     * `lang/<język>/<obszar>.php`, dostępne pod kluczem obszaru (np. `lang/en/collection.php` -> `collection.…`).
+     *
      * @return array<string, mixed>
      */
     private static function catalog(string $language): array
     {
         if (!isset(self::$catalogs[$language])) {
-            $catalog = require dirname(__DIR__, 2) . '/lang/' . $language . '.php';
-            self::$catalogs[$language] = is_array($catalog) ? $catalog : [];
+            $root = dirname(__DIR__, 2) . '/lang/';
+            $catalog = require $root . $language . '.php';
+            $catalog = is_array($catalog) ? $catalog : [];
+            foreach (glob($root . $language . '/*.php') ?: [] as $file) {
+                $area = require $file;
+                if (is_array($area)) {
+                    $catalog[basename($file, '.php')] = $area;
+                }
+            }
+            self::$catalogs[$language] = $catalog;
         }
 
         return self::$catalogs[$language];

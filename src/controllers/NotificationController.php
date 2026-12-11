@@ -25,6 +25,6 @@ class NotificationController extends AppController
 
         $unread = $this->notifications()->forUser($user['id'])['unread'];
 
-        $this->respond($id === null ? 'Oznaczono wszystkie jako przeczytane.' : 'Oznaczono jako przeczytane.', '/collection', ['unread' => $unread]);
+        $this->respond($this->t($id === null ? 'app.notifications.readAllDone' : 'app.notifications.readDone'), '/collection', ['unread' => $unread]);
     }
 }
