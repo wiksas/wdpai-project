@@ -16,48 +16,74 @@ Publiczny adres aplikacji: **(do uzupełnienia przez właściciela po wdrożeniu
 | Pliki użytkowników | `storage/` w katalogu projektu | nazwany wolumen `app-storage` (zdjęcia i filmy w `uploads/`, log zadań w `logs/`) |
 | Sekrety | wartości domyślne z `.env.example` | wymagane zmienne (`${VAR:?}`): bez nich `docker compose` przerywa start |
 | Mailpit, pgAdmin | uruchomione | wyłączone (profil `dev`) |
+| Ollama | uruchomiona | wyłączona, włącza ją `COMPOSE_PROFILES=ai` |
 | Restart | brak | `restart: unless-stopped` dla wszystkich usług |
 
 ## Wymagania
 
-- VPS z Linuksem, min. 2 GB RAM (Klinika z modelami Ollamy na procesorze potrzebuje ok. 8 GB RAM; bez niej reszta aplikacji działa),
+- VPS z Linuksem, min. 2 GB RAM (opcjonalne modele Ollamy na procesorze potrzebują dodatkowo ok. 8 GB RAM),
 - Docker Engine z Docker Compose w wersji 2.24.4 lub nowszej (`docker compose version`; nakładka używa znaczników `!reset` i `!override`), git,
 - domena z rekordem DNS A (i AAAA przy IPv6) wskazującym na adres serwera,
 - otwarte porty 80 i 443 (np. `ufw allow 80,443/tcp && ufw allow 443/udp`),
-- konto u dostawcy poczty z dostępem SMTP (np. Brevo, Mailgun, Amazon SES) i zweryfikowaną domeną nadawcy (SPF, DKIM).
+- konto u dostawcy poczty z dostępem SMTP: Gmail z hasłem aplikacji albo np. Brevo, Mailgun, Amazon SES ze zweryfikowaną domeną nadawcy (SPF, DKIM).
+
+## Za darmo: Oracle Cloud, DuckDNS i Gmail
+
+Aplikacja potrzebuje PHP, PostgreSQL, crona, trwałego dysku na zdjęcia i SMTP, czyli zwykłej maszyny wirtualnej. Limity sprawdzone 2026-12-21:
+
+| Opcja | Czy pasuje | Dlaczego |
+| --- | --- | --- |
+| [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) (Ampere A1) | tak | 2 OCPU, 12 GB RAM i 200 GB dysku bez limitu czasu; cały stos w jednym miejscu |
+| [Render Free](https://render.com/docs/free) | nie | usypia po 15 min, darmowa baza wygasa po 30 dniach, [zablokowane porty SMTP](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports) |
+
+1. **Konto:** załóż konto Oracle Cloud (wymaga karty do weryfikacji). Darmowe maszyny działają tylko w regionie macierzystym wybranym przy rejestracji.
+2. **Maszyna:** najpierw sieć (Networking → Virtual cloud networks → Actions → Start VCN Wizard → Create VCN with Internet Connectivity), potem Compute → Instances → Create instance w jej publicznej podsieci: obraz Ubuntu 24.04 Minimal aarch64, kształt `VM.Standard.A1.Flex` (2 OCPU, 12 GB), publiczny adres IPv4, Twój klucz SSH. Błąd „Out of host capacity” oznacza chwilowy brak miejsc: spróbuj innej strefy dostępności albo później.
+3. **Porty:** w Security List podsieci dodaj reguły Ingress z `0.0.0.0/0` dla TCP 80, TCP 443 i UDP 443.
+4. **Domena:** na [duckdns.org](https://www.duckdns.org) utwórz subdomenę i wpisz publiczny adres IP maszyny.
+5. **Poczta:** na koncie Google włącz weryfikację dwuetapową i utwórz [hasło aplikacji](https://myaccount.google.com/apppasswords). Oracle blokuje wychodzący port 25, a aplikacja używa 587. Najlepiej użyj osobnego konta Gmail, bo jego adres widzą odbiorcy.
+6. **Docker** (po `ssh ubuntu@ADRES_IP`):
+
+   ```bash
+   sudo apt update && sudo apt install -y git nano curl   # obraz Ubuntu Minimal ich nie ma
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker ubuntu
+   exit                         # zaloguj się ponownie, żeby grupa zadziałała
+   ```
+
+7. **Aplikacja:** polecenia z „Pierwsze uruchomienie” z takim `.env` (hasło bazy: `openssl rand -hex 24`):
+
+   ```ini
+   COMPOSE_FILE=docker-compose.yaml:docker-compose.prod.yaml
+   APP_DOMAIN=twoja-nazwa.duckdns.org
+   APP_URL=https://twoja-nazwa.duckdns.org
+   POSTGRES_DB=komorebi
+   POSTGRES_USER=komorebi
+   POSTGRES_PASSWORD=...
+   SMTP_RELAYHOST=[smtp.gmail.com]:587
+   SMTP_USERNAME=twoj.adres@gmail.com
+   SMTP_PASSWORD=haslo-aplikacji-bez-spacji
+   MAIL_FROM=twoj.adres@gmail.com
+   MAIL_FROM_NAME=KOMOREBI
+   ```
+
+**Ryzyko:** Oracle może odebrać darmową maszynę uznaną za bezczynną (przez 7 dni procesor, sieć i pamięć poniżej 20%), a mała aplikacja może spełnić te warunki. Rób kopie zapasowe poza serwerem (sekcja „Kopie zapasowe”).
 
 ## Pierwsze uruchomienie
 
-Migracje tworzą konta demonstracyjne `admin` / `admin` i `hodowca` / `hodowca` z jawnymi hasłami. Dlatego najpierw startuje sama baza, konta zostają zablokowane, a dopiero potem aplikacja staje się dostępna publicznie:
-
 ```bash
-git clone <adres-repozytorium> komorebi
+git clone https://github.com/wiksas/wdpai-project.git komorebi
 cd komorebi
 cp .env.production.example .env
 nano .env                      # uzupełnij wartości (tabela niżej)
-
-# 1. Tylko baza: pierwszy start pustego wolumenu `pg-data` wykonuje migracje docker/db/*.sql w kolejności nazw.
-docker compose up -d db        # COMPOSE_FILE z .env dołącza docker-compose.prod.yaml
-until docker compose exec -T db sh -c 'pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; do sleep 2; done
-
-# 2. Blokada kont demonstracyjnych (zablokowane konto nie zaloguje się, a jego sesje są odrzucane).
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
-UPDATE users SET blocked_at = now() WHERE login IN ('admin', 'hodowca');
-SQL
-
-# 3. Cała aplikacja.
-docker compose up -d --build
-docker compose ps
+sh bin/deploy.sh
 docker compose logs -f caddy   # pierwszy certyfikat pojawia się po kilku sekundach
 ```
 
-Bez linii `COMPOSE_FILE` w `.env` każde polecenie wymaga obu plików, np.:
+Migracje tworzą konta demonstracyjne `admin` / `admin` i `hodowca` / `hodowca` z jawnymi hasłami. Dlatego `bin/deploy.sh` najpierw startuje samą bazę, blokuje te konta i dopiero potem uruchamia aplikację. Nie zaczynaj od `docker compose up -d`: strona byłaby publiczna z działającym `admin` / `admin`.
 
-```bash
-docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --build
-```
+Zwykłe `docker compose ...` na serwerze używa konfiguracji produkcyjnej dzięki linii `COMPOSE_FILE` w `.env`; bez niej dodawaj `-f docker-compose.yaml -f docker-compose.prod.yaml`.
 
-Klinika korzysta z modeli Ollamy; pobierz je raz po starcie (albo ustaw `OLLAMA_URL` na zewnętrzny serwer Ollamy):
+Ollama domyślnie nie startuje: skaner pokazuje wtedy analizę barwy zdjęcia, a konsultant odpowiada z bazy porad. Na serwerze z ok. 8 GB wolnej pamięci włącz ją linią `COMPOSE_PROFILES=ai` w `.env`, uruchom ponownie `sh bin/deploy.sh` i pobierz modele (albo ustaw `OLLAMA_URL` na inny serwer Ollamy). Bez karty graficznej analiza zdjęcia może przekroczyć limit czasu; wtedy skaner też wraca do analizy barwy.
 
 ```bash
 docker compose exec ollama ollama pull qwen2.5vl:7b
@@ -95,6 +121,7 @@ Plik `.env` na serwerze (wzór: `.env.production.example`). Nie trafia do repozy
 | `MAIL_HOST`, `MAIL_PORT` | nie | `smtp-relay`, `587` | serwer, z którym łączy się PHP; zmieniaj tylko przy własnym przekaźniku |
 | `OLLAMA_URL` | nie | `http://ollama:11434` | serwer modeli Kliniki |
 | `VISION_MODEL`, `CHAT_MODEL` | nie | `qwen2.5vl:7b`, `gemma3:4b` | modele skanera zdjęć i konsultanta |
+| `COMPOSE_PROFILES` | nie | `ai` | uruchamia Ollamę na tym serwerze |
 | `COMPOSE_FILE` | nie | `docker-compose.yaml:docker-compose.prod.yaml` | pliki Compose używane bez `-f` |
 
 ### Poczta: dlaczego przekaźnik
@@ -157,11 +184,11 @@ cd komorebi
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges' | gzip > ~/backups/przed-aktualizacja-$(date +%F).sql.gz
 git pull
 # nowe pliki w docker/db/? wykonaj je (sekcja „Migracje bazy”)
-docker compose up -d --build
+sh bin/deploy.sh
 docker image prune -f
 ```
 
-`--build` przebudowuje obrazy PHP i nginx z nowym kodem; wolumeny (`pg-data`, `app-storage`, certyfikaty Caddy) zostają.
+`bin/deploy.sh` przebudowuje obrazy PHP i nginx z nowym kodem; wolumeny (`pg-data`, `app-storage`, certyfikaty Caddy) zostają.
 
 ## Diagnostyka
 

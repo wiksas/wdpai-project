@@ -80,7 +80,7 @@ class CollectionController extends AppController
             'treeSchedule' => $this->schedule()->forTree($user['id'], $tree['id'], $state),
             'sensor' => (new SensorRepository())->forTree($user['id'], $tree['id']),
             'sensorToken' => $this->session()->pull('sensor_token_' . $tree['id']),
-            'sensorEndpoint' => ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/api/sensor/readings',
+            'sensorEndpoint' => (str_starts_with($this->appUrl(), 'https://') ? $this->appUrl() : 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')) . '/api/sensor/readings',
             'photos' => array_values(array_reverse(array_filter(
                 $state['photos'],
                 static fn (array $photo): bool => (int) ($photo['treeId'] ?? 0) === $tree['id'],

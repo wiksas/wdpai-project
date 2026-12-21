@@ -1,12 +1,12 @@
 # Produkcja (VPS): nakładka na docker-compose.yaml, opis krok po kroku w docs/deploy.md.
-#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d --build
+#   sh bin/deploy.sh
 # Zmienne z `:?` są wymagane (plik .env na serwerze, wzór w .env.production.example); bez nich compose przerywa start.
 #
 # Różnice wobec wersji deweloperskiej:
 # - kod w obrazach (docker/php/Dockerfile.prod, docker/nginx/Dockerfile.prod), bez montowania katalogu projektu,
 # - na zewnątrz tylko Caddy (80/443, certyfikat TLS), baza, Ollama i nginx bez opublikowanych portów,
 # - poczta przez przekaźnik SMTP (Mailer nie obsługuje TLS ani logowania, robi to Postfix w `smtp-relay`),
-# - Mailpit i pgAdmin tylko z profilem `dev`, restart po awarii i po restarcie serwera,
+# - Mailpit i pgAdmin tylko z profilem `dev`, Ollama z profilem `ai`, restart po awarii i po restarcie serwera,
 # - zdjęcia, filmy i log zadań cyklicznych w nazwanym wolumenie `app-storage`.
 
 x-app-env: &app-env
@@ -94,7 +94,9 @@ services:
     depends_on: !override
       - php
 
+  # Tylko z COMPOSE_PROFILES=ai: modele potrzebują ok. 8 GB RAM. Bez nich Klinika używa analizy barwy i bazy porad.
   ollama:
+    profiles: ["ai"]
     restart: unless-stopped
     ports: !reset []
 
