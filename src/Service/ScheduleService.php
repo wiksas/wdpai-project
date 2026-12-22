@@ -95,11 +95,12 @@ final class ScheduleService
      * Zadania na wskazany dzień (reguły + własne), z oznaczeniem wykonania.
      *
      * @param array<string, mixed> $state stan użytkownika
+     * @param list<array<string, mixed>>|null $trees wczytana już kolekcja, gdy pytamy o wiele dni naraz
      * @return list<array<string, mixed>>
      */
-    public function tasksFor(int $userId, DateTimeImmutable $date, array $state): array
+    public function tasksFor(int $userId, DateTimeImmutable $date, array $state, ?array $trees = null): array
     {
-        $trees = $this->collection->all($userId);
+        $trees ??= $this->collection->all($userId);
         $today = PolishDate::today();
         $isToday = $date->format('Y-m-d') === $today->format('Y-m-d');
         $tasks = $this->generate($date, $trees, $isToday);
@@ -151,12 +152,13 @@ final class ScheduleService
     public function forTree(int $userId, int $treeId, array $state, int $days = 7): array
     {
         $today = PolishDate::today();
+        $trees = $this->collection->all($userId);
         $groups = [];
 
         for ($i = 0; $i < $days; $i++) {
             $date = $today->add(new DateInterval('P' . $i . 'D'));
             $tasks = array_values(array_filter(
-                $this->tasksFor($userId, $date, $state),
+                $this->tasksFor($userId, $date, $state, $trees),
                 static fn (array $task): bool => ($task['treeId'] ?? null) === $treeId,
             ));
             if ($tasks === []) {
@@ -184,11 +186,12 @@ final class ScheduleService
     {
         $monday = $selected->sub(new DateInterval('P' . ((int) $selected->format('N') - 1) . 'D'));
         $today = PolishDate::today()->format('Y-m-d');
+        $trees = $this->collection->all($userId);
         $days = [];
 
         for ($i = 0; $i < 7; $i++) {
             $date = $monday->add(new DateInterval('P' . $i . 'D'));
-            $tasks = $this->tasksFor($userId, $date, $state);
+            $tasks = $this->tasksFor($userId, $date, $state, $trees);
             $types = array_values(array_unique(array_column($tasks, 'type')));
             usort($types, static fn (string $a, string $b): int => array_search($a, array_keys(self::TYPE_TONES), true) <=> array_search($b, array_keys(self::TYPE_TONES), true));
 
@@ -227,13 +230,14 @@ final class ScheduleService
     public function upcoming(int $userId, array $state, int $limit = 3): array
     {
         $today = PolishDate::today();
+        $trees = $this->collection->all($userId);
         $main = [];
         $routine = [];
         $seen = [];
 
         for ($i = 1; $i <= 14; $i++) {
             $date = $today->add(new DateInterval('P' . $i . 'D'));
-            foreach ($this->tasksFor($userId, $date, $state) as $task) {
+            foreach ($this->tasksFor($userId, $date, $state, $trees) as $task) {
                 if ($task['type'] === self::TYPE_WATER || isset($seen[$task['key']])) {
                     continue;
                 }

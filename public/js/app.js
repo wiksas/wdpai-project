@@ -94,11 +94,14 @@
         return request(form.getAttribute('action'), { method: 'POST', body });
     }
 
-    async function fetchDocument(url) {
+    async function fetchDocument(url, { ahead = false } = {}) {
         const response = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
 
         if (response.redirected && new URL(response.url).pathname === '/login') {
-            window.location.href = '/login';
+            // Pobieranie na zapas nie może zabrać użytkownika ze strony; zrobi to dopiero jego kliknięcie.
+            if (!ahead) {
+                window.location.href = '/login';
+            }
             throw new Error('session-expired');
         }
         // Strona błędu (np. 503) nie ma szukanych fragmentów: wywołujący pokazuje komunikat albo przeładowuje stronę.

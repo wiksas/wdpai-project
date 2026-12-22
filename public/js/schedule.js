@@ -18,6 +18,10 @@
     // Adres w drodze (`{ url, push }`); odpowiedź na starszy adres jest pomijana.
     let pending = null;
 
+    // Strony pobrane na zapas: data => { at, page }. Każda zmiana zadań je unieważnia.
+    const FRESH_MS = 30000;
+    const ahead = new Map();
+
     // Zapisy odhaczenia dla każdego pola: numer najnowszego i ostatniego udanego, liczba zapisów w toku, błąd najnowszego.
     // Stan zapisany na serwerze trzyma `defaultChecked`.
     const saves = new WeakMap();
@@ -25,6 +29,53 @@
     const isoDate = (date) => date.toLocaleDateString('sv-SE');
     const dateOf = (url) => new URL(url, location.href).searchParams.get('date') ?? isoDate(new Date());
     const currentDate = () => doc.querySelector('[data-add-form] input[name="date"]')?.value ?? '';
+
+    const isFresh = (entry) => entry !== undefined && performance.now() - entry.at < FRESH_MS;
+
+    /** Pobiera dzień, zanim użytkownik go otworzy. */
+    function prepare(url) {
+        const date = dateOf(url);
+        if (navigator.connection?.saveData || date === currentDate()) {
+            return undefined;
+        }
+        if (!isFresh(ahead.get(date))) {
+            const page = K.fetchDocument(url, { ahead: true }).catch(() => null);
+            ahead.set(date, { at: performance.now(), page });
+        }
+
+        return ahead.get(date).page;
+    }
+
+    /** Strona z zapasu albo z serwera. Zapas jest jednorazowy: `show()` przenosi z niego elementy. */
+    async function load(url) {
+        const date = dateOf(url);
+        const entry = ahead.get(date);
+        ahead.delete(date);
+
+        return (isFresh(entry) ? await entry.page : null) ?? K.fetchDocument(url);
+    }
+
+    /** Sąsiednie tygodnie na zapas, po kolei i dopiero, gdy strona nie ma nic do roboty. */
+    function prepareWeeks() {
+        const later = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 200));
+        later(async () => {
+            for (const nav of ['next', 'prev']) {
+                if (pending) {
+                    return;
+                }
+                await prepare(doc.querySelector(`[data-week-nav="${nav}"]`).href);
+            }
+        });
+    }
+
+    /** Zapis zmienia zadania, więc strony pobrane przed nim i w jego trakcie są nieaktualne. */
+    async function save(form) {
+        ahead.clear();
+        const result = await K.post(form);
+        ahead.clear();
+
+        return result;
+    }
 
     /** Ustawia licznik dnia (liczba, `done_all` albo nic); niezmieniony zostaje, żeby ikona nie wchodziła drugi raz. */
     function setCount(link, text) {
@@ -130,12 +181,13 @@
         const [exit, entry] = direction > 0 ? [1 + EDGE, -EDGE] : [-EDGE, 1 + EDGE];
         const first = wraps ? Math.abs(exit - from) : Math.abs(to - from);
         const length = wraps ? first + Math.abs(to - entry) : first;
-        const duration = Math.min(1400, 650 + length * 2200);
+        const duration = Math.min(1100, 480 + length * 1800);
         const at = (distance) => (distance <= first ? from + direction * distance : entry + direction * (distance - first));
         const start = performance.now();
         const step = (time) => {
             const k = Math.min(1, Math.max(0, (time - start) / duration));
-            const eased = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+            // Rusza od razu po kliknięciu i zwalnia przy celu.
+            const eased = 1 - (1 - k) ** 3;
             sunAt = k < 1 ? at(length * eased) : null;
             const [x, y] = arcPoint(sunAt ?? to);
             sun.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
@@ -297,7 +349,7 @@
         let next = null;
         let expired = false;
         try {
-            next = await K.fetchDocument(url);
+            next = await load(url);
         } catch (error) {
             expired = error.message === 'session-expired';
         }
@@ -321,7 +373,7 @@
         if (push) {
             history.pushState({}, '', url);
         }
-        K.refreshNotifications();
+        prepareWeeks();
     }
 
     /** Tydzień dalej lub wcześniej, licząc od ostatnio wybranego: szybkie kliknięcia sumują się przed odpowiedzią. */
@@ -332,7 +384,10 @@
     }
 
     /** Pobiera ten sam dzień po dodaniu lub usunięciu zabiegu; przejście w drodze zostaje celem. */
-    const refresh = () => navigate(pending?.url ?? location.href, { push: pending?.push ?? false });
+    const refresh = async () => {
+        await navigate(pending?.url ?? location.href, { push: pending?.push ?? false });
+        K.refreshNotifications();
+    };
 
     // Nawigacja: strzałki, „Dziś”, dni, kafelki nadchodzących zabiegów
     doc.addEventListener('click', (event) => {
@@ -368,6 +423,15 @@
     });
 
     window.addEventListener('popstate', () => navigate(location.href, { push: false, animate: false }));
+
+    // Najechanie albo dotknięcie zapowiada kliknięcie, więc dzień zaczyna się pobierać wcześniej.
+    doc.addEventListener('pointerover', (event) => {
+        const link = event.target.closest('[data-week-nav], [data-day], [data-jump-date]');
+        if (link) {
+            prepare(link.href);
+        }
+    }, { passive: true });
+    prepareWeeks();
 
     // Strzałki lewo/prawo między dniami tygodnia
     doc.addEventListener('keydown', (event) => {
@@ -426,7 +490,7 @@
         state.open += 1;
         state.failed = false;
 
-        const result = await K.post(form);
+        const result = await save(form);
         state.open -= 1;
         if (result.ok && number > state.saved) {
             state.saved = number;
@@ -474,7 +538,7 @@
             event.preventDefault();
             const task = form.closest('[data-task]');
             task.classList.add('is-removing');
-            const [result] = await Promise.all([K.post(form), K.sleep(160)]);
+            const [result] = await Promise.all([save(form), K.sleep(160)]);
 
             if (!result.ok) {
                 task.classList.remove('is-removing');
@@ -505,7 +569,7 @@
 
             const button = form.querySelector('button[type="submit"]');
             button.disabled = true;
-            const result = await K.post(form);
+            const result = await save(form);
             button.disabled = false;
 
             if (!result.ok) {
