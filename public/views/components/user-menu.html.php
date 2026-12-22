@@ -32,6 +32,10 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
             <span class="ms" aria-hidden="true">potted_plant</span>
             <?= $t('chrome.nav.collection') ?>
         </a>
+        <a href="/keepers" class="user-menu__item">
+            <span class="ms" aria-hidden="true">groups</span>
+            <?= $t('chrome.nav.keepers') ?>
+        </a>
         <?php if (($currentUser['role'] ?? null) === 'admin'): ?>
             <a href="/admin/users" class="user-menu__item">
                 <span class="ms" aria-hidden="true">admin_panel_settings</span>

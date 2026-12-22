@@ -95,6 +95,7 @@ erDiagram
         varchar bio "opis, do 300 znaków"
         smallint bonsai_since "rok, opcjonalnie"
         varchar avatar "plik w storage/uploads"
+        boolean is_public "zgoda na pokazanie profilu"
     }
     user_species {
         int user_id FK
@@ -135,7 +136,9 @@ Schemat i migracje: `docker/db/01-schema.sql`, `02-login-format.sql`, `03-email-
 | GET | `/verify-email` | wszyscy | „Sprawdź skrzynkę” lub obsługa `?token=` |
 | POST | `/verify-email/resend` | wszyscy | Ponowna wysyłka linku (`identifier`) |
 | GET | `/profile` | zalogowany | Własny profil |
-| GET, POST | `/profile/edit` | zalogowany | Edycja profilu (multipart: `name`, `location`, `since`, `bio`, `level`, `species[]`, `photo`, `remove_photo`) |
+| GET, POST | `/profile/edit` | zalogowany | Edycja profilu (multipart: `name`, `location`, `since`, `bio`, `level`, `species[]`, `photo`, `remove_photo`, `public`) |
+| GET | `/keepers` | zalogowany | Hodowcy z włączonym profilem (`page`) |
+| GET | `/keepers/{id}`, `/keepers/{id}/photo`, `/keepers/{id}/trees/{tree}/photo` | zalogowany | Pokazany profil i jego zdjęcia bez metadanych; ukryty: 404 |
 | GET | `/collection` | zalogowany | Kolekcja (`category`, `status`, `q`) |
 | GET | `/collection/{id}` | zalogowany | Karta okazu |
 | POST | `/collection/{id}/care` | zalogowany | Podlanie lub korekta drutu (`type`) |

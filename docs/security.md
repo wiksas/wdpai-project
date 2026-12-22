@@ -98,7 +98,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** `git check-ignore -v .env` → `.gitignore:1:.env`; `git ls-files | grep -E "^\.env$"` nic nie zwraca.
 
 ### 19. Błędy bez szczegółów dla użytkownika
-- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 120-150: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
+- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 124-154: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
 - **Pokaz:** `docker compose stop db`, otwórz `/collection`: czytelna strona „Baza danych chwilowo nie odpowiada” bez stosu wywołań i SQL; szczegóły tylko w `docker compose logs php`. Potem `docker compose start db`.
 
 ### 20. Ochrona przed enumeracją kont

@@ -41,6 +41,8 @@ final class User
         public readonly ?int $bonsaiSince,
         /** Nazwa pliku w katalogu zdjęć konta. */
         public readonly ?string $avatar,
+        /** Zgoda na pokazanie profilu innym zalogowanym hodowcom. */
+        public readonly bool $isPublic,
     ) {
     }
 
@@ -66,6 +68,7 @@ final class User
             bio: (string) $row['bio'],
             bonsaiSince: $row['bonsai_since'] !== null ? (int) $row['bonsai_since'] : null,
             avatar: $row['avatar'],
+            isPublic: (bool) $row['is_public'],
         );
     }
 

@@ -31,6 +31,7 @@ final class UserTest extends TestCase
             'bio' => '',
             'bonsai_since' => '2018',
             'avatar' => null,
+            'is_public' => false,
         ], ['Klon palmowy', 'Sosna drobnokwiatowa']);
     }
 

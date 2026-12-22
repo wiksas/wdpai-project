@@ -67,7 +67,8 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Portret otaczaja sloje: jeden pierscien za kazdy rok z bonsai, najnowszy najgrubszy, a liczba lat stoi pod spodem. Powod: tak liczy sie wiek drzewa, wiec staz hodowcy mowi jezykiem aplikacji. Bez podanego roku slojow nie ma.
 - Sloje narastaja od srodka raz po wejsciu na strone (do 720 ms), a awatar z menu rosnie w portret. Powod: strone otwiera sie rzadko, a ruch tlumaczy, czym sa pierscienie.
 - Drzewka sa tu portretami od najstarszego, bez wilgotnosci i stanu, bo profil mowi o hodowcy, nie o zadaniach.
-- Strona mowi wprost, ze profil widzi tylko wlasciciel. Zmien ten tekst, gdy profile zacznie widziec ktos jeszcze.
+- Strona mowi wprost, kto widzi profil, i prowadzi do przelacznika. Domyslnie nikt poza wlascicielem.
+- Lista hodowcow to portrety w slojach obok siebie, jak przekroje pni, bez ramek i bez animacji slojow. Powod: roznice stazu widac na pierwszy rzut oka, a lista nie miga.
 
 ## Klinika
 

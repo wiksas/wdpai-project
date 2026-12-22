@@ -17,7 +17,7 @@ final class ProfileInput
 
     /**
      * @param array<string, mixed> $post
-     * @return array{data: array{name: string, location: string, bio: string, bonsaiSince: ?int, level: string, species: list<string>}, errors: array<string, string>, since: string} `since` to wpisany rok, także błędny (wraca do formularza)
+     * @return array{data: array{name: string, location: string, bio: string, bonsaiSince: ?int, level: string, species: list<string>, isPublic: bool}, errors: array<string, string>, since: string} `since` to wpisany rok, także błędny (wraca do formularza)
      */
     public static function parse(array $post, Translator $translator, int $currentYear): array
     {
@@ -55,6 +55,7 @@ final class ProfileInput
                 'bonsaiSince' => $since === '' || isset($errors['since']) ? null : (int) $since,
                 'level' => $level,
                 'species' => array_values(array_intersect(User::SPECIES, $species)),
+                'isPublic' => ($post['public'] ?? '') === '1',
             ],
             'errors' => $errors,
             'since' => $since,

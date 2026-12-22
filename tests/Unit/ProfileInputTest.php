@@ -54,6 +54,13 @@ final class ProfileInputTest extends TestCase
         }
     }
 
+    public function testProfileIsHiddenUnlessChecked(): void
+    {
+        $this->assertFalse(self::parse()['data']['isPublic']);
+        $this->assertFalse(self::parse(['public' => ['1']])['data']['isPublic']);
+        $this->assertTrue(self::parse(['public' => '1'])['data']['isPublic']);
+    }
+
     public function testUnknownValuesAreRejected(): void
     {
         $this->assertSame(['name', 'level'], array_keys(self::parse(['name' => ['x'], 'level' => 'guru'])['errors']));

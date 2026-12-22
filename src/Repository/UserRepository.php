@@ -16,7 +16,7 @@ final class UserRepository
 {
     private const UNIQUE_VIOLATION = '23505';
 
-    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at, language, location, bio, bonsai_since, avatar';
+    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at, language, location, bio, bonsai_since, avatar, is_public';
 
     public function __construct(private readonly PDO $db)
     {
@@ -28,6 +28,31 @@ final class UserRepository
         $statement->execute(['id' => $id]);
 
         return $this->hydrate($statement->fetch());
+    }
+
+    /**
+     * Konta, które pokazują profil, od najdłuższego stażu z bonsai, z liczbą własnych drzewek (bez przykładowych).
+     * Lista nie pokazuje gatunków, więc `species` jest puste.
+     *
+     * @return list<array{user: User, trees: int}>
+     */
+    public function findPublic(int $limit, int $offset): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT ' . self::COLUMNS . ', (SELECT count(*) FROM trees WHERE trees.user_id = users.id) AS tree_count
+             FROM users
+             WHERE is_public AND blocked_at IS NULL AND email_verified_at IS NOT NULL
+             ORDER BY bonsai_since NULLS LAST, id
+             LIMIT :limit OFFSET :offset',
+        );
+        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue('offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map(
+            static fn (array $row): array => ['user' => User::fromRow($row, []), 'trees' => (int) $row['tree_count']],
+            $statement->fetchAll(),
+        );
     }
 
     /**
@@ -97,7 +122,7 @@ final class UserRepository
     /**
      * Zapisuje profil i zastępuje listę gatunków w jednej transakcji.
      *
-     * @param array{name: string, location: string, bio: string, bonsaiSince: ?int, level: string, species: list<string>} $data
+     * @param array{name: string, location: string, bio: string, bonsaiSince: ?int, level: string, species: list<string>, isPublic: bool} $data
      */
     public function updateProfile(int $id, array $data, ?string $avatar): void
     {
@@ -105,7 +130,7 @@ final class UserRepository
 
         try {
             $statement = $this->db->prepare(
-                'UPDATE users SET name = :name, location = :location, bio = :bio, bonsai_since = :since, level = :level, avatar = :avatar WHERE id = :id',
+                'UPDATE users SET name = :name, location = :location, bio = :bio, bonsai_since = :since, level = :level, avatar = :avatar, is_public = :public WHERE id = :id',
             );
             $statement->execute([
                 'id' => $id,
@@ -115,6 +140,7 @@ final class UserRepository
                 'since' => $data['bonsaiSince'],
                 'level' => $data['level'],
                 'avatar' => $avatar,
+                'public' => $data['isPublic'] ? 'true' : 'false',
             ]);
 
             $this->db->prepare('DELETE FROM user_species WHERE user_id = :id')->execute(['id' => $id]);

@@ -5,6 +5,7 @@ $sidebarLinks = [
     'clinic' => ['href' => '/clinic', 'icon' => 'vital_signs', 'label' => $t('chrome.nav.clinic')],
     'studio' => ['href' => '/studio', 'icon' => 'content_cut', 'label' => $t('chrome.nav.studio')],
     'schedule' => ['href' => '/schedule', 'icon' => 'calendar_month', 'label' => $t('chrome.nav.schedule')],
+    'keepers' => ['href' => '/keepers', 'icon' => 'groups', 'label' => $t('chrome.nav.keepers')],
     'home' => ['href' => '/', 'icon' => 'home', 'label' => $t('app.sidebar.home')],
 ];
 // Pozycja tylko dla administratora; prawdziwą ochroną jest requireAdmin() w AdminController.

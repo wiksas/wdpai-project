@@ -25,6 +25,7 @@ return [
             'clinic' => 'Clinic',
             'studio' => 'Styling studio',
             'schedule' => 'Schedule',
+            'keepers' => 'Keepers',
         ],
         'bottomNav' => [
             'label' => 'Mobile navigation',

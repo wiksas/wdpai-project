@@ -27,6 +27,7 @@ return [
             'clinic' => 'Klinika',
             'studio' => 'Studio formowania',
             'schedule' => 'Harmonogram',
+            'keepers' => 'Hodowcy',
         ],
         'bottomNav' => [
             'label' => 'Nawigacja mobilna',

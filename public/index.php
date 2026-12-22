@@ -65,6 +65,10 @@ Routing::post('verify-email/resend', 'VerificationController', 'resend');
 Routing::get('profile', 'ProfileController', 'show');
 Routing::get('profile/edit', 'ProfileController', 'edit');
 Routing::post('profile/edit', 'ProfileController', 'update');
+Routing::get('keepers', 'KeeperController', 'index');
+Routing::get('keepers/{id}', 'KeeperController', 'show');
+Routing::get('keepers/{id}/photo', 'KeeperController', 'photo');
+Routing::get('keepers/{id}/trees/{tree}/photo', 'KeeperController', 'treePhoto');
 
 Routing::get('collection', 'CollectionController', 'index');
 Routing::get('collection/new', 'CollectionController', 'create');

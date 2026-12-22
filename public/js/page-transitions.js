@@ -42,7 +42,10 @@
         if (/^\/profile(?:\/edit)?$/.test(path)) {
             return PROFILE;
         }
-        const [, tree, scan] = path.match(/^\/collection\/(\d+)(?:\/edit)?$|^\/clinic\/scans\/([0-9a-f]+)$/) ?? [];
+        const [, tree, scan, keeper] = path.match(/^\/collection\/(\d+)(?:\/edit)?$|^\/clinic\/scans\/([0-9a-f]+)$|^\/keepers\/(\d+)$/) ?? [];
+        if (keeper) {
+            return `keeper-${keeper}`;
+        }
         return tree ? `tree-${tree}` : (scan ? `scan-${scan}` : null);
     }
 
@@ -56,8 +59,8 @@
         if (source === PROFILE) {
             return null;
         }
-        const list = source?.startsWith('tree') ? '/collection' : '/clinic';
-        return source && to === list ? source : null;
+        const list = { tree: '/collection', scan: '/clinic', keeper: '/keepers' }[source?.split('-')[0]];
+        return list && to === list ? source : null;
     }
 
     const onScreen = (element) => {
@@ -82,7 +85,7 @@
     }
 
     function namePhoto(element, transition, key) {
-        element.style.viewTransitionName = key === PROFILE ? 'vt-avatar' : 'vt-photo';
+        element.style.viewTransitionName = key === PROFILE || key.startsWith('keeper') ? 'vt-avatar' : 'vt-photo';
         transition.finished.finally(() => {
             element.style.viewTransitionName = '';
         });

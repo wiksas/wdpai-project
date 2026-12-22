@@ -11,7 +11,7 @@ $pageScripts = ['form-validation', 'tree-new'];
 $topbarBack = ['href' => '/profile', 'title' => $translator->t('profile.edit.topbar')];
 
 /**
- * @var array{name: string, location: string, bio: string, since: string, level: string, species: list<string>} $old
+ * @var array{name: string, location: string, bio: string, since: string, level: string, species: list<string>, isPublic: bool} $old
  * @var array<string, string> $errors  komunikaty błędów pól
  * @var bool $hasPhoto
  * @var int $maxYear
@@ -131,6 +131,14 @@ $described = static function (string $field, string $hint = '') use ($errors): s
             </label>
         <?php endforeach; ?>
     </fieldset>
+
+    <div class="profile-visibility">
+        <label class="checkbox">
+            <input type="checkbox" id="profile-public" name="public" value="1" aria-describedby="profile-public-hint"<?= $old['isPublic'] ? ' checked' : '' ?>>
+            <span><?= $t('profile.edit.public') ?></span>
+        </label>
+        <p class="treeform-hint" id="profile-public-hint"><?= $t('profile.edit.publicHint') ?></p>
+    </div>
 
     <div class="treeform-actions">
         <button type="submit" class="btn btn--primary"><?= $t('profile.edit.submit') ?></button>

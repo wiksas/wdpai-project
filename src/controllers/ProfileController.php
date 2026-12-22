@@ -10,7 +10,7 @@ use App\Service\ProfileInput;
 use App\Support\PolishDate;
 
 /**
- * Profil zalogowanego hodowcy. Widzi go tylko właściciel; login, e-mail i hasło nie są tu edytowane.
+ * Własny profil i jego edycja; login, e-mail i hasło nie są tu zmieniane. Innym pokazuje go KeeperController.
  */
 class ProfileController extends AppController
 {
@@ -26,6 +26,8 @@ class ProfileController extends AppController
         $this->render('profile', [
             'pageTitle' => $this->t('profile.pageTitle'),
             'profile' => $profile,
+            'isOwner' => true,
+            'avatarUrl' => $profile->avatar !== null ? '/media/' . $profile->avatar : null,
             'years' => $profile->yearsWithBonsai(self::currentYear()),
             'trees' => $trees,
         ]);
@@ -43,6 +45,7 @@ class ProfileController extends AppController
             'since' => (string) $profile->bonsaiSince,
             'level' => $profile->level,
             'species' => $profile->species,
+            'isPublic' => $profile->isPublic,
         ]);
     }
 
@@ -94,7 +97,7 @@ class ProfileController extends AppController
     }
 
     /**
-     * @param array{name: string, location: string, bio: string, since: string, level: string, species: list<string>} $old
+     * @param array{name: string, location: string, bio: string, since: string, level: string, species: list<string>, isPublic: bool} $old
      * @param array<string, string> $errors
      */
     private function renderForm(User $profile, array $old, array $errors = []): void
