@@ -2879,9 +2879,10 @@ html:not(.js) .toast {
 }
 
 /* 21. Zmiana motywu: komorebi */
-/* `app.js` ustawia `data-theme-switch` na czas zmiany: `dawn` (jasny motyw wpada plamami światła jak przez liście)
-   albo `dusk` (plamy starego, jasnego motywu gasną, ostatnia przy przełączniku). Kształt plam animuje app.js (`clip-path`).
-   Paski i panel boczny należą wtedy do jednego obrazu strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód. */
+/* `app.js` ustawia `data-theme-switch` na czas zmiany: `dawn` (światło rozlewa się od przełącznika na całą stronę)
+   albo `dusk` (cofa się do niego). Miękki brzeg i łagodna krzywa są celowe: przy ostrym brzegu i `--ease-in-out`
+   pół ekranu bielało w jednej klatce i wyglądało to jak błąd. Paski i panel boczny należą wtedy do jednego obrazu
+   strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód. */
 html:is([data-theme-switch], [data-lang-switch]) :is(.app-sidebar, .app-topbar, .bottom-nav, .site-header, .app-nav__link, .bottom-nav__link .ms) {
     view-transition-name: none;
 }
@@ -2896,8 +2897,26 @@ html[data-theme-switch]::view-transition-new(root) {
     mix-blend-mode: normal;
 }
 
+@property --theme-r {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+html[data-theme-switch="dawn"]::view-transition-new(root),
 html[data-theme-switch="dusk"]::view-transition-old(root) {
     z-index: 1;
+    mask-image: radial-gradient(circle at var(--theme-x) var(--theme-y), #000 calc(var(--theme-r) - 280px), transparent var(--theme-r));
+    animation: theme-light 900ms cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+
+html[data-theme-switch="dusk"]::view-transition-old(root) {
+    animation-direction: reverse;
+}
+
+@keyframes theme-light {
+    from { --theme-r: 0px; }
+    to { --theme-r: calc(var(--theme-reach) + 280px); }
 }
 
 html[data-theme-switch]::view-transition-group(theme-toggle),
@@ -2909,7 +2928,7 @@ html[data-theme-switch]::view-transition-old(theme-toggle) {
     display: none;
 }
 
-/* Kolory zmieniają się od razu pod plamami; bez tego każdy przycisk dochodziłby do nowej barwy własnym przejściem. */
+/* Kolory zmieniają się od razu pod falą światła; bez tego każdy przycisk dochodziłby do nowej barwy własnym przejściem. */
 html[data-theme-switch] :not(.theme-toggle, .theme-toggle *),
 html[data-theme-switch] ::before,
 html[data-theme-switch] ::after {

@@ -439,41 +439,9 @@
         syncThemeToggles();
     }
 
-    // Prześwity między liśćmi: położenie w ułamkach okna i końcowy promień w ułamkach jego przekątnej.
-    const LIGHT_SPOTS = [
-        [0.06, 0.14, 0.09], [0.17, 0.33, 0.13], [0.3, 0.12, 0.07], [0.37, 0.42, 0.1], [0.52, 0.24, 0.08],
-        [0.09, 0.62, 0.08], [0.24, 0.7, 0.12], [0.44, 0.74, 0.07], [0.58, 0.55, 0.11], [0.7, 0.33, 0.07],
-        [0.76, 0.72, 0.1], [0.9, 0.5, 0.08], [0.14, 0.93, 0.1], [0.35, 0.95, 0.08], [0.6, 0.92, 0.11],
-        [0.92, 0.9, 0.12], [0.02, 0.4, 0.06], [0.83, 0.1, 0.06],
-    ];
-
-    /**
-     * Klatki `clip-path` dla plam światła: jedna rośnie z przełącznika na całe okno, mniejsze zapalają się przed jej
-     * brzegiem, tym później, im dalej leżą. Promienie rosną liniowo od swojego startu, więc klatki są potrzebne
-     * tylko w chwilach startu; krzywą nadaje całej animacji `easing`.
-     */
-    function lightFrames(x, y) {
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-        const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 2;
-        const diagonal = Math.hypot(width, height);
-        const spots = [{ x, y, radius: reach, start: 0 }, ...LIGHT_SPOTS.map(([left, top, size]) => {
-            const spot = { x: left * width, y: top * height, radius: size * diagonal };
-            return { ...spot, start: 0.5 * Math.min(1, Math.hypot(spot.x - x, spot.y - y) / reach) };
-        })];
-
-        return [...new Set([...spots.map((spot) => spot.start), 1])].sort((a, b) => a - b).map((offset) => ({
-            offset,
-            clipPath: `path("${spots.map((spot) => {
-                const r = Math.max(0.01, spot.radius * Math.max(0, (offset - spot.start) / (1 - spot.start))).toFixed(2);
-                return `M${(spot.x - r).toFixed(2)} ${spot.y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-            }).join('')}")`,
-        }));
-    }
-
     let themeSwitch = null;
 
-    /** Zmienia motyw plamami światła od przełącznika; bez View Transitions i przy ograniczonym ruchu od razu. */
+    /** Zmienia motyw falą światła od przełącznika (ruch w CSS); bez View Transitions i przy ograniczonym ruchu od razu. */
     function switchTheme(theme, toggle) {
         const dusk = effectiveTheme() === 'light';
         root.dataset.themeSwitch = dusk ? 'dusk' : 'dawn';
@@ -486,20 +454,16 @@
         }
 
         const box = toggle.getBoundingClientRect();
-        const frames = lightFrames(box.left + box.width / 2, box.top + box.height / 2);
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        root.style.setProperty('--theme-x', `${x}px`);
+        root.style.setProperty('--theme-y', `${y}px`);
+        root.style.setProperty('--theme-reach', `${Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))}px`);
         toggle.style.viewTransitionName = 'theme-toggle';
 
         const transition = doc.startViewTransition(() => applyTheme(theme));
         themeSwitch = transition;
-        transition.ready.then(() => {
-            root.animate(frames, {
-                duration: 800,
-                easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
-                direction: dusk ? 'reverse' : 'normal',
-                fill: 'both',
-                pseudoElement: `::view-transition-${dusk ? 'old' : 'new'}(root)`,
-            });
-        }).catch(() => {
+        transition.ready.catch(() => {
             // Pominięte przejście (np. ukryta karta albo szybkie drugie kliknięcie): motyw i tak jest już zmieniony.
         });
         transition.finished.finally(() => {

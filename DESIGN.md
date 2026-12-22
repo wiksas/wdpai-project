@@ -51,7 +51,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Odslanianie przy przewijaniu (sekcja 17 `style.css`) prowadzi wzrok do kolejnej sekcji; parallax tylko na stronie glownej. W aplikacji po zalogowaniu przesuniecie jest krotsze (20 px), bo tam sie czyta i klika.
 - To, co uzytkownik moze kliknac dwa razy szybko (panele, toasty, przelaczniki), uzywa przejsc, a nie klatek kluczowych, zeby zawracalo z miejsca, w ktorym jest. Wyjscie jest krotsze niz wejscie.
 - Bez petli (wyjatek: wskaznik trwajacej pracy). Dzwonek dzwoni tylko, gdy przybylo powiadomien.
-- Zmiana motywu to komorebi: jasny motyw wpada na strone plamami swiatla jak miedzy liscmi, a ciemny gasi je, az ostatnia zniknie przy przelaczniku (sekcja 21 `style.css`, `switchTheme()` w `app.js`, 800 ms). Powod: rzadki moment, ktory opowiada nazwe marki.
+- Zmiana motywu to komorebi: swiatlo rozlewa sie od przelacznika na cala strone miekkim brzegiem, a przy ciemnym motywie cofa sie do niego (sekcja 21 `style.css`, `switchTheme()` w `app.js`, 900 ms). Bez ostrych plam i stromej krzywej: pol ekranu bielalo wtedy w jednej klatce i wygladalo to jak blad. Powod: rzadki moment, ktory opowiada nazwe marki.
 - Przejscie na inna strone mowi, dokad sie idzie: zaznaczenie w menu przesuwa sie na nowa pozycje, tresc wjezdza z tej samej strony (16-20 px, 220 ms), a zdjecie drzewka rosnie z listy w karte okazu (300 ms) i z niej wraca.
 - Zmiana jezyka: nowa wersja odslania stara w strone, w ktora idzie suwak PL / EN (500 ms), w tym samym miejscu strony. Powod: uklad jest ten sam, zmieniaja sie tylko slowa.
 - `prefers-reduced-motion`: znika przesuwanie, zostaje przenikanie i kolor; motyw zmienia sie od razu.
