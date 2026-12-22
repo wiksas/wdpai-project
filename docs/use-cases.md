@@ -38,6 +38,9 @@ flowchart LR
         UC20[UC-20 Karta i rok drzewka]
         UC21[UC-21 Podłączenie czujnika]
         UC22[UC-22 Odczyt z czujnika]
+        UC25[UC-25 Edycja profilu]
+        UC26[UC-26 Widoczność profilu]
+        UC27[UC-27 Przeglądanie hodowców]
     end
     subgraph Administracja
         UC23[UC-23 Wyszukanie konta]
@@ -45,7 +48,7 @@ flowchart LR
     end
 
     gosc --> UC01 & UC02 & UC03 & UC04 & UC06 & UC16 & UC17
-    hodowca --> UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21
+    hodowca --> UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC25 & UC26 & UC27
     admin --> UC23 & UC24
     czujnik --> UC22
     UC12 -. ocena zdjęcia .-> model
@@ -521,3 +524,65 @@ Scenariusze alternatywne:
 - 2a. Konto należy do tego administratora: akcje są nieaktywne, a wysłane żądanie dostaje odmowę (409).
 - 2b. To ostatni aktywny administrator: odmowa (409), konto zostaje bez zmian.
 - 2c. Konto ma już tę rolę lub stan, bo ktoś zmienił je wcześniej: komunikat (409).
+
+## UC-25 Edycja profilu
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-32 |
+| Warunki początkowe | Hodowca jest zalogowany. |
+| Warunki końcowe | Nowe dane i zdjęcie zapisane na koncie, poprzednie zdjęcie usunięte. |
+
+Przebieg główny:
+1. Hodowca otwiera swój profil z menu konta.
+2. System pokazuje dane, słoje za lata z bonsai i drzewka od najstarszego oraz podpowiada, czego jeszcze brakuje.
+3. Hodowca wybiera „Edytuj profil”, zmienia dane i opcjonalnie wskazuje zdjęcie.
+4. System sprawdza token CSRF, pola i zdjęcie.
+5. System zapisuje profil i pokazuje go z komunikatem „Profil zapisany”.
+
+Scenariusze alternatywne:
+- 3a. Hodowca zaznacza „Usuń obecne zdjęcie”: po zapisie zamiast zdjęcia widać inicjały.
+- 4a. Pole niepoprawne, np. rok z przyszłości albo opis ponad 300 znaków: formularz wraca z listą błędów i wpisanymi danymi (422); powrót do kroku 3.
+- 4b. Plik nie jest zdjęciem JPG, PNG lub WebP albo ma ponad 2 MB: błąd przy zdjęciu (422), poprzednie zostaje.
+
+## UC-26 Zmiana widoczności profilu
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-33 |
+| Warunki początkowe | Hodowca jest zalogowany. Nowy profil jest ukryty. |
+| Warunki końcowe | Profil jest na liście hodowców albo z niej zniknął. |
+
+Przebieg główny:
+1. Hodowca wybiera „Pokaż go innym” na swoim profilu albo „Pokaż mój profil” na liście hodowców.
+2. System otwiera formularz przy polu zgody i wymienia, co zobaczą inni, a co zostaje prywatne.
+3. Hodowca zaznacza „Pokaż mój profil innym hodowcom” i zapisuje profil.
+4. System dodaje profil do listy hodowców.
+5. Hodowca wybiera „Zobacz, co widzą” i ogląda profil tak jak inni.
+
+Scenariusze alternatywne:
+- 3a. Hodowca odznacza zgodę: profil znika z listy, a jego adres i zdjęcia od razu dają 404.
+- 4a. Administrator zablokuje konto (UC-24): profil znika z listy do czasu odblokowania.
+
+## UC-27 Przeglądanie hodowców
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-34 |
+| Warunki początkowe | Hodowca jest zalogowany; własny profil może mieć ukryty. |
+
+Przebieg główny:
+1. Hodowca wybiera „Hodowcy” w panelu bocznym albo w menu konta.
+2. System pokazuje osoby, które zgodziły się pokazać profil, od najdłuższego stażu.
+3. Hodowca wybiera osobę.
+4. System pokazuje jej profil i własne drzewka od najstarszego, ze zdjęciami bez metadanych.
+
+Scenariusze alternatywne:
+- 1a. Gość otwiera adres listy lub profilu: system kieruje go na logowanie.
+- 2a. Nikt nie pokazał profilu: lista mówi o tym.
+- 2b. Osób jest więcej niż 24: przyciski prowadzą do następnej i poprzedniej strony.
+- 4a. Profil został w międzyczasie ukryty albo konto zablokowano lub usunięto: strona 404 z tym samym komunikatem.
+- 4b. Osoba nie dodała własnych drzewek: profil mówi o tym i nie pokazuje przykładowych.

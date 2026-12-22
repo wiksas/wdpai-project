@@ -59,9 +59,9 @@ const caseHtml = (item) => `
 
 /* Diagram UML: po lewej gość, administrator i czujnik, po prawej hodowca. Połączenia hodowcy wynikają z pola „Aktor”,
    a kolejność w kolumnach trzyma obok siebie przypadki połączone strzałką albo tym samym systemem. */
-const PITCH = 57;
+const PITCH = 50;
 const left = ['UC-01', 'UC-03', 'UC-02', 'UC-04', 'UC-06', 'UC-16', 'UC-17', 'UC-23', 'UC-24', 'UC-22'];
-const right = ['UC-05', 'UC-07', 'UC-18', 'UC-19', 'UC-20', 'UC-08', 'UC-09', 'UC-10', 'UC-21', 'UC-15', 'UC-11', 'UC-14', 'UC-13', 'UC-12'];
+const right = ['UC-05', 'UC-25', 'UC-26', 'UC-27', 'UC-07', 'UC-18', 'UC-19', 'UC-20', 'UC-08', 'UC-09', 'UC-10', 'UC-21', 'UC-15', 'UC-11', 'UC-14', 'UC-13', 'UC-12'];
 if (left.length + right.length !== cases.length) throw new Error('Dopisz nowy przypadek do kolumny diagramu.');
 const leftGap = ((right.length - 1) * PITCH) / (left.length - 1);
 const at = (id) => (left.includes(id) ? { x: 242, y: 40 + left.indexOf(id) * leftGap } : { x: 454, y: 40 + right.indexOf(id) * PITCH });
@@ -76,7 +76,7 @@ const actors = [
     { name: 'Model Ollama', side: 'right', cases: ['UC-12', 'UC-13'], system: true },
 ].map((actor) => ({ ...actor, x: actor.side === 'left' ? 44 : 646, y: actor.y ?? middle(actor.cases) }));
 // Przypadki wspólne z gościem leżą w lewej kolumnie: linia hodowcy przechodzi do nich między elipsami prawej.
-const gaps = { 'UC-06': 5.5, 'UC-16': 6.5, 'UC-17': 7.5 };
+const gaps = { 'UC-06': 7.5, 'UC-16': 8.5, 'UC-17': 9.5 };
 const lines = actors.flatMap((actor) => actor.cases.map((id) => {
     const target = at(id);
     const direction = actor.side === 'left' ? 1 : -1;
@@ -111,7 +111,7 @@ const closers = {
 const example = cases.find((item) => item.id === 'UC-08');
 const roles = [
     ['Gość', 'Osoba niezalogowana, także ta, która właśnie zakłada konto.', withActor('gość').length],
-    ['Hodowca', 'Zalogowana osoba z potwierdzonym adresem e-mail, widzi tylko własne dane.', withActor('hodowca').length],
+    ['Hodowca', 'Zalogowana osoba z potwierdzonym adresem e-mail, widzi własne dane i profile, które inni zgodzili się pokazać.', withActor('hodowca').length],
     ['Administrator', 'Zarządza kontami, a poza tym może wszystko to, co hodowca.', withActor('administrator').length],
     ['Czujnik', 'Urządzenie w donicy, które samo wysyła odczyty wilgotności podłoża.', withActor('czujnik').length],
 ];

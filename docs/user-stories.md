@@ -4,13 +4,13 @@ Format: *Jako [rola] chcę [cel], aby [korzyść].* Każda historyjka ma kryteri
 
 Role:
 - **Gość**: osoba niezalogowana, także ta, która właśnie zakłada konto.
-- **Hodowca**: zalogowana osoba z potwierdzonym adresem e-mail, widzi tylko własne dane.
+- **Hodowca**: zalogowana osoba z potwierdzonym adresem e-mail, widzi własne dane i profile, które inni zgodzili się pokazać.
 - **Użytkownik**: gość albo hodowca, gdy funkcja działa tak samo dla obu.
 - **Administrator**: konto z rolą `admin`, zarządza kontami i ma też własną kolekcję.
 
 ## 1. Konto i dostęp
 
-Od założenia konta do bezpiecznego wylogowania. Kolekcję widzi tylko jej właściciel.
+Od założenia konta do bezpiecznego wylogowania. Kolekcja jest prywatna, dopóki właściciel nie pokaże profilu.
 
 ### US-01 Rejestracja konta
 Jako gość chcę założyć konto z własnym loginem, aby prowadzić własną kolekcję drzewek.
@@ -71,7 +71,7 @@ Jako hodowca chcę, aby moja kolekcja, zdjęcia i harmonogram były dostępne ty
 
 Kryteria akceptacji:
 - Gość wchodzący na stronę aplikacji trafia na logowanie.
-- Adres cudzego drzewka, skanu albo zdjęcia nie pokazuje danych, tylko stronę „Nie znaleziono”.
+- Adres cudzej karty drzewka, skanu albo pliku nie pokazuje danych, tylko błąd „Nie znaleziono”. Wyjątkiem jest profil pokazany za zgodą (US-33).
 
 Wymagania: FR-06, FR-11.
 
@@ -190,7 +190,7 @@ Jako hodowca chcę dodawać zdjęcia i krótkie filmy do karty drzewka, aby por�
 Kryteria akceptacji:
 - Zdjęcie JPG, PNG lub WebP ma do 2 MB, a film MP4 lub WebM do 20 MB. Duże zdjęcia zmniejsza przeglądarka.
 - Konto mieści 60 plików, a każdy można usunąć.
-- Pliki widzi tylko ich właściciel.
+- Pliki dodane na karcie widzi tylko ich właściciel.
 
 Wymagania: FR-11.
 
@@ -329,7 +329,44 @@ Kryteria akceptacji:
 
 Wymagania: FR-18.
 
-## 8. Administracja
+## 8. Profil i hodowcy
+
+Kilka słów o sobie i lista osób, które zgodziły się pokazać swoje drzewka.
+
+### US-32 Własny profil
+Jako hodowca chcę uzupełnić profil o zdjęcie, miejsce, staż i kilka zdań o sobie, aby aplikacja pokazywała, kto opiekuje się kolekcją.
+
+Kryteria akceptacji:
+- Profil pokazuje dane hodowcy i jego drzewka od najstarszego.
+- Każdy rok z bonsai to jeden słój wokół zdjęcia, do 40 słojów. Bez zdjęcia widać inicjały.
+- Zmienić można imię, zdjęcie, miejsce, rok początku, opis do 300 znaków, poziom i gatunki. Login, e-mail i hasło zostają bez zmian.
+- Przy błędach formularz pokazuje ich listę i zachowuje wpisane dane, a zdjęcie trzeba wskazać ponownie.
+
+Wymagania: FR-26.
+
+### US-33 Widoczność profilu
+Jako hodowca chcę sam zdecydować, czy inni zobaczą mój profil, aby pokazać drzewka bez ujawniania prywatnych danych.
+
+Kryteria akceptacji:
+- Profil jest ukryty, dopóki hodowca nie zaznaczy zgody, i można go ukryć w każdej chwili.
+- Pokazany profil widzą tylko zalogowani: dane z formularza oraz nazwę, gatunek, wiek i zdjęcie własnych drzewek.
+- Login, e-mail, stanowisko drzewek i zabiegi nie są pokazywane.
+- Zdjęcia wysyłane innym nie zawierają miejsca wykonania ani innych danych z aparatu.
+
+Wymagania: FR-27.
+
+### US-34 Przeglądanie hodowców
+Jako hodowca chcę obejrzeć profile innych hodowców, aby zobaczyć, jakie drzewka prowadzą i od ilu lat.
+
+Kryteria akceptacji:
+- Lista zaczyna się od najdłuższego stażu i pokazuje do 24 osób na stronie.
+- Profil hodowcy pokazuje drzewka, które sam dodał, bez przykładowych okazów.
+- Profil ukryty, konto zablokowane i nieistniejące dają tę samą stronę „Nie znaleziono”.
+- Gość, który otworzy listę, trafia na logowanie.
+
+Wymagania: FR-27.
+
+## 9. Administracja
 
 Konta pod kontrolą, a każda zmiana zostaje w dzienniku.
 

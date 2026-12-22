@@ -1,6 +1,7 @@
 // Zrzuty ekranów do README (docs/screenshots), planszy (docs/mockup/img) i PDF-ów (docs/user-stories/img), konta demonstracyjne.
 // Użycie (z katalogu repozytorium, aplikacja musi działać): node docs/pdf/capture.mjs
-// Poza listą zostają kadry docinane ręcznie: user-stories/img/model.jpg i use-cases/img/consultant.jpg.
+// Poza listą zostają kadry docinane ręcznie (user-stories/img/model.jpg, use-cases/img/consultant.jpg) i user-stories/img/profile.jpg,
+// bo konto demonstracyjne ma pusty profil (zrzut z wpisanym opisem, miejscem i rokiem).
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

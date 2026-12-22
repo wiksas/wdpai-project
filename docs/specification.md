@@ -11,7 +11,7 @@ Poza zakresem: płatności, sklep, odzyskiwanie hasła. Skan w Klinice jest podp
 | Aktor | Opis |
 | --- | --- |
 | Gość | Osoba niezalogowana: strona główna, logowanie, rejestracja, potwierdzanie e-maila, przełącznik motywu |
-| Hodowca | Zalogowany użytkownik z potwierdzonym adresem: wszystkie moduły aplikacji, tylko własne dane |
+| Hodowca | Zalogowany użytkownik z potwierdzonym adresem: wszystkie moduły aplikacji, własne dane oraz profile, które inni hodowcy pokazali |
 | Administrator | Konto z rolą `admin`: uprawnienia hodowcy oraz panel kont `/admin/users` |
 | Serwer poczty | System zewnętrzny SMTP; w środowisku Docker Mailpit, który przechwytuje wiadomości |
 | Baza danych | PostgreSQL przechowujący konta, drzewka, stan użytkownika, odczyty czujników i dziennik administratora |
@@ -39,7 +39,7 @@ Poza zakresem: płatności, sklep, odzyskiwanie hasła. Skan w Klinice jest podp
 | FR-08 | Kolekcja: lista okazów z wilgotnością, stanem i ostatnim podlaniem; sekcja drzewek wymagających zabiegu; filtry `category` (`conifer`, `deciduous`), `status=attention` (wymagające uwagi) i wyszukiwanie `q` (do 60 znaków); stan pusty przy braku wyników; podpowiedzi wyszukiwarki w górnym pasku (`GET /api/collection`). |
 | FR-09 | Zabiegi na okazie: podlanie (`water`) i korekta drutu (`adjust`) aktualizują stan drzewka, podsumowanie kolekcji i powiadomienia. |
 | FR-10 | Dziennik obserwacji: wpis 3–500 znaków, maksymalnie 200 wpisów. |
-| FR-11 | Zdjęcia i filmy okazu: JPEG, PNG lub WebP do 2 MB i 6000 px, MP4 lub WebM do 20 MB, maksymalnie 60 na konto; usuwanie; dostęp tylko dla właściciela przez `GET /media/{name}`. |
+| FR-11 | Zdjęcia i filmy okazu: JPEG, PNG lub WebP do 2 MB i 6000 px, MP4 lub WebM do 20 MB, maksymalnie 60 na konto; usuwanie; dostęp przez `GET /media/{name}` tylko dla właściciela. Zdjęcie profilowe i główne zdjęcie drzewka widzą też inni, gdy właściciel pokaże profil (FR-27). |
 | FR-12 | Studio: pięć stylów klasycznych z rysunkiem i opisem (`?style=`), kalendarz zabiegów dla czterech gatunków (`?species=`) z bieżącym miesiącem i wskazówką sezonową, druk kalendarza. |
 | FR-13 | Studio: kalkulator grubości drutu (aluminium 1/3, miedź 1/4 średnicy gałęzi) i wzorzec kąta owijania (zakres 15–75°, poprawny 30–55°). |
 | FR-14 | Studio: model 3D własnego drzewka; wybór okazu z kolekcji (`?tree=`) i zdjęcia; przeglądarka odczytuje ze zdjęcia pień, skupiska ulistnienia, donicę i kolory, użytkownik może poprawić punkty; model 3D (WebGL 2) można obracać i formować: wyginanie gałęzi i pnia, skracanie, prześwietlanie, usuwanie, jin, pochylenie, cofanie. Drzewko bez liści jest rozpoznawane samo (albo po zaznaczeniu w edytorze) i ma osobno każdą gałązkę, do 56. Wskazówki liczone z geometrii modelu, stylu i kalendarza gatunku; ostrzeżenie powyżej 1/3 usuniętego ulistnienia. Model zapisuje się na koncie, a kroki planu trafiają do harmonogramu w najbliższym dobrym miesiącu gatunku. |
@@ -54,6 +54,8 @@ Poza zakresem: płatności, sklep, odzyskiwanie hasła. Skan w Klinice jest podp
 | FR-23 | Panel administratora: lista kont z wyszukiwaniem i filtrem roli, zmiana roli, blokada, usunięcie konta z danymi, dziennik zmian. Nie można zmienić własnego konta ani usunąć ostatniego aktywnego administratora. |
 | FR-24 | Język polski (domyślny) i angielski: teksty, komunikaty i daty; wybór w ciasteczku `lang` na rok. |
 | FR-25 | Karta okazu: stan na dziś, rok drzewka z kalendarza gatunku, zadania na 7 dni z odhaczaniem, historia zabiegów, skan z postępem, wydruk. |
+| FR-26 | Własny profil (`/profile`, `/profile/edit`): imię (2–60 znaków), zdjęcie do 2 MB, miejsce (do 60), rok początku z bonsai (od 1950 do bieżącego), opis (do 300), poziom i gatunki; drzewka od najstarszego. Login, e-mail i hasło bez zmian. |
+| FR-27 | Widoczność profilu i lista hodowców (`/keepers`, `/keepers/{id}`): domyślnie ukryty, zgoda w formularzu profilu; tylko dla zalogowanych, 24 osoby na stronie, od najdłuższego stażu. Bez loginu, e-maila, stanowisk, zabiegów i przykładowych okazów; zdjęcia bez metadanych. Profil ukryty, konto zablokowane i nieistniejące dają 404. |
 
 ## 4. Wymagania niefunkcjonalne
 

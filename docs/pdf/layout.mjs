@@ -52,6 +52,7 @@ const openers = [
     ['ink', shot('../mockup/img/studio-dark.jpg', 'shot--wide', 'Studio formowania')],
     ['paper', shot('../user-stories/img/clinic.jpg', 'shot--wide', 'Skaner zdjęcia w Klinice')],
     ['sky', shot('../mockup/img/schedule-light.jpg', 'shot--wide', 'Harmonogram')],
+    ['paper', shot('../user-stories/img/profile.jpg', 'shot--wide', 'Profil hodowcy ze słojami za lata z bonsai')],
     ['ink', shot('../user-stories/img/admin.jpg', 'shot--wide', 'Panel administratora')],
 ];
 if (openers.length !== areas.length) throw new Error('Każdy obszar potrzebuje obrazu w `openers`.');
