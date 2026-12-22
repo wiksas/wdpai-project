@@ -53,6 +53,13 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce. Po zmianie dnia w harmonogramie slonce jedzie po luku z miejsca, w ktorym jest, i rozblyska, a nowa pora zaznacza sie obraczka wokol kropki. Czwarte i ostatnie to punkty pnia w Studiu.
 - Gdy nic nie czeka na zabieg, miejsce listy zajmuje zdjecie drzewka z kolekcji, codziennie innego. Spokojny dzien ma wygladac jak nagroda, nie jak brak danych.
 
+## Klinika
+
+- Skaner ma obok siebie kadr, a nie pusta liste: jedno zdjecie klonu (`exam-maple.webp`), po ktorym obiektyw przejezdza (700 ms) do wybranej czesci: liscie, kora, podloze; drut ma osobne zdjecie. Narozniki celownika mowia, ze tak ma wygladac zdjecie do skanera, a pod kadrem sa objawy i ich znaczenie. Powod: prawa strona ma pomagac takze komus, kto nie ma jeszcze zadnego skanu. Dziala samym CSS (`:has()`).
+- Drzewko wybiera sie ze zdjecia, najslabsze pierwsze, z wilgotnoscia w kolorze ostrzezenia. Powod: hodowca poznaje drzewko, nie pozycje listy.
+- Zdjecie skanu stoi na pasku kondycji, jak okaz w kolekcji na pasku wilgotnosci. Najnowszy skan jest duzy i mowi, co zrobic, starsze obok pokazuja postep.
+- Konsultant podpowiada pytania o drzewka z kolekcji, a protokol ratunkowy pokazuje najsuchsze z nich i zapisuje kroki przy tym okazie. Gdy zadne nie jest przesuszone, pas zostaje bez zdjecia.
+
 ## Studio
 
 - Najpierw warsztat, potem wiedza: model wlasnego drzewka jest pod naglowkiem, a style, kalendarz i drut nizej. Powod: sama lektura byla poradnikiem, nie studiem.

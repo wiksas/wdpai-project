@@ -6,13 +6,14 @@ $pageScripts = ['clinic'];
 
 $clinicGuide = [
     ['key' => 'pine', 'category' => 'conifer', 'image' => '/images/black-pine.webp', 'romaji' => 'Kuromatsu', 'kanji' => '黒松'],
-    ['key' => 'maple', 'category' => 'deciduous', 'image' => '/images/maple-roots.webp', 'romaji' => 'Momiji', 'kanji' => '紅葉'],
+    ['key' => 'maple', 'category' => 'deciduous', 'image' => '/images/japanese-maple.webp', 'romaji' => 'Momiji', 'kanji' => '紅葉'],
     ['key' => 'juniper', 'category' => 'conifer', 'image' => '/images/style-moyogi.webp', 'romaji' => 'Shimpaku', 'kanji' => '真柏'],
     ['key' => 'elm', 'category' => 'deciduous', 'image' => '/images/chinese-elm.webp', 'romaji' => '', 'kanji' => ''],
 ];
 $clinicFilters = $translator->group('clinic.guide.filters');
 $clinicProtocol = array_values($translator->group('clinic.protocol.steps'));
 $clinicFaq = array_values($translator->group('clinic.consult.faq'));
+$clinicExam = $translator->group('clinic.exam.parts');
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 
@@ -30,6 +31,27 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
 
         <form class="clinic-scanner__form" action="/clinic/scans" method="post" enctype="multipart/form-data" data-scan-form>
             <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+            <fieldset class="clinic-parts">
+                <legend class="clinic-parts__legend"><?= $t('clinic.scanner.treeLabel') ?></legend>
+                <div class="clinic-patients">
+                    <label class="clinic-patient">
+                        <input class="clinic-patient__input" type="radio" name="tree" value="" data-scan-tree checked>
+                        <span class="clinic-patient__photo clinic-patient__photo--none"><span class="ms" aria-hidden="true">potted_plant</span></span>
+                        <span class="clinic-patient__name"><?= $t('clinic.scanner.treeNone') ?></span>
+                    </label>
+                    <?php foreach ($trees as $tree): ?>
+                        <?php $isWeak = in_array($tree['status'], ['attention', 'critical'], true); ?>
+                        <label class="clinic-patient">
+                            <input class="clinic-patient__input" type="radio" name="tree" value="<?= (int) $tree['id'] ?>" data-scan-tree data-name="<?= $e($tree['name']) ?>">
+                            <img class="clinic-patient__photo" src="<?= $e($tree['image']) ?>" alt="" width="96" height="96">
+                            <span class="clinic-patient__name"><?= $e($tree['name']) ?></span>
+                            <span class="clinic-patient__water<?= $isWeak ? ' is-weak' : '' ?>"><span class="ms" aria-hidden="true">water_drop</span><span class="visually-hidden"><?= $t('clinic.scanner.moisture') ?></span> <?= (int) $tree['moisture'] ?>%</span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <p class="clinic-upload__hint"><?= $t('clinic.scanner.treeHint') ?></p>
+            </fieldset>
+
             <fieldset class="clinic-parts">
                 <legend class="clinic-parts__legend"><?= $t('clinic.scanner.partsLegend') ?></legend>
                 <div class="clinic-parts__grid">
@@ -51,12 +73,6 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
                     </label>
                 </div>
             </fieldset>
-
-            <div class="field clinic-scanner__note">
-                <label class="field__label" for="clinic-note"><?= $t('clinic.scanner.noteLabel') ?></label>
-                <textarea class="textarea" id="clinic-note" name="note" rows="3" maxlength="500" placeholder="<?= $t('clinic.scanner.notePlaceholder') ?>" data-scan-note></textarea>
-                <p class="clinic-upload__hint"><?= $t('clinic.scanner.noteHint') ?></p>
-            </div>
 
             <div class="clinic-upload">
                 <input class="visually-hidden" type="file" id="clinic-photo" name="photo" accept="image/jpeg,image/png,image/webp" data-scan-input required>
@@ -103,15 +119,10 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
                 <input type="hidden" name="vitality" value="0" data-scan-vitality>
                 <input type="hidden" name="title" value="" data-scan-title>
                 <input type="hidden" name="analysis" value="" data-scan-analysis>
-                <div class="field clinic-upload__tree">
-                    <label class="field__label" for="clinic-tree"><?= $t('clinic.scanner.treeLabel') ?></label>
-                    <select class="select" id="clinic-tree" name="tree" data-scan-tree>
-                        <option value=""><?= $t('clinic.scanner.treeNone') ?></option>
-                        <?php foreach ($trees as $tree): ?>
-                            <option value="<?= (int) $tree['id'] ?>" data-name="<?= htmlspecialchars((string) $tree['name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) $tree['name'], ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars((string) $tree['species'], ENT_QUOTES, 'UTF-8') ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <p class="clinic-upload__hint"><?= $t('clinic.scanner.treeHint') ?></p>
+                <div class="field clinic-scanner__note">
+                    <label class="field__label" for="clinic-note"><?= $t('clinic.scanner.noteLabel') ?></label>
+                    <textarea class="textarea" id="clinic-note" name="note" rows="3" maxlength="500" placeholder="<?= $t('clinic.scanner.notePlaceholder') ?>" data-scan-note></textarea>
+                    <p class="clinic-upload__hint"><?= $t('clinic.scanner.noteHint') ?></p>
                 </div>
                 <button type="submit" class="btn btn--primary clinic-upload__save">
                     <span class="ms" aria-hidden="true">save</span>
@@ -121,33 +132,62 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
         </form>
     </section>
 
-    <section class="clinic-card clinic-history" aria-labelledby="clinic-history-title">
-        <header class="clinic-history__head">
-            <h2 class="clinic-card__title" id="clinic-history-title"><?= $t('clinic.history.title') ?></h2>
-            <p class="clinic-history__count" data-scans-count><?= $scanCount > 5 ? $t('clinic.history.latest', ['count' => (int) $scanCount]) : $t('clinic.history.saved', ['count' => (int) $scanCount]) ?></p>
-        </header>
-        <?php include __DIR__ . '/partials/clinic-scans.html.php'; ?>
-    </section>
+    <?php /* Kadr i objawy wybranej części drzewka: pokazuje je samo CSS (`:has()` w clinic.css), więc działa bez JS. */ ?>
+    <aside class="clinic-exam" aria-label="<?= $t('clinic.exam.label') ?>">
+        <div class="clinic-exam__frame">
+            <img class="clinic-exam__photo" src="<?= $asset('/images/exam-maple.webp') ?>" alt="<?= $t('clinic.exam.photoAlt') ?>" width="1920" height="1280" fetchpriority="high">
+            <img class="clinic-exam__photo clinic-exam__photo--wiring" src="<?= $asset('/images/exam-wiring.webp') ?>" alt="" width="1000" height="1000">
+        </div>
+        <div class="clinic-exam__parts">
+            <?php foreach ($clinicExam as $partKey => $part): ?>
+                <section class="clinic-exam__part" data-part="<?= $e($partKey) ?>">
+                    <h2 class="clinic-card__title"><?= $e($part['title']) ?></h2>
+                    <dl class="clinic-exam__signs">
+                        <?php foreach ($part['signs'] as [$sign, $meaning]): ?>
+                            <div>
+                                <dt><?= $e($sign) ?></dt>
+                                <dd><?= $e($meaning) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <p class="clinic-exam__tip"><span class="ms" aria-hidden="true">photo_camera</span><?= $e($part['tip']) ?></p>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    </aside>
 </div>
+
+<section class="clinic-history" aria-labelledby="clinic-history-title">
+    <header class="clinic-history__head">
+        <h2 class="clinic-guide__title" id="clinic-history-title"><?= $t('clinic.history.title') ?></h2>
+        <p class="clinic-history__count" data-scans-count><?= $scanCount > 5 ? $t('clinic.history.latest', ['count' => (int) $scanCount]) : ($scanCount > 0 ? $t('clinic.history.saved', ['count' => (int) $scanCount]) : '') ?></p>
+    </header>
+    <?php include __DIR__ . '/partials/clinic-scans.html.php'; ?>
+</section>
 
 <section class="clinic-consult" id="clinic-consultant" aria-labelledby="clinic-chat-title">
     <div class="clinic-consult__intro">
         <h2 class="clinic-consult__title" id="clinic-chat-title"><?= $t('clinic.consult.title') ?></h2>
         <p class="clinic-consult__lead"><?= $t('clinic.consult.lead') ?></p>
-        <p class="clinic-consult__faq-title" id="clinic-faq-title"><?= $t('clinic.consult.faqTitle') ?></p>
         <?php /* Domyślny przycisk formularza rozmowy (Enter w polu pytania): pierwszy w kolejności dokumentu, przed przyciskami częstych pytań. */ ?>
         <button type="submit" form="clinic-chat-form" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
-        <ul class="clinic-consult__faq" aria-labelledby="clinic-faq-title">
-            <?php foreach ($clinicFaq as $faq): ?>
-                <li>
-                    <button type="submit" form="clinic-chat-form" class="clinic-consult__question" name="faq" value="<?= htmlspecialchars($faq, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($faq, ENT_QUOTES, 'UTF-8') ?></button>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+        <?php if ($treeQuestions !== []): ?>
+            <p class="clinic-consult__faq-title" id="clinic-trees-title"><?= $t('clinic.consult.treesTitle') ?></p>
+            <ul class="clinic-consult__trees" aria-labelledby="clinic-trees-title">
+                <?php foreach ($treeQuestions as $item): ?>
+                    <li>
+                        <button type="submit" form="clinic-chat-form" class="clinic-consult__tree" name="faq" value="<?= $e($item['question']) ?>">
+                            <img src="<?= $e($item['image']) ?>" alt="" width="72" height="72" loading="lazy">
+                            <span><strong><?= $e($item['name']) ?></strong><?= $e($item['label']) ?></span>
+                        </button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
 
     <div class="clinic-card clinic-chat">
-        <div class="clinic-chat__thread" data-chat-thread aria-live="polite">
+        <div class="clinic-chat__thread" data-chat-thread role="log" aria-labelledby="clinic-chat-title" tabindex="0">
             <div class="clinic-chat__row">
                 <div class="clinic-chat__message">
                     <p class="clinic-chat__meta"><?= $t('clinic.consult.name') ?></p>
@@ -166,6 +206,12 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
         </div>
         <form class="clinic-chat__form" id="clinic-chat-form" action="/clinic/ask" method="post" data-chat-form>
             <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+            <p class="clinic-chat__label" id="clinic-faq-title"><?= $t('clinic.consult.faqTitle') ?></p>
+            <ul class="clinic-chat__faq" aria-labelledby="clinic-faq-title">
+                <?php foreach ($clinicFaq as $faq): ?>
+                    <li><button type="submit" class="clinic-chat__topic" name="faq" value="<?= $e($faq) ?>"><?= $e($faq) ?></button></li>
+                <?php endforeach; ?>
+            </ul>
             <label class="clinic-chat__label" for="clinic-question"><?= $t('clinic.consult.questionLabel') ?></label>
             <div class="clinic-chat__compose">
                 <input class="clinic-chat__input" type="text" id="clinic-question" name="q" minlength="3" maxlength="300" autocomplete="off" placeholder="<?= $t('clinic.consult.questionPlaceholder') ?>">
@@ -177,7 +223,13 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
     </div>
 </section>
 
-<section class="clinic-protocol" id="clinic-protocol" aria-labelledby="clinic-protocol-title">
+<section class="clinic-protocol<?= $dryTree !== null ? ' clinic-protocol--patient' : '' ?>" id="clinic-protocol" aria-labelledby="clinic-protocol-title">
+    <?php if ($dryTree !== null): ?>
+        <a class="clinic-protocol__patient" href="/collection/<?= (int) $dryTree['id'] ?>">
+            <img src="<?= $e($dryTree['image']) ?>" alt="" width="600" height="600" loading="lazy">
+            <span class="clinic-protocol__caption"><strong><?= $e($dryTree['name']) ?></strong><?= $t('clinic.protocol.driest', ['moisture' => (int) $dryTree['moisture']]) ?></span>
+        </a>
+    <?php endif; ?>
     <div class="clinic-protocol__intro">
         <h2 class="clinic-protocol__title" id="clinic-protocol-title"><?= $t('clinic.protocol.title') ?></h2>
         <p class="clinic-protocol__lead"><?= $t('clinic.protocol.lead') ?></p>
@@ -193,12 +245,17 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
     </ol>
     <form class="clinic-protocol__form" action="/clinic/protocol" method="post" data-protocol-form>
         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+        <?php if ($dryTree !== null): ?>
+            <input type="hidden" name="tree" value="<?= (int) $dryTree['id'] ?>">
+            <input type="hidden" name="label" value="<?= $e($dryTree['name']) ?>">
+        <?php endif; ?>
+        <input type="hidden" name="source" value="protocol">
         <?php foreach ($clinicProtocol as $step): ?>
             <input type="hidden" name="steps[]" value="<?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?>">
         <?php endforeach; ?>
         <button type="submit" class="btn clinic-protocol__button">
             <span class="ms" aria-hidden="true">event_available</span>
-            <span data-protocol-label><?= $t('clinic.protocol.button', ['count' => count($clinicProtocol)]) ?></span>
+            <span data-protocol-label><?= $t('clinic.protocol.button', ['count' => count($clinicProtocol)]) ?><?= $dryTree !== null ? $e(': ' . $dryTree['name']) : '' ?></span>
         </button>
     </form>
 </section>

@@ -11,7 +11,7 @@ return [
     'head' => [
         'eyebrow' => 'Clinic',
         'title' => 'What is wrong with your tree?',
-        'lead' => 'Upload a photo of your tree. A vision model checks for signs of drought, overwatering, pests or nutrient deficiency, then tells you how confident it is and which steps to add to your schedule. The scan is saved to your history. Ask the consultant below about symptoms and care.',
+        'lead' => 'Upload a photo and a vision model names the likely cause and the steps for your schedule. Ask the consultant below about the rest.',
     ],
     'parts' => [
         'leaves' => 'Leaves and needles',
@@ -34,12 +34,56 @@ return [
         'notePlaceholder' => 'E.g. I haven\'t watered it for a week, it sits on a south-facing windowsill, it was repotted a month ago',
         'noteHint' => 'Your notes help pick the cause and the advice. If you change them, the photo is assessed again.',
         'uploadTitle' => 'Choose a photo or drop it here',
-        'uploadText' => 'Daylight, sharp close-up. For watering questions, frame the leaves or needles together with the top of the soil. JPG, PNG or WebP; large photos are resized before upload.',
+        'uploadText' => 'JPG, PNG or WebP. Large photos are resized before upload.',
         'previewAlt' => 'Preview of the selected photo',
-        'treeLabel' => 'Tree from your collection',
-        'treeNone' => 'Not assigned',
-        'treeHint' => 'The scan will appear on the selected tree\'s page and be compared with its previous scan. Steps added to the schedule will be linked to that tree too.',
+        'treeLabel' => 'Which tree is it?',
+        'treeNone' => 'Not in collection',
+        'treeHint' => 'The scan goes to the selected tree\'s page and is compared with its previous scan.',
+        'moisture' => 'moisture',
         'save' => 'Save scan',
+    ],
+    'exam' => [
+        'label' => 'What to look for in the photo',
+        'photoAlt' => 'Close-up of a Japanese maple: leaves, trunk bark and roots in the soil',
+        'parts' => [
+            'leaves' => [
+                'title' => 'What leaves and needles tell you',
+                'signs' => [
+                    ['Brown, brittle tips', 'drought or harsh sun'],
+                    ['Yellow leaves deep in the crown', 'overwatering, or normal shedding in autumn'],
+                    ['Pale leaves with green veins', 'lack of iron'],
+                    ['Webbing or a white film', 'spider mites or fungus'],
+                ],
+                'tip' => 'Get close enough for the leaves to fill most of the frame.',
+            ],
+            'bark' => [
+                'title' => 'What bark and trunk tell you',
+                'signs' => [
+                    ['Green under scratched bark', 'the branch is alive'],
+                    ['Dark, soft trunk base', 'rot from too much water'],
+                    ['Brown bumps, sticky bark', 'scale insects'],
+                ],
+                'tip' => 'Hold the phone level with the trunk and include its base.',
+            ],
+            'roots' => [
+                'title' => 'What the soil tells you',
+                'signs' => [
+                    ['Pale soil pulls away from the pot', 'the root ball is dry right through'],
+                    ['Still wet a day after watering', 'compacted soil, risk of overwatering'],
+                    ['Black, spongy roots', 'rot, the tree needs repotting'],
+                ],
+                'tip' => 'Shoot from above at an angle, with the pot rim in the frame.',
+            ],
+            'wiring' => [
+                'title' => 'What the wire tells you',
+                'signs' => [
+                    ['Wire bites into the bark', 'cut it off in pieces'],
+                    ['Spiral mark on a branch', 'the wire stayed on too long'],
+                    ['Wire is loose and moves', 'it holds nothing, wire it again'],
+                ],
+                'tip' => 'Take a close-up of the spot where the wire sits tightest.',
+            ],
+        ],
     ],
     'result' => [
         'observations' => 'What the photo shows',
@@ -56,12 +100,16 @@ return [
         'condition' => 'Condition',
         'colourIndex' => 'Colour index',
         'open' => '(show scan result)',
-        'empty' => 'You have no saved scans yet. Choose a photo in the scanner and click "Save scan", and the result will show up here.',
-        'emptyAction' => 'Choose a photo',
+        'empty' => 'Nothing here yet. Saved scans line up here, newest first, each on a bar showing the tree\'s condition, so you can see whether it is recovering.',
     ],
     'consult' => [
         'title' => 'Consultant',
-        'lead' => 'Answers come from a language model that knows your collection and latest scan, remembers the conversation (saved to your account) and draws on advice about watering, repotting, pests, wiring and overwintering. Treat it as a hint, not a diagnosis. When the model is unavailable, you get a ready-made answer from the advice base.',
+        'lead' => 'A language model that knows your collection and latest scan and remembers the conversation. Treat it as a hint, not a diagnosis. When it is unavailable, you get a ready-made answer from the advice base.',
+        'treesTitle' => 'Ask about your trees',
+        'tree' => [
+            'dry' => 'soil moisture is {moisture}%, what should I do first?',
+            'care' => 'how should I water and feed it now?',
+        ],
         'faqTitle' => 'Common questions',
         'faq' => [
             'How can I tell if a branch is still alive under the bark?',
@@ -79,6 +127,7 @@ return [
     'protocol' => [
         'title' => 'Rescue protocol for a dried-out tree',
         'lead' => 'For when the soil has dried out all the way through and the needles or leaves have gone limp. The steps go into today\'s schedule as tasks to tick off.',
+        'driest' => 'Driest in your collection: {moisture}% moisture',
         'steps' => [
             ['title' => 'Soak the pot (15-20 min)', 'text' => 'Submerge the pot up to the rim in soft, settled water or rainwater and hold it there until air bubbles stop rising from the soil.'],
             ['title' => 'Partial shade for 5-7 days', 'text' => 'Move the tree somewhere sheltered from sun and wind. Don\'t prune or wire a weakened tree.'],
@@ -105,7 +154,7 @@ return [
                 'text' => 'In autumn a pine drops its 2-3-year-old needles from the inside of the crown, and that is normal. Yellowing fresh tips point to chlorosis or drought instead: check the root ball moisture and the soil pH.',
             ],
             'maple' => [
-                'alt' => 'Green leaves and trunk base of a potted Japanese maple',
+                'alt' => 'Japanese maple bonsai in a pale glazed pot',
                 'species' => 'Japanese maple',
                 'problem' => 'Leaf edges drying out',
                 'text' => 'Wind and harsh afternoon sun scorch the thin maple leaves. In summer keep the tree in partial shade, shelter it from wind and water in the morning, not in full sun.',

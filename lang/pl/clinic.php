@@ -11,7 +11,7 @@ return [
     'head' => [
         'eyebrow' => 'Klinika',
         'title' => 'Co dolega drzewku?',
-        'lead' => 'Wgraj zdjęcie drzewka: model wizyjny sprawdzi, czy widać przesuszenie, przelanie, szkodniki albo niedobór składników, i poda pewność wyniku oraz kroki do harmonogramu. Skan trafia do historii. O objawy i zabiegi zapytasz konsultanta niżej.',
+        'lead' => 'Wgraj zdjęcie, a model wizyjny wskaże prawdopodobną przyczynę i kroki do harmonogramu. O resztę zapytasz konsultanta niżej.',
     ],
     'parts' => [
         'leaves' => 'Liście i igły',
@@ -34,12 +34,56 @@ return [
         'notePlaceholder' => 'Np. od tygodnia nie podlewałem, stoi na południowym parapecie, miesiąc temu było przesadzane',
         'noteHint' => 'Opis pomaga wybrać przyczynę i zalecenia. Po zmianie opisu zdjęcie zostanie ocenione ponownie.',
         'uploadTitle' => 'Wybierz zdjęcie albo upuść je tutaj',
-        'uploadText' => 'Światło dzienne, ostre zbliżenie. Przy pytaniu o podlewanie złap w kadr liście lub igły razem z wierzchem podłoża. JPG, PNG lub WebP; duże zdjęcia zmniejszamy przed wysłaniem.',
+        'uploadText' => 'JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem.',
         'previewAlt' => 'Podgląd wybranego zdjęcia',
-        'treeLabel' => 'Okaz z kolekcji',
-        'treeNone' => 'Bez przypisania',
-        'treeHint' => 'Skan pojawi się na karcie wybranego okazu i zostanie porównany z jego poprzednim skanem. Kroki dodane do harmonogramu też trafią do tego okazu.',
+        'treeLabel' => 'Które to drzewko?',
+        'treeNone' => 'Spoza kolekcji',
+        'treeHint' => 'Skan trafi na kartę wybranego drzewka i porówna się z jego poprzednim skanem.',
+        'moisture' => 'wilgotność',
         'save' => 'Zapisz skan',
+    ],
+    'exam' => [
+        'label' => 'Na co patrzeć na zdjęciu',
+        'photoAlt' => 'Zbliżenie klonu palmowego: liście, kora pnia i korzenie w podłożu',
+        'parts' => [
+            'leaves' => [
+                'title' => 'Co mówią liście i igły',
+                'signs' => [
+                    ['Brązowe, kruche końce', 'przesuszenie albo ostre słońce'],
+                    ['Żółte liście w głębi korony', 'przelanie, a jesienią zwykła wymiana'],
+                    ['Blade liście z zielonymi nerwami', 'brak żelaza'],
+                    ['Pajęczynka lub biały nalot', 'przędziorki albo grzyb'],
+                ],
+                'tip' => 'Podejdź tak blisko, żeby liście wypełniły większość kadru.',
+            ],
+            'bark' => [
+                'title' => 'Co mówi kora i pień',
+                'signs' => [
+                    ['Zielono pod zadrapaną korą', 'gałązka żyje'],
+                    ['Ciemna, miękka nasada pnia', 'gnicie od nadmiaru wody'],
+                    ['Brązowe tarczki, lepka kora', 'tarczniki'],
+                ],
+                'tip' => 'Trzymaj telefon na wysokości pnia i złap w kadr jego nasadę.',
+            ],
+            'roots' => [
+                'title' => 'Co mówi podłoże',
+                'signs' => [
+                    ['Jasna ziemia odstaje od donicy', 'bryła wyschła na wylot'],
+                    ['Mokro jeszcze dzień po podlaniu', 'zbite podłoże, ryzyko przelania'],
+                    ['Czarne, gąbczaste korzenie', 'gnicie, trzeba przesadzić'],
+                ],
+                'tip' => 'Zrób zdjęcie z góry pod kątem, z brzegiem donicy w kadrze.',
+            ],
+            'wiring' => [
+                'title' => 'Co mówi drut',
+                'signs' => [
+                    ['Drut wciska się w korę', 'zdejmij go, tnąc na kawałki'],
+                    ['Spiralny ślad na gałęzi', 'drut był za długo'],
+                    ['Drut odstaje i się rusza', 'nie trzyma gałęzi, załóż go od nowa'],
+                ],
+                'tip' => 'Zrób zbliżenie miejsca, w którym drut najmocniej przylega do kory.',
+            ],
+        ],
     ],
     'result' => [
         'observations' => 'Co widać na zdjęciu',
@@ -56,12 +100,16 @@ return [
         'condition' => 'Kondycja',
         'colourIndex' => 'Indeks barwy',
         'open' => '(pokaż wynik skanu)',
-        'empty' => 'Nie masz jeszcze zapisanych skanów. Wybierz zdjęcie w skanerze i kliknij „Zapisz skan”, a wynik pojawi się tutaj.',
-        'emptyAction' => 'Wybierz zdjęcie',
+        'empty' => 'Jeszcze pusto. Zapisane skany ułożą się tutaj od najnowszego, każdy na pasku kondycji drzewka, więc zobaczysz, czy wraca do zdrowia.',
     ],
     'consult' => [
         'title' => 'Konsultant',
-        'lead' => 'Odpowiada model językowy, który zna Twoją kolekcję i ostatni skan, pamięta rozmowę (zapisuje się na koncie) i opiera się na poradach o podlewaniu, przesadzaniu, szkodnikach, drucie i zimowaniu. To podpowiedź, nie diagnoza. Gdy model jest niedostępny, odpowiada gotowa porada z bazy.',
+        'lead' => 'Model językowy, który zna Twoją kolekcję i ostatni skan oraz pamięta rozmowę. To podpowiedź, nie diagnoza. Gdy jest niedostępny, odpowiada gotowa porada z bazy.',
+        'treesTitle' => 'Zapytaj o swoje drzewka',
+        'tree' => [
+            'dry' => 'podłoże ma {moisture}% wilgotności, co zrobić najpierw?',
+            'care' => 'jak je teraz podlewać i nawozić?',
+        ],
         'faqTitle' => 'Częste pytania',
         'faq' => [
             'Jak sprawdzić, czy gałązka jeszcze żyje pod korą?',
@@ -79,6 +127,7 @@ return [
     'protocol' => [
         'title' => 'Protokół ratunkowy przy przesuszeniu',
         'lead' => 'Na wypadek, gdy podłoże wyschło na całej głębokości, a igły lub liście straciły jędrność. Kroki trafią do harmonogramu na dziś jako zadania do odhaczenia.',
+        'driest' => 'Najsuchsze w kolekcji: {moisture}% wilgotności',
         'steps' => [
             ['title' => 'Kąpiel zanurzeniowa (15–20 min)', 'text' => 'Zanurz donicę po krawędź w miękkiej, odstanej wodzie lub deszczówce i trzymaj, aż z podłoża przestaną wypływać bąbelki powietrza.'],
             ['title' => 'Półcień przez 5–7 dni', 'text' => 'Przenieś drzewko w miejsce osłonięte od słońca i wiatru. Nie przycinaj i nie drutuj osłabionego okazu.'],
@@ -106,7 +155,7 @@ return [
                 'text' => 'Jesienią sosna zrzuca 2–3-letnie igły z wnętrza korony i to jest normalne. Żółknące świeże wierzchołki wskazują raczej na chlorozę albo przesuszenie: sprawdź wilgotność bryły i odczyn podłoża.',
             ],
             'maple' => [
-                'alt' => 'Zielone liście i nasada pnia klonu palmowego w donicy',
+                'alt' => 'Klon palmowy bonsai w jasnej, szkliwionej donicy',
                 'species' => 'Klon palmowy',
                 'problem' => 'Zasychające brzegi liści',
                 'text' => 'Wiatr i ostre popołudniowe słońce przypalają cienkie liście klonu. Latem ustaw drzewko w półcieniu, osłoń je od wiatru i podlewaj rano, nie w pełnym słońcu.',

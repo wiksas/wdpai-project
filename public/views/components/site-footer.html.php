@@ -13,6 +13,7 @@ $photoCredits = [
     ['Juniperus chinensis var. sargentii', 'Cliff', 'CC BY 2.0', 'Sargent_Juniper_(Juniperus_chinesis_var._sargentii)_(3501620217).jpg'],
     ['Zelkova serrata', 'Cliff', 'CC BY 2.0', 'Japanese_Zelkova_(Zelkova_serrata)_(3506712046).jpg'],
     ['Ulmus parvifolia', 'Cliff', 'CC BY 2.0', 'Chinese_Elm_(Ulmus_parvifolia)_(3562956639).jpg'],
+    ['Ginkgo biloba', 'Tangopaso', 'Public domain', 'Ginkgo_bonsai_D160830_wiring.jpg'],
 ];
 $photoLicenses = [
     'CC BY 2.0' => 'https://creativecommons.org/licenses/by/2.0/',

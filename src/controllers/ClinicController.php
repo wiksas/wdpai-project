@@ -21,6 +21,8 @@ class ClinicController extends AppController
     private const MAX_CUSTOM_TASKS = 100;
     private const PARTS = ['leaves', 'bark', 'roots', 'wiring'];
     private const LEVELS = ['good', 'watch', 'warning', 'critical'];
+    private const TREE_QUESTIONS = 3;
+    private const DRY_MOISTURE = 40;
 
     // Obsługa trasy: GET /clinic?species=conifer|deciduous: skaner zdjęć, historia skanów, konsultant i notatki o gatunkach
     public function index(): void
@@ -31,6 +33,12 @@ class ClinicController extends AppController
 
         $allScans = $this->states()->get($user['id'])['scans'];
         $trees = $this->collection()->all($user['id']);
+        // Najsłabsze okazy są pierwsze: to one najczęściej trafiają do Kliniki.
+        $rank = ['critical' => 0, 'attention' => 1];
+        usort($trees, static fn (array $a, array $b): int => ($rank[$a['status']] ?? 2) <=> ($rank[$b['status']] ?? 2));
+
+        $dry = array_filter($trees, static fn (array $tree): bool => isset($rank[$tree['status']]) && $tree['moisture'] < self::DRY_MOISTURE);
+        usort($dry, static fn (array $a, array $b): int => $a['moisture'] <=> $b['moisture']);
 
         $this->render('clinic', [
             'pageTitle' => $this->t('clinic.pageTitle'),
@@ -40,8 +48,29 @@ class ClinicController extends AppController
             'chat' => $this->states()->get($user['id'])['chat'],
             'archiveFilter' => $species,
             'trees' => $trees,
+            'treeQuestions' => array_map($this->treeQuestion(...), array_slice($trees, 0, self::TREE_QUESTIONS)),
+            'dryTree' => $dry[0] ?? null,
             'treeNames' => array_column($trees, 'name', 'id'),
         ]);
+    }
+
+    /**
+     * Gotowe pytanie do konsultanta o konkretny okaz, zależne od jego wilgotności.
+     *
+     * @param array<string, mixed> $tree
+     * @return array{name: string, image: string, label: string, question: string}
+     */
+    private function treeQuestion(array $tree): array
+    {
+        $kind = $tree['moisture'] < self::DRY_MOISTURE ? 'dry' : 'care';
+        $label = $this->t('clinic.consult.tree.' . $kind, ['moisture' => (int) $tree['moisture']]);
+
+        return [
+            'name' => (string) $tree['name'],
+            'image' => (string) $tree['image'],
+            'label' => $label,
+            'question' => $tree['name'] . ' (' . $tree['commonName'] . '): ' . $label,
+        ];
     }
 
     // Obsługa trasy: POST /clinic/analyze: model wizyjny ogląda zdjęcie i zwraca rozpoznanie; nic nie zapisuje
@@ -191,14 +220,14 @@ class ClinicController extends AppController
             $this->respond($this->t('clinic.flash.noSteps'), '/clinic', [], false, 422);
         }
 
-        // `label` (nazwa okazu) zastępuje „Protokół”; `scan` oznacza skan jako dodany do harmonogramu.
+        // `label` (nazwa okazu) zastępuje „Protokół”; `scan` oznacza skan jako dodany do harmonogramu; `source` mówi, skąd są kroki.
         $label = mb_substr(trim(is_string($_POST['label'] ?? null) ? $_POST['label'] : ''), 0, 40);
         $scanId = is_string($_POST['scan'] ?? null) ? $_POST['scan'] : '';
         $treeId = is_string($_POST['tree'] ?? null) && ctype_digit($_POST['tree']) ? (int) $_POST['tree'] : null;
         $today = PolishDate::today()->format('Y-m-d');
         $added = 0;
         $taskLabel = $label !== '' ? $label : $this->t('clinic.protocol.taskLabel');
-        $noteKey = $label !== '' ? 'clinic.protocol.taskNoteScan' : 'clinic.protocol.taskNoteProtocol';
+        $noteKey = $label !== '' && ($_POST['source'] ?? '') !== 'protocol' ? 'clinic.protocol.taskNoteScan' : 'clinic.protocol.taskNoteProtocol';
         $translator = $this->translator();
         $this->states()->update($user['id'], static function (array $state) use ($steps, $taskLabel, $noteKey, $translator, $scanId, $treeId, $today, &$added): array {
             foreach ($steps as $index => $step) {

@@ -243,13 +243,7 @@
                 const link = (row) => row.querySelector('.clinic-scans__item').getAttribute('href');
                 const known = new Set(Array.from(list.querySelectorAll('li'), link));
                 list.replaceWith(fresh);
-                // Nowy skan pojawia się na górze, a starsze zjeżdżają o jego wysokość.
-                const added = [...fresh.querySelectorAll('li')].filter((row) => !known.has(link(row)));
-                if (added.length > 0) {
-                    fresh.style.setProperty('--clinic-row', `${added[0].offsetHeight}px`);
-                    added.forEach((row) => K.play(row, 'fx-in'));
-                    K.play(fresh, 'is-shifted');
-                }
+                [...fresh.querySelectorAll('li')].filter((row) => !known.has(link(row))).forEach((row) => K.play(row, 'fx-in'));
             }
             const count = next.querySelector('[data-scans-count]');
             const own = doc.querySelector('[data-scans-count]');
@@ -279,10 +273,10 @@
         button.disabled = true;
         const body = new FormData();
         current.analysis.actions.forEach((step) => body.append('steps[]', step));
-        const treeSelect = form.querySelector('[data-scan-tree]');
-        if (treeSelect?.value) {
-            body.set('tree', treeSelect.value);
-            body.set('label', treeSelect.selectedOptions[0].dataset.name ?? '');
+        const tree = form.querySelector('[data-scan-tree]:checked');
+        if (tree?.value) {
+            body.set('tree', tree.value);
+            body.set('label', tree.dataset.name);
         }
         const result = await K.request('/clinic/protocol', { method: 'POST', body });
 
