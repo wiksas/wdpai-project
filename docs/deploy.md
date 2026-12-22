@@ -126,7 +126,7 @@ Plik `.env` na serwerze (wzór: `.env.production.example`). Nie trafia do repozy
 
 ### Poczta: dlaczego przekaźnik
 
-`App\Service\Mailer` to prosty klient SMTP bez szyfrowania TLS i bez logowania (AUTH). Dostawcy poczty wymagają obu, więc PHP wysyła wiadomość do usługi `smtp-relay` w sieci Dockera (bez logowania, port niedostępny z zewnątrz), a Postfix przekazuje ją dalej z logowaniem i obowiązkowym TLS (`POSTFIX_smtp_tls_security_level: encrypt`). Kolejka wiadomości jest w wolumenie `smtp-spool`, więc wiadomość czekająca na dostawcę przetrwa restart. Stan wysyłki: `docker compose logs smtp-relay`.
+`App\Service\Mailer` to prosty klient SMTP bez szyfrowania TLS i bez logowania (AUTH). Dostawcy poczty wymagają obu, więc PHP wysyła wiadomość do usługi `smtp-relay` w sieci Dockera (bez logowania, port niedostępny z zewnątrz), a Postfix przekazuje ją dalej z logowaniem i obowiązkowym TLS (`POSTFIX_smtp_tls_security_level: encrypt`). Kolejka wiadomości jest w wolumenie `smtp-spool`, więc wiadomość czekająca na dostawcę przetrwa restart. Stan wysyłki: `docker compose logs smtp-relay`. Po zmianie danych SMTP w `.env` uruchom `sh bin/deploy.sh`; samo `docker compose up -d` zostawia w przekaźniku stare hasło.
 
 ### HTTPS przez innego dostawcę
 

@@ -34,5 +34,6 @@ WHERE blocked_at IS NULL
   AND (login, email) IN (('admin', 'admin@komorebi.pl'), ('hodowca', 'hodowca@komorebi.pl'));
 SQL
 
-docker compose up -d
+# --renew-anon-volumes: obraz smtp-relay trzyma /etc/postfix w anonimowym wolumenie, więc bez tego zostaje stare hasło SMTP z .env.
+docker compose up -d --renew-anon-volumes
 docker compose ps
