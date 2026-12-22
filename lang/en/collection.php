@@ -66,7 +66,6 @@ return [
     ],
 
     'side' => [
-        'label' => 'Schedule and journal',
         'upcomingTitle' => 'Coming up',
         'season' => 'Season:',
         'noUpcoming' => 'No care besides watering in the next 14 days. You can add your own task in the schedule.',

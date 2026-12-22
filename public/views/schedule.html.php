@@ -18,26 +18,33 @@ $pageScripts = ['form-validation', 'schedule'];
  * @var array<string, string> $tip
  * @var array<string, string> $legend
  */
+use App\Service\ScheduleService;
 use App\Support\PolishDate;
 
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-$typeIcons = ['water' => 'water_drop', 'shape' => 'content_cut', 'care' => 'eco'];
+$typeIcons = ScheduleService::TYPE_ICONS;
+$doneCount = count(array_filter($tasks, static fn (array $task): bool => $task['done']));
+$taskCount = count($tasks);
 $selectedIso = $selected->format('Y-m-d');
 $self = '/schedule?date=' . $selectedIso;
 ?>
+<header class="schedule-head">
+    <h1 class="schedule-head__title"><?= $t('schedule.title') ?></h1>
+    <div class="schedule-season">
+        <div class="schedule-season__info">
+            <p class="schedule-season__name">
+                <span class="term schedule-season__term"><?= $e($sekki['romaji']) ?> <span lang="ja"><?= $e($sekki['kanji']) ?></span></span>
+                <span class="schedule-season__pl"><?= $e($sekki['name']) ?></span>
+            </p>
+            <p class="schedule-season__text"><?= $e($sekki['blurb']) ?></p>
+            <p class="schedule-season__meta"><?= $t('schedule.season.meta', ['number' => (int) $sekki['number'], 'day' => (int) $sekki['dayNumber'], 'length' => (int) $sekki['length'], 'next' => $sekki['next']]) ?></p>
+        </div>
+        <?php include __DIR__ . '/partials/season-arc.html.php'; ?>
+    </div>
+</header>
+
 <div class="schedule-layout">
     <div class="schedule-main">
-        <header class="schedule-head">
-            <h1 class="schedule-head__title"><?= $t('schedule.title') ?></h1>
-            <div class="schedule-season">
-                <p class="schedule-season__name">
-                    <span class="term schedule-season__term"><?= $e($sekki['romaji']) ?> <span lang="ja"><?= $e($sekki['kanji']) ?></span></span>
-                    <span class="schedule-season__pl"><?= $e($sekki['name']) ?></span>
-                </p>
-                <p class="schedule-season__meta"><?= $t('schedule.season.meta', ['number' => (int) $sekki['number'], 'day' => (int) $sekki['dayNumber'], 'length' => (int) $sekki['length'], 'next' => $sekki['next']]) ?></p>
-                <p class="schedule-season__text"><?= $e($sekki['blurb']) ?></p>
-            </div>
-        </header>
 
         <section class="schedule-week" aria-labelledby="schedule-week-title" data-week>
             <header class="schedule-week__head">
@@ -74,11 +81,19 @@ $self = '/schedule?date=' . $selectedIso;
                             <span class="schedule-day__label" aria-hidden="true"><?= $e(mb_convert_case((string) $day['label'], MB_CASE_TITLE, 'UTF-8')) ?></span>
                             <span class="schedule-day__date" aria-hidden="true"><?= (int) $day['day'] ?></span>
                             <span class="schedule-day__count" aria-hidden="true" data-day-count><?php if ($dayTotal > 0 && $dayOpen === 0): ?><span class="ms">done_all</span><?php elseif ($dayOpen > 0): ?><?= $dayOpen ?><?php endif; ?></span>
+                            <span class="schedule-day__types" aria-hidden="true" data-day-types><?php foreach ($day['types'] as $type): ?><span class="ms schedule-type schedule-type--<?= $e($type) ?>"><?= $e($typeIcons[$type]) ?></span><?php endforeach; ?></span>
                         </a>
                     </li>
                 <?php endforeach; ?>
             </ol>
-            <p class="schedule-week__hint"><?= $t('schedule.week.hint') ?></p>
+            <div class="schedule-week__foot">
+                <ul class="schedule-legend">
+                    <?php foreach ($legend as $type => $label): ?>
+                        <li><span class="ms schedule-type schedule-type--<?= $e($type) ?>" aria-hidden="true"><?= $e($typeIcons[$type]) ?></span> <?= $e($label) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <p class="schedule-week__hint"><?= $t('schedule.week.hint') ?></p>
+            </div>
         </section>
 
         <section class="schedule-today" aria-labelledby="schedule-today-title" data-day-panel>
@@ -89,6 +104,12 @@ $self = '/schedule?date=' . $selectedIso;
                 </div>
                 <p class="schedule-today__urgent" data-urgent<?= $urgentCount > 0 ? '' : ' hidden' ?>><?= $t('schedule.day.urgent_count', ['count' => $urgentCount]) ?></p>
             </header>
+            <div class="schedule-progress" data-day-progress<?= $taskCount === 0 ? ' hidden' : '' ?>>
+                <div class="progress progress--thin" role="progressbar" aria-label="<?= $t('schedule.day.progress_label') ?>" aria-valuemin="0" aria-valuemax="<?= $taskCount ?>" aria-valuenow="<?= $doneCount ?>">
+                    <span class="progress__bar progress__bar--green" style="--value: <?= $taskCount === 0 ? 0 : round($doneCount / $taskCount * 100) ?>%"></span>
+                </div>
+                <span class="schedule-progress__text"><?= $t('schedule.js.progress', ['done' => $doneCount, 'total' => $taskCount]) ?></span>
+            </div>
 
             <?php if ($tasks === []): ?>
                 <div class="schedule-empty">
@@ -109,9 +130,14 @@ $self = '/schedule?date=' . $selectedIso;
                             <label class="schedule-task__hit">
                                 <input class="schedule-task__check" type="checkbox" name="done" value="1" aria-label="<?= $t('schedule.task.mark_done', ['title' => $task['title']]) ?>"<?= $task['done'] ? ' checked' : '' ?>>
                             </label>
+                            <?php if ($task['image'] !== null): ?>
+                                <a class="schedule-task__media" href="/collection/<?= (int) $task['treeId'] ?>" tabindex="-1" aria-hidden="true"><img src="<?= $e($task['image']) ?>" alt="" width="120" height="120" loading="lazy"></a>
+                            <?php else: ?>
+                                <span class="schedule-task__media schedule-task__media--icon" aria-hidden="true"><span class="ms"><?= $e($typeIcons[$task['type']]) ?></span></span>
+                            <?php endif; ?>
                             <div class="schedule-task__body">
                                 <p class="schedule-task__when">
-                                    <span class="ms schedule-task__icon" aria-hidden="true"><?= $e($typeIcons[$task['type']]) ?></span>
+                                    <span class="ms schedule-type schedule-type--<?= $e($task['type']) ?>" aria-hidden="true"><?= $e($typeIcons[$task['type']]) ?></span>
                                     <span><?= $t('schedule.task.when', ['type' => $legend[$task['type']], 'time' => $task['time']]) ?></span>
                                     <?php if ($task['urgent']): ?>
                                         <strong class="schedule-task__urgent"><?= $t('schedule.task.urgent') ?></strong>
@@ -130,7 +156,11 @@ $self = '/schedule?date=' . $selectedIso;
                                 <p class="schedule-task__meta">
                                     <span><?= $e($task['meta']) ?></span>
                                     <?php if ($task['note'] !== ''): ?>
-                                        <span class="schedule-task__note"><?= $e($task['note']) ?></span>
+                                        <span class="schedule-task__note"><?= $e($task['note']) ?>
+                                            <?php if ($task['type'] === ScheduleService::TYPE_WATER && $task['moisture'] !== null): ?>
+                                                <span class="progress progress--thin schedule-task__meter" aria-hidden="true"><span class="progress__bar <?= $task['thirsty'] ? 'progress__bar--terra' : 'progress__bar--green' ?>" style="--value: <?= (int) $task['moisture'] ?>%"></span></span>
+                                            <?php endif; ?>
+                                        </span>
                                     <?php endif; ?>
                                 </p>
                             </div>
@@ -221,13 +251,14 @@ $self = '/schedule?date=' . $selectedIso;
                 <?php foreach ($upcoming as $event): ?>
                     <li>
                         <a class="schedule-event" href="/schedule?date=<?= $e($event['iso']) ?>" data-jump-date="<?= $e($event['iso']) ?>">
-                            <span class="schedule-event__when">
-                                <span class="schedule-event__date"><?= $e($event['date']) ?></span>
-                                <span class="schedule-event__in"><?= $e($event['in']) ?></span>
-                            </span>
+                            <?php if ($event['image'] !== null): ?>
+                                <img class="event-thumb" src="<?= $e($event['image']) ?>" alt="" width="56" height="56" loading="lazy">
+                            <?php else: ?>
+                                <span class="event-thumb event-thumb--icon" aria-hidden="true"><span class="ms"><?= $e($typeIcons[$event['type']]) ?></span></span>
+                            <?php endif; ?>
                             <span class="schedule-event__body">
                                 <span class="schedule-event__title"><?= $e($event['title']) ?></span>
-                                <span class="schedule-event__text"><?= $e($event['text']) ?></span>
+                                <span class="schedule-event__when"><?= $e($event['date']) ?>, <?= $e($event['in']) ?></span>
                             </span>
                         </a>
                     </li>

@@ -1012,6 +1012,69 @@ input[type="range"],
     color: var(--c-on-surface-variant);
 }
 
+/* 11b. Pora roku i zabiegi: wspólne dla kolekcji i harmonogramu */
+/* Droga słońca przez rok (partials/season-arc): barwy znaku marki i przełącznika motywu. */
+.season-arc {
+    width: 100%;
+    height: auto;
+}
+
+.season-arc__ground {
+    fill: color-mix(in srgb, var(--c-needle) 14%, transparent);
+}
+
+.season-arc__line {
+    fill: none;
+    stroke: var(--c-secondary);
+    stroke-width: 1.5;
+}
+
+.season-arc__dot {
+    fill: var(--c-secondary);
+}
+
+.season-arc__dot--turn {
+    fill: var(--c-primary);
+}
+
+.season-arc__sun {
+    fill: var(--c-sun);
+}
+
+.season-arc__bark {
+    fill: var(--c-bark);
+}
+
+.season-arc__crown {
+    fill: var(--c-needle);
+}
+
+.season-arc__pot {
+    fill: var(--c-pot);
+}
+
+.season-arc__label {
+    font-family: "Zen Old Mincho", var(--font-serif);
+    font-size: 15px;
+    fill: var(--c-on-surface-variant);
+}
+
+/* Miniatura okazu przy zabiegu; zabieg bez drzewka ma ikonę rodzaju. */
+.event-thumb {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background-color: var(--c-surface-high);
+}
+
+.event-thumb--icon {
+    display: grid;
+    place-items: center;
+    color: var(--c-secondary);
+}
+
 /* 12. Nagłówek strony publicznej */
 /* Jedyne rozmycie w projekcie: przyklejony nagłówek strony publicznej (treść przewija się pod nim). */
 .site-header {

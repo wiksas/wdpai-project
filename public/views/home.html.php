@@ -67,13 +67,12 @@ $riskTexts = json_encode($translator->group('home.risk.script'), JSON_UNESCAPED_
 $riskParts = ['species' => 12, 'substrate' => 14, 'watering' => 14, 'light' => 10];
 
 // Prawdziwe ekrany aplikacji z kolekcją przykładową: osobne pliki dla języka i motywu, CSS pokazuje ten z motywu na ekranie.
-$appShot = static function (string $name, string $alt, int $width, int $height) use ($lang): void {
+$appShot = static function (string $name, string $alt, int $width, int $height) use ($lang, $asset): void {
     foreach (['light', 'dark'] as $theme) {
         printf(
-            '<img class="app-shot app-shot--%1$s" src="/images/app/%2$s-%3$s-%1$s.webp" alt="%4$s" width="%5$d" height="%6$d" loading="lazy">',
+            '<img class="app-shot app-shot--%s" src="%s" alt="%s" width="%d" height="%d" loading="lazy">',
             $theme,
-            $name,
-            $lang === 'en' ? 'en' : 'pl',
+            $asset('/images/app/' . $name . '-' . ($lang === 'en' ? 'en' : 'pl') . '-' . $theme . '.webp'),
             $alt,
             $width,
             $height,

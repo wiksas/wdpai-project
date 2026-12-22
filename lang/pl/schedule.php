@@ -13,13 +13,14 @@ return [
     ],
     'season' => [
         'meta' => 'Pora {number} z 24 sekki, dzień {day} z {length}. Następna: {next}.',
+        'arc' => 'Droga słońca przez rok nad drzewkiem bonsai. Teraz: {name}, pora {number} z 24.',
     ],
     'week' => [
         'title' => 'Tydzień {number}',
         'prev' => 'Poprzedni tydzień',
         'next' => 'Następny tydzień',
         'today' => 'Dziś',
-        'hint' => 'Liczba pod datą to zabiegi do zrobienia tego dnia.',
+        'hint' => 'Liczba to zabiegi do zrobienia.',
     ],
     'day' => [
         'today' => 'Dziś',
@@ -27,6 +28,7 @@ return [
         'tasks_today' => 'Zadania na dziś',
         'tasks_on' => 'Zadania: {day}',
         'urgent_count' => 'Pilne: {count}',
+        'progress_label' => 'Wykonane zabiegi tego dnia',
         'empty' => 'Na ten dzień reguły pielęgnacji nie wyznaczyły podlewania ani formowania i nie dodano własnych zabiegów.',
         'add_custom' => 'Dodaj własny zabieg',
     ],
@@ -193,6 +195,7 @@ return [
             ],
         ],
         'urgent' => 'Pilne: {count}',
+        'progress' => '{done} z {total}',
         'save_failed' => 'Nie udało się zapisać zadania.',
         'all_done' => 'Wszystkie zadania na ten dzień wykonane.',
         'delete_failed' => 'Nie udało się usunąć zabiegu.',

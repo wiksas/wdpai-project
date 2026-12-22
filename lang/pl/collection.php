@@ -67,7 +67,6 @@ return [
     ],
 
     'side' => [
-        'label' => 'Harmonogram i dziennik',
         'upcomingTitle' => 'Najbliższe zabiegi',
         'season' => 'Pora roku:',
         'noUpcoming' => 'Na najbliższe 14 dni nie ma zabiegów poza podlewaniem. Własny zabieg dodasz w harmonogramie.',

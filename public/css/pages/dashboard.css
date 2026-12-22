@@ -1,5 +1,5 @@
-/* Kolekcja (/collection): na górze „Wymaga zabiegu teraz”, pod nią lista okazów, z boku harmonogram i dziennik.
-   Karty leżą płasko: tło lowest + linia divider (DESIGN.md). */
+/* Kolekcja (/collection): najpilniejsze drzewko na dużym zdjęciu, obok pora roku i najbliższe zabiegi, niżej galeria
+   okazów na całą szerokość i dziennik. Karty leżą płasko: tło lowest + linia divider (DESIGN.md). */
 
 .dash {
     display: flex;
@@ -9,10 +9,10 @@
 
 /* Nagłówek */
 .dash-head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 68ch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 40px;
+    align-items: end;
 }
 
 .dash-head__title {
@@ -21,6 +21,8 @@
 }
 
 .dash-head__summary {
+    grid-column: 1;
+    max-width: 68ch;
     font-size: 16px;
     line-height: 1.6;
     color: var(--c-on-surface-variant);
@@ -39,23 +41,34 @@
 }
 
 .dash-head__add {
-    align-self: flex-start;
-    margin-top: 0.5rem;
+    grid-area: 1 / 2 / span 2;
 }
 
-/* Układ: treść + kolumna boczna */
+/* Układ: zabiegi i kalendarz obok siebie, galeria i dziennik na całą szerokość */
 .dash-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 40px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 56px 32px;
 }
 
-.dash-primary {
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
+.dash-layout > * {
     min-width: 0;
+}
+
+.dash-trees,
+.dash-journal {
+    grid-column: 1 / -1;
+}
+
+/* W HTML kalendarz jest za galerią (kolejność na telefonie); obok pilnych drzewek stoi tylko w dwóch kolumnach. */
+@media (min-width: 1241px) {
+    .dash-calendar {
+        grid-area: 1 / 2;
+    }
+
+    .dash-trees {
+        grid-row: 2;
+    }
 }
 
 .dash-section-title {
@@ -70,50 +83,50 @@
     gap: 16px;
 }
 
+/* Obok wyższego kalendarza rośnie pierwszy wiersz, czyli duże zdjęcie, więc kolumna nie kończy się pustką. */
 .dash-due__list {
-    display: flex;
-    flex-direction: column;
+    flex: 1;
+    display: grid;
+    grid-template: 1fr / repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* Zdjęcie po lewej wypełnia kartę od krawędzi do krawędzi. */
+.dash-due__item {
+    display: grid;
+    grid-template: 1fr auto / 132px minmax(0, 1fr);
     background-color: var(--c-surface-lowest);
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-lg);
     overflow: clip;
 }
 
-.dash-due__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px 24px;
-    align-items: center;
-    padding: 20px 24px;
-}
-
-.dash-due__item + .dash-due__item {
-    border-top: 1px solid var(--c-divider);
-}
-
-/* Najpilniejsze drzewko: zdjęcie, pełny opis zalecenia i miernik wilgotności. */
+/* Najpilniejsze drzewko: duże zdjęcie, pełny opis zalecenia i miernik wilgotności. */
 .dash-due__item--lead {
-    grid-template-columns: 240px minmax(0, 1fr);
-    align-items: start;
-    padding: 24px;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: 360px;
 }
 
-.dash-due__item--lead .dash-due__form {
-    grid-column: 2;
+/* Drugie i ostatnie na liście nie zostawia pustego miejsca obok. */
+.dash-due__item:last-child:nth-child(even) {
+    grid-column: 1 / -1;
 }
 
 .dash-due__media {
+    position: relative;
     grid-row: span 2;
     display: block;
-    overflow: hidden;
-    border-radius: var(--radius-md);
+    overflow: clip;
     background-color: var(--c-surface-container);
 }
 
+/* Zdjęcie dopasowuje się do tekstu obok, a nie odwrotnie. */
 .dash-due__media img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    aspect-ratio: 4 / 3;
     object-fit: cover;
 }
 
@@ -122,6 +135,12 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+    padding: 16px 20px 0;
+}
+
+.dash-due__item--lead .dash-due__body {
+    justify-content: end;
+    padding: 32px 32px 0;
 }
 
 .dash-due__name {
@@ -130,7 +149,8 @@
 }
 
 .dash-due__item--lead .dash-due__name {
-    font-size: 28px;
+    font-size: 36px;
+    line-height: 1.2;
 }
 
 .dash-due__name a:hover {
@@ -180,10 +200,17 @@
 
 .dash-due__form {
     display: flex;
+    align-items: end;
+    padding: 14px 20px 18px;
 }
 
-.dash-due__btn {
-    white-space: nowrap;
+.dash-due__item--lead .dash-due__form {
+    padding: 20px 32px 32px;
+}
+
+.dash-due__item:not(.dash-due__item--lead) .dash-due__btn {
+    width: 100%;
+    padding-inline: 10px;
 }
 
 /* Zapis: spinner (`is-busy`), a po zapisaniu zabiegu ptaszek (`is-done`); klasy ustawia collection.js. */
@@ -261,17 +288,13 @@
     animation: fx-fade 160ms var(--ease-out);
 }
 
-/* Wszystko zrobione: treść wchodzi po kolei. */
+/* Wszystko zrobione: najpierw zdjęcie, potem treść. */
 .dash-empty--due.is-new > * {
     animation: fx-in 240ms var(--ease-out) backwards;
 }
 
 .dash-empty--due.is-new > :nth-child(2) {
     animation-delay: 60ms;
-}
-
-.dash-empty--due.is-new > :nth-child(3) {
-    animation-delay: 100ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -409,33 +432,43 @@
     text-underline-offset: 3px;
 }
 
+/* Galeria: drzewko stoi na pasku swojej wilgotności jak na półce. */
 .dash-list {
-    display: flex;
-    flex-direction: column;
-    border-top: 1px solid var(--c-divider);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+    gap: 40px 24px;
+    margin-top: 8px;
 }
 
 .dash-row {
-    display: grid;
-    grid-template-columns: 80px minmax(0, 1fr) minmax(180px, 220px);
-    gap: 20px;
-    align-items: center;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--c-divider);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 /* `clip`, nie `hidden`: `hidden` przejąłby oś czasu animacji zdjęcia. */
 .dash-row__thumb {
     display: block;
     overflow: clip;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background-color: var(--c-surface-container);
 }
 
 .dash-row__thumb img {
-    width: 80px;
-    height: 80px;
+    width: 100%;
+    aspect-ratio: 1;
     object-fit: cover;
+    transition: scale 240ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .dash-row:has(a:hover) .dash-row__thumb img {
+        scale: 1.03;
+    }
+}
+
+.dash-row__meter {
+    border-radius: 0 0 var(--radius-xs) var(--radius-xs);
 }
 
 .dash-row__main {
@@ -443,10 +476,11 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    margin-top: 10px;
 }
 
 .dash-row__name {
-    font-size: 22px;
+    font-size: 26px;
     line-height: 1.3;
 }
 
@@ -461,10 +495,12 @@
 }
 
 .dash-row__state {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin-top: 10px;
     font-size: 13px;
     color: var(--c-on-surface-variant);
     font-variant-numeric: tabular-nums;
@@ -480,21 +516,12 @@
     color: var(--c-on-tertiary-container);
 }
 
-.dash-row__meter {
-    grid-column: 1 / -1;
-}
-
 .dash-row__water {
-    grid-column: 1 / -1;
+    font-size: 14px;
+    color: var(--c-on-surface-variant);
 }
 
-/* Kolumna boczna: harmonogram i dziennik */
-.dash-side {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-}
+/* Panele: pora roku z najbliższymi zabiegami i dziennik */
 
 .dash-panel {
     display: flex;
@@ -511,12 +538,34 @@
     line-height: 1.3;
 }
 
+/* Niebo nad łukiem słońca sięga krawędzi panelu; przycisk zostaje na dole, gdy karta obok jest wyższa. */
+.dash-calendar {
+    overflow: clip;
+}
+
+.dash-calendar .season-arc {
+    width: calc(100% + 48px);
+    max-width: none;
+    margin: -24px -24px 0;
+    background-color: var(--c-sky);
+}
+
+.dash-calendar .btn {
+    margin-top: auto;
+}
+
 .dash-calendar__season {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 8px;
     font-size: 14px;
+    color: var(--c-on-surface-variant);
+}
+
+.dash-calendar__blurb {
+    font-size: 14px;
+    line-height: 1.6;
     color: var(--c-on-surface-variant);
 }
 
@@ -528,8 +577,8 @@
 .dash-timeline__item {
     position: relative;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 14px;
     padding: 12px 0;
     border-top: 1px solid var(--c-divider);
 }
@@ -555,6 +604,26 @@
 .dash-timeline__date {
     font-size: 13px;
     color: var(--c-on-surface-variant);
+}
+
+/* Dziennik na całą szerokość: po lewej pisanie, po prawej ostatnie wpisy. */
+.dash-journal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 40px;
+}
+
+.dash-journal .dash-panel__title {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 769px) {
+    .dash-journal__list > :first-child,
+    .dash-journal__entry:first-child,
+    .dash-journal .dash-empty--inline {
+        padding-top: 0;
+        border-top: 0;
+    }
 }
 
 .dash-journal__label {
@@ -625,6 +694,44 @@
     display: none;
 }
 
+/* Spokojny dzień: drzewko z kolekcji na całą kartę, bez zabiegu do kliknięcia. */
+.dash-empty--due {
+    flex: 1;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: clip;
+}
+
+.dash-empty__media {
+    position: relative;
+    flex: 1;
+    display: block;
+    min-height: 300px;
+    overflow: clip;
+    background-color: var(--c-surface-container);
+}
+
+.dash-empty__media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dash-empty__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 24px 32px 32px;
+}
+
+.dash-empty--due .dash-empty__title {
+    font-size: 28px;
+}
+
 .dash-empty__title {
     font-family: var(--font-serif);
     font-size: 20px;
@@ -649,15 +756,56 @@
 }
 
 /* Responsywność */
+/* Jedna kolumna: galeria przed kalendarzem, bo po drzewka się tu przychodzi. */
 @media (max-width: 1240px) {
     .dash-layout {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .dash-side {
+    .dash-list {
+        grid-template-columns: repeat(auto-fill, minmax(max(164px, 22%), 1fr));
+        gap: 32px 18px;
+    }
+
+    /* Status i wilgotność jedno pod drugim, żeby nazwy w rzędzie stały na jednej linii. */
+    .dash-row__state {
+        flex-direction: column;
+    }
+
+    .dash-row__name {
+        font-size: 22px;
+    }
+}
+
+/* Tablet: droga słońca obok opisu pory, zabiegi w dwóch kolumnach pod nimi. */
+@media (min-width: 769px) and (max-width: 1240px) {
+    .dash-calendar {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
+        gap: 12px 24px;
+    }
+
+    .dash-calendar .season-arc {
+        grid-row: 1 / span 3;
+        width: calc(100% + 24px);
+        height: calc(100% + 24px);
+        margin: -24px 0 0 -24px;
+        border-radius: 0 0 var(--radius-lg);
+    }
+
+    .dash-calendar :is(.dash-panel__title, .dash-calendar__season, .dash-calendar__blurb) {
+        grid-column: 2;
+    }
+
+    .dash-calendar :is(.dash-timeline, .dash-empty, .btn) {
+        grid-column: 1 / -1;
+    }
+
+    .dash-timeline {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 24px;
+        margin-top: 12px;
     }
 }
 
@@ -683,70 +831,110 @@
         font-size: 32px;
     }
 
-    .dash-primary {
-        gap: 36px;
+    .dash-head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dash-head__add {
+        grid-area: auto;
+        justify-self: start;
+        margin-top: 8px;
+    }
+
+    .dash-layout {
+        gap: 40px;
     }
 
     .dash-section-title {
         font-size: 22px;
     }
 
-    .dash-side {
-        display: flex;
+    .dash-due__list {
+        grid-template: auto / minmax(0, 1fr);
+        gap: 12px;
     }
 
-    .dash-due__item,
+    .dash-due__item {
+        grid-template-columns: 104px minmax(0, 1fr);
+    }
+
     .dash-due__item--lead {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 16px;
+        grid-template: auto / minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .dash-due__item--lead .dash-due__media {
+        grid-row: auto;
+        aspect-ratio: 4 / 3;
+    }
+
+    .dash-due__body {
+        padding: 14px 16px 0;
+    }
+
+    .dash-due__form {
+        padding: 12px 16px 16px;
+    }
+
+    .dash-due__item--lead .dash-due__body {
+        padding: 20px 20px 0;
     }
 
     .dash-due__item--lead .dash-due__form {
-        grid-column: auto;
-    }
-
-    .dash-due__media {
-        grid-row: auto;
-    }
-
-    .dash-due__media img {
-        aspect-ratio: 16 / 9;
+        padding: 16px 20px 20px;
     }
 
     .dash-due__item--lead .dash-due__name {
+        font-size: 28px;
+    }
+
+    .dash-empty__media {
+        min-height: 220px;
+    }
+
+    .dash-empty__body {
+        padding: 20px;
+    }
+
+    .dash-empty--due .dash-empty__title {
         font-size: 24px;
     }
 
     .dash-due__btn {
         width: 100%;
-        white-space: normal;
     }
 
     .dash-filter {
         min-height: 44px;
     }
 
-    .dash-row {
-        grid-template-columns: 64px minmax(0, 1fr);
-        gap: 12px 16px;
-        align-items: start;
-    }
-
-    .dash-row__thumb img {
-        width: 64px;
-        height: 64px;
+    /* Dwa drzewka obok siebie także na telefonie. */
+    .dash-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 14px;
     }
 
     .dash-row__name {
-        font-size: 20px;
+        font-size: 21px;
     }
 
-    .dash-row__state {
-        grid-column: 2;
+    .dash-row__species,
+    .dash-row__meta,
+    .dash-row__water {
+        font-size: 13px;
     }
 
     .dash-panel {
         padding: 20px;
+    }
+
+    .dash-calendar .season-arc {
+        width: calc(100% + 40px);
+        margin: -20px -20px 0;
+    }
+
+    .dash-journal {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -758,10 +946,6 @@
             animation: var(--sd-reveal);
             animation-timeline: view();
             animation-range: var(--sd-range);
-        }
-
-        .dash-panel + .dash-panel {
-            animation-range: var(--sd-range-2);
         }
     }
 }

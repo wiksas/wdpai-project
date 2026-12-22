@@ -67,6 +67,17 @@
         });
     }
 
+    /** Pasek i licznik „zrobione z wszystkich” nad listą zadań. */
+    function setProgress(done, total) {
+        const box = doc.querySelector('[data-day-progress]');
+        const meter = box.querySelector('[role="progressbar"]');
+        box.hidden = total === 0;
+        meter.setAttribute('aria-valuemax', total);
+        meter.setAttribute('aria-valuenow', done);
+        meter.firstElementChild.style.setProperty('--value', `${total === 0 ? 0 : done / total * 100}%`);
+        box.querySelector('.schedule-progress__text').textContent = K.t('schedule.progress', { done, total });
+    }
+
     function markDay(date) {
         doc.querySelectorAll('[data-day]').forEach((day) => {
             const active = day.dataset.day === date;
@@ -147,6 +158,8 @@
             text.textContent = nextText.textContent;
             text.hidden = nextText.hidden;
         });
+        const meter = nextPanel.querySelector('[data-day-progress] [role="progressbar"]');
+        setProgress(Number(meter.getAttribute('aria-valuenow')), Number(meter.getAttribute('aria-valuemax')));
     }
 
     /**
@@ -165,6 +178,8 @@
                 const day = doc.querySelector(`[data-day="${CSS.escape(nextDay.dataset.day)}"]`);
                 setCount(day, nextDay.querySelector('[data-day-count]').textContent.trim());
                 day.querySelector('[data-day-name]').textContent = nextDay.querySelector('[data-day-name]').textContent;
+                // Własny zabieg mógł dodać albo zabrać dniowi rodzaj.
+                day.querySelector('[data-day-types]').replaceWith(nextDay.querySelector('[data-day-types]'));
             });
         } else {
             if (animate) {
@@ -375,6 +390,7 @@
         // Podsumowanie dotyczy dnia zadania; po przejściu na inny dzień zostaje to nowe.
         if (task.isConnected) {
             doc.querySelector('[data-day-summary]').textContent = result.data.summary;
+            setProgress(result.data.total - result.data.open, result.data.total);
             const urgent = doc.querySelector('[data-urgent]');
             urgent.textContent = K.t('schedule.urgent', { count: result.data.urgent });
             urgent.hidden = result.data.urgent === 0;

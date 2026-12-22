@@ -41,7 +41,7 @@ Aktualnie aplikacja obsluguje:
 │   └── views/                 # szablony HTML renderowane przez kontrolery
 │       ├── layouts/           # uklady stron: app (po zalogowaniu), site (publiczne), auth (logowanie, rejestracja)
 │       ├── components/        # wspolne elementy ukladu: head, foot, sidebar, topbar, bottom-nav, site-header, site-footer, auth-panel, user-menu, theme-toggle, notifications
-│       └── partials/          # fragmenty konkretnych stron: csrf, passport-*, clinic-scans, studio-diagram
+│       └── partials/          # fragmenty konkretnych stron: csrf, passport-*, clinic-scans, studio-diagram, season-arc (droga slonca przez 24 pory: kolekcja i harmonogram)
 ├── src/
 │   ├── controllers/           # kontrolery aplikacji
 │   ├── Repository/            # repozytoria: Database (PDO), konta i stan uzytkownika w PostgreSQL, dane demonstracyjne okazow

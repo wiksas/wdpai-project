@@ -35,7 +35,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 ## Znak marki
 
 - Znak laczy nazwe z drzewkiem: 木漏れ日 (komorebi) to slonce przeswitujace miedzy liscmi, wiec na bonsai w stylu moyogi male slonce zaglada miedzy gorna i prawa korone. Promienie wychodza ze slonca, ale widac je tylko w przeswitach (korony i pien je zaslaniaja), a czesci koron najblizej slonca jasnieja jak liscie pod swiatlo. Drzewko: zwezajacy sie pien w ksztalcie litery S (jedna bryla), trzy splaszczone korony w trojkacie nierownobocznym (szczyt, prawa, nizsza lewa), niska donica. Bez cieniowania, blyskow, galazek i faktury: kazda czesc ma jedna barwe (faktury koron, luki i linie, odrzucone, bo zasmiecaly sylwetke).
-- Barwy: tokeny rysunkow (`--c-bark`, `--c-needle`, `--c-pot`) plus dwa tokeny znaku: `--c-sun` (slonce, promienie z przezroczystoscia 0.3) i `--c-needle-sunlit` (liscie pod swiatlo). To ten sam wyjatek od palety co ilustracje: drzewko i swiatlo maja wygladac naturalnie, a zolc slonca pojawia sie tylko w znaku i w przelaczniku motywu. Kafelek ma papierowe tlo (`--c-surface-lowest`) z cienka linia, wiec zielen i terakota czytaja sie w obu motywach. Panel logowania jest ciemny w obu motywach, dlatego jego kafelek ma `color-scheme: light`.
+- Barwy: tokeny rysunkow (`--c-bark`, `--c-needle`, `--c-pot`) plus dwa tokeny znaku: `--c-sun` (slonce, promienie z przezroczystoscia 0.3) i `--c-needle-sunlit` (liscie pod swiatlo). To ten sam wyjatek od palety co ilustracje: drzewko i swiatlo maja wygladac naturalnie, a zolc slonca pojawia sie tylko w znaku, w przelaczniku motywu i na drodze slonca w harmonogramie. Kafelek ma papierowe tlo (`--c-surface-lowest`) z cienka linia, wiec zielen i terakota czytaja sie w obu motywach. Panel logowania jest ciemny w obu motywach, dlatego jego kafelek ma `color-scheme: light`.
 - Zrodlo: `public/views/components/logo-mark.html.php` (SVG wpisany raz, wstawiany `include` w naglowkach, panelu bocznym, stopce i stronach logowania; kazdy egzemplarz dostaje losowe `id` przyciecia koron, bo znak bywa kilka razy na stronie), reguly `.logo-*` w sekcji 11 `style.css`. Ikona karty przegladarki `public/favicon.svg` ma te same ksztalty ze stalymi barwami wersji jasnej (nie czyta tokenow), wiec zmieniajac znak popraw oba pliki. Wersja do druku i prezentacji: `public/images/komorebi-logo.jpg` (1024 x 1024 px, tlo papieru `#fbf9f4`, eksport `favicon.svg`); po zmianie znaku wyeksportuj ja ponownie.
 - Czytelnosc: znak zajmuje caly kafelek 40 px z marginesem ok. 3 px; korony i donica sa duzymi, plaskimi bryłami, bo cienkie detale znikaja w tej skali (przy 16 px promienie zanikaja, a slonce zostaje jako zolta kropka przy koronach). Nie dodawaj mu cienia, poswiaty ani gradientu.
 
@@ -45,6 +45,13 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Strona glowna ma jedno zdjecie na sekcje i kazde cos mowi: hero (temat), korzenie (przelanie), trzy style. Obok nich sa prawdziwe ekrany aplikacji (`public/images/app/<ekran>-<jezyk>-<motyw>.webp`), bo gosc musi zobaczyc, co dostaje. Po zmianie wygladu kolekcji albo harmonogramu zrob je ponownie na koncie `hodowca` (1200 x 840 px i 390 x 740 px).
 - WebP, co najmniej 2x szerokosci wyswietlania. Zrodlo: Wikimedia Commons (CC0, domena publiczna, CC BY); autor i licencja trafiaja do listy w `components/site-footer.html.php`.
 - Plansza projektu (kolory z udzialami, kroje, ekrany): `docs/mockup/komorebi-mockup.pdf`, zrodlo `docs/mockup/index.html`.
+
+## Kolekcja i harmonogram
+
+- Drzewko widac zawsze, gdy jest o nim mowa: duze zdjecie najpilniejszego, galeria okazow, zdjecie przy zadaniu i miniatura przy najblizszym zabiegu. Powod: to aplikacja o drzewkach, a lista bez zdjec wygladala jak tabela.
+- W galerii okaz stoi na pasku swojej wilgotnosci jak na polce: jedna linia jest i podstawa zdjecia, i danymi.
+- Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce.
+- Gdy nic nie czeka na zabieg, miejsce listy zajmuje zdjecie drzewka z kolekcji, codziennie innego. Spokojny dzien ma wygladac jak nagroda, nie jak brak danych.
 
 ## Ksztalt i glebia
 

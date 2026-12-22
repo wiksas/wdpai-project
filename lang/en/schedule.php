@@ -13,13 +13,14 @@ return [
     ],
     'season' => [
         'meta' => 'Season {number} of 24 sekki, day {day} of {length}. Next: {next}.',
+        'arc' => 'The path of the sun through the year above a bonsai. Now: {name}, season {number} of 24.',
     ],
     'week' => [
         'title' => 'Week {number}',
         'prev' => 'Previous week',
         'next' => 'Next week',
         'today' => 'Today',
-        'hint' => 'The number under each date is the tasks left that day.',
+        'hint' => 'The number is the tasks left.',
     ],
     'day' => [
         'today' => 'Today',
@@ -27,6 +28,7 @@ return [
         'tasks_today' => 'Tasks for today',
         'tasks_on' => 'Tasks: {day}',
         'urgent_count' => 'Urgent: {count}',
+        'progress_label' => 'Tasks done this day',
         'empty' => 'The care rules set no watering or shaping for this day, and you have not added any tasks.',
         'add_custom' => 'Add your own task',
     ],
@@ -187,6 +189,7 @@ return [
             ],
         ],
         'urgent' => 'Urgent: {count}',
+        'progress' => '{done} of {total}',
         'save_failed' => 'Could not save the task.',
         'all_done' => 'All tasks for this day are done.',
         'delete_failed' => 'Could not delete the task.',

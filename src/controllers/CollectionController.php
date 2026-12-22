@@ -39,8 +39,10 @@ class CollectionController extends AppController
             'treeCount' => count($all),
             'counts' => $this->collection()->counts($all),
             'dueTrees' => $this->collection()->needingCare($all),
+            // Zdjęcie na spokojny dzień: codziennie następne drzewko z kolekcji.
+            'restTree' => $all === [] ? null : array_values($all)[(int) PolishDate::today()->format('z') % count($all)],
             'doneToday' => count(array_filter($all, static fn (array $t): bool => $t['done'] !== null)),
-            'upcoming' => $this->schedule()->upcoming($user['id'], $state),
+            'upcoming' => $this->schedule()->upcoming($user['id'], $state, 5),
             'sekki' => $this->schedule()->sekki(PolishDate::today()),
             'criteria' => $criteria,
             'journal' => array_slice(array_reverse($state['journal']), 0, 4),

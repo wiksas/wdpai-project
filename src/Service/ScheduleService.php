@@ -18,8 +18,11 @@ final class ScheduleService
     public const TYPE_SHAPE = 'shape';
     public const TYPE_CARE = 'care';
 
-    /** Kolory kropek w kalendarzu: nawadnianie / cięcie i formowanie / pielęgnacja. */
+    /** Kolory rodzajów zabiegów: nawadnianie / cięcie i formowanie / pielęgnacja. */
     public const TYPE_TONES = [self::TYPE_WATER => 'dark', self::TYPE_SHAPE => 'terra', self::TYPE_CARE => 'green'];
+
+    /** Ikony rodzajów zabiegów (Material Symbols), te same w tygodniu, zadaniach i na liście najbliższych. */
+    public const TYPE_ICONS = [self::TYPE_WATER => 'water_drop', self::TYPE_SHAPE => 'content_cut', self::TYPE_CARE => 'eco'];
 
     /** 24 sekki: [miesiąc, dzień rozpoczęcia, kanji, romaji, kategoria pory roku]; nazwy pór w katalogu `schedule.sekki`. */
     private const SEKKI = [
@@ -124,7 +127,12 @@ final class ScheduleService
         usort($tasks, static fn (array $a, array $b): int => [$b['urgent'], $a['sort'], $a['title']] <=> [$a['urgent'], $b['sort'], $b['title']]);
 
         $done = $state['tasksDone'];
+        $byId = array_column($trees, null, 'id');
         foreach ($tasks as &$task) {
+            // Zdjęcie i wilgotność okazu; zadanie bez drzewka (albo z już usuniętym) pokazuje samą ikonę rodzaju.
+            $task['image'] = $byId[$task['treeId']]['image'] ?? null;
+            $task['moisture'] = $byId[$task['treeId']]['moisture'] ?? null;
+            $task['thirsty'] = in_array($byId[$task['treeId']]['status'] ?? null, ['attention', 'critical'], true);
             $task['id'] = $date->format('Y-m-d') . ':' . $task['key'];
             $task['done'] = in_array($task['id'], $done, true);
             $task['date'] = $date->format('Y-m-d');
@@ -167,7 +175,7 @@ final class ScheduleService
     }
 
     /**
-     * Tydzień (pon–ndz) zawierający podaną datę, z kropkami rodzajów zabiegów.
+     * Tydzień (pon–ndz) zawierający podaną datę, z rodzajami zabiegów każdego dnia.
      *
      * @param array<string, mixed> $state
      * @return array{number: int, range: string, prev: string, next: string, days: list<array<string, mixed>>}
@@ -189,7 +197,7 @@ final class ScheduleService
                 'label' => PolishDate::dayShort($date),
                 'name' => PolishDate::dayName($date),
                 'day' => (int) $date->format('j'),
-                'tones' => array_map(static fn (string $type): string => self::TYPE_TONES[$type], $types),
+                'types' => $types,
                 'total' => count($tasks),
                 'open' => count(array_filter($tasks, static fn (array $t): bool => !$t['done'])),
                 'isToday' => $date->format('Y-m-d') === $today,
@@ -211,6 +219,7 @@ final class ScheduleService
     /**
      * Najbliższe zabiegi w ciągu 14 dni od dziś (bez podlewania). Najpierw formowanie, nawożenie i własne
      * zabiegi, a rutynowe zraszanie tylko jako uzupełnienie (raz na drzewko), żeby nie zalewało listy.
+     * Wybrane zabiegi są ułożone od najbliższego.
      *
      * @param array<string, mixed> $state
      * @return list<array<string, mixed>>
@@ -231,7 +240,8 @@ final class ScheduleService
                 $seen[$task['key']] = true;
 
                 $event = [
-                    'tone' => self::TYPE_TONES[$task['type']],
+                    'type' => $task['type'],
+                    'image' => $task['image'],
                     'title' => $task['title'],
                     'text' => $task['meta'],
                     'in' => PolishDate::inDays($i),
@@ -247,7 +257,10 @@ final class ScheduleService
             }
         }
 
-        return array_slice([...$main, ...$routine], 0, $limit);
+        $events = array_slice([...$main, ...$routine], 0, $limit);
+        usort($events, static fn (array $a, array $b): int => $a['iso'] <=> $b['iso']);
+
+        return $events;
     }
 
     /**
@@ -293,6 +306,7 @@ final class ScheduleService
             'month' => PolishDate::month($date) . ' ' . $date->format('Y'),
             'dayNumber' => $dayNumber,
             'length' => $length,
+            'progress' => ($current['index'] + min(1, ($dayNumber - 1) / $length)) / 24,
             'next' => $following[3],
         ];
     }
