@@ -92,16 +92,23 @@ return [
         ],
         'status' => [
             'title' => 'Today',
-            'phase' => 'Growth phase (described for {month})',
             'moisture' => 'Root ball moisture',
             'lastWatering' => 'Last watered: {watered}',
             'sensor' => 'Moisture from the sensor, reading {link}.',
             'sensorTime' => 'at {time}',
             'water' => 'Log watering',
+            'studio' => 'Shape in the Studio',
             'consult' => 'Seeing symptoms not listed here?',
             'consultLink' => 'Ask the consultant',
         ],
-        'adviceTitle' => 'Seasonal advice',
+        'year' => [
+            'title' => 'The year of {name}',
+            'chart' => 'Care windows through the year for {name}; the same dates are in the list beside it',
+            'best' => 'Good time now',
+            'possible' => 'Possible now, with care',
+            'later' => 'Next window: {month}',
+            'source' => 'Rings from the outside in follow the order of the list. Dates from the calendar for: {species}.',
+        ],
         'location' => [
             'title' => 'Location',
             'lead' => 'Where the tree stands. It decides how much sun it gets and how to protect it from frost. You can change it when editing the specimen.',
@@ -111,13 +118,11 @@ return [
         'history' => [
             'title' => 'Care history',
             'entries' => ['one' => '{count} entry', 'other' => '{count} entries'],
-            'empty' => 'No care logged for this specimen yet. Log watering under “Today” and plan shaping work in the {link}.',
-            'emptyLink' => 'schedule',
         ],
         'photos' => [
             'title' => 'Your photos',
             'files' => ['one' => '{count} file', 'other' => '{count} files'],
-            'empty' => 'You haven\'t added photos of this specimen yet. A photo from each season lets you compare how the canopy changes after care.',
+            'empty' => 'A photo from each season shows how the canopy changes after care.',
             'videoLabel' => 'Video of {name}',
             'photoLabel' => 'Photo of {name}',
             'scan' => 'Scan this photo',
@@ -162,7 +167,6 @@ return [
         'addSteps' => 'Add steps to schedule',
         'older' => 'Earlier scans',
         'pastVitality' => 'health {vitality}/100',
-        'empty' => 'No scans of this specimen yet. Scan a photo and the result with steps will appear here; later scans will be compared with it.',
     ],
 
     'schedule' => [
@@ -170,6 +174,7 @@ return [
         'all' => 'Full schedule',
         'empty' => 'No tasks for this specimen in the next 7 days. Add steps from a scan with the “Add steps to schedule” button.',
         'lead' => ['one' => '{count} task in the next 7 days.', 'other' => '{count} tasks in the next 7 days.'],
+        'more' => ['one' => 'Show {count} more day', 'other' => 'Show {count} more days'],
         'markDone' => 'Mark as done: {title}',
         'urgent' => 'Urgent',
         'save' => 'Save',
@@ -295,14 +300,13 @@ return [
         'age' => ['one' => '{count} year', 'other' => '{count} years'],
         'statusNew' => 'New specimen',
         'noWatering' => 'not logged',
-        'phase' => 'The growth phase depends on the species and season',
-        'phaseText' => 'The care calendar for each species is in the Shaping Studio.',
+        'addedType' => 'Collection',
+        'addedTitle' => 'The tree joins the collection',
+        'addedText' => 'From this day you log watering, photos and scans of this specimen.',
         'turgorNeedles' => 'Needle turgor',
         'turgorLeaves' => 'Leaf turgor',
         'toAssess' => 'Not assessed',
         'vitalityText' => 'Upload a photo in the Clinic scanner to assess its health.',
-        'recommendation' => 'Water when the top of the soil starts to lighten, and watch the new growth.',
-        'nextStep' => 'Scanner: take the first photo in the Clinic',
     ],
 
     'state' => [
@@ -417,19 +421,10 @@ return [
             'statusLabel' => 'Ideal',
             'lastWatering' => 'yesterday, 07:15',
             'reminder' => 'Candle pinching in 3 days',
-            'phenology' => [
-                'phase' => 'Spring: top candles opening',
-                'description' => 'Strong sap flow and a high need for light.',
-            ],
             'vitality' => [
                 'label' => 'Needle turgor',
                 'value' => 'Normal',
                 'description' => 'Rich green colour, no signs of pests.',
-            ],
-            'recommendation' => [
-                'month' => 'April',
-                'text' => 'Don\'t let the top layer of moss dry out. Give it full southern exposure until noon.',
-                'nextStep' => 'Next Biogold feeding: in 12 days',
             ],
             'history' => [
                 [
@@ -469,19 +464,10 @@ return [
             ],
             'reminder' => 'Biogold feeding: in 4 days • Prepare fertiliser baskets',
             'action' => 'Log watering',
-            'phenology' => [
-                'phase' => 'Spring: first leaves unfolding',
-                'description' => 'Young leaves are sensitive to wind and harsh midday sun.',
-            ],
             'vitality' => [
                 'label' => 'Leaf turgor',
                 'value' => 'Reduced',
                 'description' => 'Leaf edges drying at the top of the canopy.',
-            ],
-            'recommendation' => [
-                'month' => 'April',
-                'text' => 'Water by immersion each time the top layer dries. Keep the tree in partial shade until the leaves harden.',
-                'nextStep' => 'Next Biogold feeding: in 4 days',
             ],
             'history' => [
                 [
@@ -514,19 +500,10 @@ return [
                 'text' => 'Week 14 after wiring. Check that the wire isn\'t cutting into the cambium at the lower bend of the shari.',
             ],
             'action' => 'Log wire check',
-            'phenology' => [
-                'phase' => 'Spring: new scales pushing',
-                'description' => 'Active shoot growth; check wire tension every week.',
-            ],
             'vitality' => [
                 'label' => 'Scale condition',
                 'value' => 'Normal',
                 'description' => 'Compact, light green growth at the shoot tips.',
-            ],
-            'recommendation' => [
-                'month' => 'April',
-                'text' => 'Pinch long shoots with your fingers, not scissors. Treat the deadwood with jin fluid before the rainy season.',
-                'nextStep' => 'Wire check: in 6 days',
             ],
             'history' => [
                 [
@@ -560,19 +537,10 @@ return [
                 'text' => 'The core of the Kiryu soil has dried out. Submerge the pot up to the rim for 12 minutes.',
             ],
             'action' => 'Log root soak',
-            'phenology' => [
-                'phase' => 'Spring: leaf buds breaking',
-                'description' => 'The highest water need of the whole season.',
-            ],
             'vitality' => [
                 'label' => 'Shoot turgor',
                 'value' => 'Critical',
                 'description' => 'Limp young shoots, soil dry at the core.',
-            ],
-            'recommendation' => [
-                'month' => 'April',
-                'text' => 'Give it an immersion soak, then check moisture with a bamboo skewer morning and evening for the next few days.',
-                'nextStep' => 'Moisture check: this evening',
             ],
             'history' => [
                 [

@@ -146,7 +146,5 @@ $latestPhoto = current(array_filter($photos, static fn (array $photo): bool => !
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
-    <?php else: ?>
-        <p class="passport-empty"><?= $t('collection.scan.empty') ?></p>
     <?php endif; ?>
 </section>

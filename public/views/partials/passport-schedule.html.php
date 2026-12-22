@@ -6,6 +6,8 @@
 use App\Service\ScheduleService;
 
 $typeIcons = [ScheduleService::TYPE_WATER => 'water_drop', ScheduleService::TYPE_SHAPE => 'content_cut', ScheduleService::TYPE_CARE => 'spa'];
+// Najbliższe dni od razu, dalsze pod przyciskiem: codzienne podlewanie powtarza się i zajęłoby pół karty.
+$nearDays = 4;
 $taskCount = array_sum(array_map(static fn (array $day): int => count($day['tasks']), $treeSchedule));
 ?>
 <section class="passport-schedule" id="passport-schedule" aria-labelledby="passport-schedule-title" data-tree-schedule>
@@ -18,7 +20,11 @@ $taskCount = array_sum(array_map(static fn (array $day): int => count($day['task
         <p class="passport-empty"><?= $t('collection.schedule.empty') ?></p>
     <?php else: ?>
         <p class="passport-schedule__lead"><?= $t('collection.schedule.lead', ['count' => $taskCount]) ?></p>
-        <?php foreach ($treeSchedule as $day): ?>
+        <?php foreach ($treeSchedule as $dayIndex => $day): ?>
+            <?php if ($dayIndex === $nearDays): ?>
+                <details class="passport-schedule__more">
+                    <summary><?= $t('collection.schedule.more', ['count' => count($treeSchedule) - $nearDays]) ?></summary>
+            <?php endif; ?>
             <div class="passport-schedule__day">
                 <h3 class="passport-schedule__date<?= $day['isToday'] ? ' is-today' : '' ?>">
                     <a href="/schedule?date=<?= $e($day['date']) ?>"><?= $e($day['label']) ?></a>
@@ -53,5 +59,6 @@ $taskCount = array_sum(array_map(static fn (array $day): int => count($day['task
                 </ul>
             </div>
         <?php endforeach; ?>
+        <?= count($treeSchedule) > $nearDays ? '</details>' : '' ?>
     <?php endif; ?>
 </section>

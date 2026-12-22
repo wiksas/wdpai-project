@@ -29,7 +29,7 @@
     /**
      * Wykonuje `change` (podmianę sekcji albo usunięcie miniatury): nowe zdjęcia i zadania wchodzą (`fx-in`), a pozostałe
      * miniatury i to, co pod nimi (`data-glide`), dojeżdżają na nowe miejsce. Znane miniatury zostają tymi samymi
-     * elementami, więc obrazy nie wczytują się od nowa.
+     * elementami, więc obrazy nie wczytują się od nowa. Pole dodawania ma inny klucz, gdy zdjęć nie ma, bo inaczej wygląda.
      */
     function rearrange(change) {
         const known = new Map([...doc.querySelectorAll('[data-glide]')]

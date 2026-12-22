@@ -10,6 +10,7 @@ use App\Service\CollectionService;
 use App\Service\MediaStorage;
 use App\Service\PlantVision;
 use App\Service\ScanHistory;
+use App\Service\StudioCatalog;
 use App\Service\VisionException;
 use App\Support\PolishDate;
 
@@ -74,12 +75,15 @@ class CollectionController extends AppController
             static fn (array $scan): bool => (int) ($scan['treeId'] ?? 0) === $tree['id'],
         )));
 
+        $catalog = new StudioCatalog($this->translator());
+
         $this->render('specimen', [
             'pageTitle' => $this->t('collection.specimen.pageTitle', ['name' => $tree['name']]),
             'activeNav' => 'collection',
             'tree' => $tree,
             'treeScans' => $treeScans,
             'treeSchedule' => $this->schedule()->forTree($user['id'], $tree['id'], $state),
+            'year' => $catalog->calendar($catalog->speciesFor($tree), PolishDate::today()),
             'sensor' => (new SensorRepository())->forTree($user['id'], $tree['id']),
             'sensorToken' => $this->session()->pull('sensor_token_' . $tree['id']),
             'sensorEndpoint' => (str_starts_with($this->appUrl(), 'https://') ? $this->appUrl() : 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')) . '/api/sensor/readings',

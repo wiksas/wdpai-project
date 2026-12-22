@@ -96,7 +96,6 @@ final class Tree
      */
     public function toRecord(Translator $translator = new Translator()): array
     {
-        $now = PolishDate::now();
         $t = static fn (string $key, array $params = []): string => $translator->t('collection.' . $key, $params);
 
         return [
@@ -130,21 +129,19 @@ final class Tree
             'reminder' => null,
             'action' => null,
             'actionType' => null,
-            'phenology' => [
-                'phase' => $t('tree.phase'),
-                'description' => $t('tree.phaseText'),
-            ],
             'vitality' => [
                 'label' => $t($this->category === 'conifer' ? 'tree.turgorNeedles' : 'tree.turgorLeaves'),
                 'value' => $t('tree.toAssess'),
                 'description' => $t('tree.vitalityText'),
             ],
-            'recommendation' => [
-                'month' => PolishDate::month($now),
-                'text' => $t('tree.recommendation'),
-                'nextStep' => $t('tree.nextStep'),
-            ],
-            'history' => [],
+            // Zawsze jest pierwszy wpis: dzień, w którym drzewko trafiło do kolekcji.
+            'history' => [[
+                'date' => PolishDate::month($this->createdAt) . ' ' . $this->createdAt->format('Y'),
+                'type' => $t('tree.addedType'),
+                'title' => $t('tree.addedTitle'),
+                'description' => $t('tree.addedText'),
+                'images' => [],
+            ]],
         ];
     }
 }

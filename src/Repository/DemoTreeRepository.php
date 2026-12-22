@@ -55,19 +55,10 @@ final class DemoTreeRepository
             'reminder' => 'Uszczykiwanie świeczek za 3 dni',
             'action' => null,
             'actionType' => null,
-            'phenology' => [
-                'phase' => 'Wiosna – faza pękania świeczek szczytowych',
-                'description' => 'Intensywny przepływ soków, wysokie zapotrzebowanie na światło.',
-            ],
             'vitality' => [
                 'label' => 'Turgor igieł',
                 'value' => 'Prawidłowy',
                 'description' => 'Barwa soczyście zielona, brak oznak szkodników.',
-            ],
-            'recommendation' => [
-                'month' => 'Kwiecień',
-                'text' => 'Nie dopuszczaj do przesuszenia wierzchniej warstwy mchu. Zapewnij pełną ekspozycję południową do południa.',
-                'nextStep' => 'Następne nawożenie Biogold: za 12 dni',
             ],
             'history' => [
                 [
@@ -140,19 +131,10 @@ final class DemoTreeRepository
             'reminder' => 'Nawożenie Biogold: za 4 dni • Przygotuj koszyczki nawozowe',
             'action' => 'Zapisz podlanie',
             'actionType' => 'water',
-            'phenology' => [
-                'phase' => 'Wiosna – rozwijanie pierwszych liści',
-                'description' => 'Młode liście są wrażliwe na wiatr i ostre słońce południowe.',
-            ],
             'vitality' => [
                 'label' => 'Turgor liści',
                 'value' => 'Obniżony',
                 'description' => 'Zasychające brzegi blaszek na wierzchołku korony.',
-            ],
-            'recommendation' => [
-                'month' => 'Kwiecień',
-                'text' => 'Podlewaj zanurzeniowo przy każdym przeschnięciu wierzchniej warstwy. Ustaw drzewko w półcieniu do czasu stwardnienia liści.',
-                'nextStep' => 'Następne nawożenie Biogold: za 4 dni',
             ],
             'history' => [
                 [
@@ -216,19 +198,10 @@ final class DemoTreeRepository
             'reminder' => null,
             'action' => 'Zapisz korektę drutu',
             'actionType' => 'adjust',
-            'phenology' => [
-                'phase' => 'Wiosna – wybijanie nowych łusek',
-                'description' => 'Aktywny wzrost pędów; kontroluj napięcie drutu co tydzień.',
-            ],
             'vitality' => [
                 'label' => 'Kondycja łusek',
                 'value' => 'Prawidłowa',
                 'description' => 'Zwarte, jasnozielone przyrosty na końcach pędów.',
-            ],
-            'recommendation' => [
-                'month' => 'Kwiecień',
-                'text' => 'Uszczykuj wydłużone pędy palcami, nie nożyczkami. Zabezpiecz martwe drewno płynem do jin przed sezonem deszczowym.',
-                'nextStep' => 'Kontrola drutu: za 6 dni',
             ],
             'history' => [
                 [
@@ -293,19 +266,10 @@ final class DemoTreeRepository
             'reminder' => null,
             'action' => 'Zapisz kąpiel korzeni',
             'actionType' => 'water',
-            'phenology' => [
-                'phase' => 'Wiosna – pękanie pąków liściowych',
-                'description' => 'Najwyższe zapotrzebowanie na wodę w całym sezonie.',
-            ],
             'vitality' => [
                 'label' => 'Turgor pędów',
                 'value' => 'Krytyczny',
                 'description' => 'Wiotkie młode pędy, podłoże przeschnięte w rdzeniu.',
-            ],
-            'recommendation' => [
-                'month' => 'Kwiecień',
-                'text' => 'Wykonaj kąpiel zanurzeniową, a przez kolejne dni kontroluj wilgotność patyczkiem bambusowym rano i wieczorem.',
-                'nextStep' => 'Kontrola wilgotności: dzisiaj wieczorem',
             ],
             'history' => [
                 [

@@ -19,7 +19,7 @@ $readings = $sensor['readings'] ?? [];
 $latest = $readings[0] ?? null;
 $calibrated = $sensor !== null && $sensor['dryRaw'] !== null && $sensor['wetRaw'] !== null;
 ?>
-<section class="passport-sensor" id="passport-sensor" aria-labelledby="passport-sensor-title">
+<section class="passport-sensor<?= $sensor === null ? ' passport-sensor--new' : '' ?>" id="passport-sensor" aria-labelledby="passport-sensor-title">
     <header class="passport-section-header">
         <h2 class="passport-section-header__title" id="passport-sensor-title"><?= $t('collection.sensor.title') ?></h2>
         <?php if ($sensor !== null): ?>
