@@ -65,7 +65,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
 
 <div class="passport-layout">
     <div class="passport-main">
-        <section class="passport-hero" aria-labelledby="passport-name">
+        <section class="passport-hero" aria-labelledby="passport-name" data-vt="tree-<?= (int) $tree['id'] ?>">
             <img class="passport-hero__image" src="<?= $e($tree['image']) ?>" alt="<?= $e($tree['name'] . ', ' . $tree['commonName']) ?>" width="800" height="600" fetchpriority="high">
             <div class="passport-hero__body">
                 <p class="passport-hero__meta">

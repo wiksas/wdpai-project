@@ -47,7 +47,7 @@ $title = ClinicController::scanTitle($scan, $translator);
 <div class="clinic-scan">
     <section class="clinic-card clinic-scan__photo" aria-label="<?= $t('clinic.scan.photoLabel') ?>">
         <div class="clinic-zoom" data-zoom>
-            <a class="clinic-zoom__link" href="<?= $e($photoUrl) ?>" target="_blank" rel="noopener" data-zoom-link>
+            <a class="clinic-zoom__link" href="<?= $e($photoUrl) ?>" target="_blank" rel="noopener" data-zoom-link data-vt="scan-<?= $e($scan['id']) ?>">
                 <img class="clinic-zoom__img" src="<?= $e($photoUrl) ?>" alt="<?= $t('clinic.scan.photoAlt') ?>" width="640" height="640" data-zoom-img>
                 <span class="clinic-scanline" aria-hidden="true"></span>
                 <span class="visually-hidden"><?= $t('clinic.scan.newTab') ?></span>

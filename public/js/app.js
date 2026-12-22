@@ -544,9 +544,9 @@
         }
     });
 
-    // Język: suwak przesuwa się pod wybrany przycisk (we wszystkich przełącznikach na stronie), a dopiero po ruchu
-    // formularz idzie na serwer i strona wraca w nowym języku (przejście między stronami robi View Transitions).
-    doc.addEventListener('submit', async (event) => {
+    // Język: suwak przesuwa się pod wybrany przycisk (we wszystkich przełącznikach na stronie), a formularz od razu idzie
+    // na serwer; strona w nowym języku odsłania się w stronę ruchu suwaka (page-transitions.js).
+    doc.addEventListener('submit', (event) => {
         const form = event.target;
         const button = event.submitter;
         if (!form.matches('.lang-switch') || !button?.matches('.lang-switch__option')) {
@@ -566,10 +566,6 @@
                 option.removeAttribute('aria-current');
             }
         });
-
-        if (!reduceMotion) {
-            await sleep(280);
-        }
 
         // submit() pomija przycisk, którym wysłano formularz, więc wybór idzie w ukrytym polu.
         const choice = doc.createElement('input');

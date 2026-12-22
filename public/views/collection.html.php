@@ -87,7 +87,7 @@ $filters = [
                         ?>
                         <li class="dash-due__item<?= $isLead ? ' dash-due__item--lead' : '' ?><?= $isAlert ? ' is-alert' : '' ?>" data-tree="<?= (int) $tree['id'] ?>">
                             <?php if ($isLead): ?>
-                                <a href="<?= $e($url) ?>" class="dash-due__media" tabindex="-1" aria-hidden="true">
+                                <a href="<?= $e($url) ?>" class="dash-due__media" tabindex="-1" aria-hidden="true" data-vt="tree-<?= (int) $tree['id'] ?>">
                                     <img src="<?= $e($tree['image']) ?>" alt="" width="640" height="480">
                                 </a>
                             <?php endif; ?>
@@ -189,7 +189,7 @@ $filters = [
                             $isAlert = in_array($tree['status'], $alertStatuses, true);
                             ?>
                             <li class="dash-row" data-tree="<?= (int) $tree['id'] ?>">
-                                <a href="<?= $e($url) ?>" class="dash-row__thumb" tabindex="-1" aria-hidden="true">
+                                <a href="<?= $e($url) ?>" class="dash-row__thumb" tabindex="-1" aria-hidden="true" data-vt="tree-<?= (int) $tree['id'] ?>">
                                     <img src="<?= $e($tree['image']) ?>" alt="" width="80" height="80" loading="lazy">
                                 </a>
                                 <div class="dash-row__main">

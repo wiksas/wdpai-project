@@ -18,7 +18,7 @@ $scanParts = $translator->group('clinic.parts');
                 <?php $scanDiagnosis = is_array($scan['diagnosis'] ?? null) ? $scan['diagnosis'] : null; ?>
                 <li>
                     <a href="/clinic/scans/<?= $scanEscape($scan['id']) ?>" class="clinic-scans__item">
-                        <img class="clinic-scans__thumb" src="/media/<?= $scanEscape($scan['file']) ?>" alt="" width="56" height="56" loading="lazy">
+                        <img class="clinic-scans__thumb" data-vt="scan-<?= $scanEscape($scan['id']) ?>" src="/media/<?= $scanEscape($scan['file']) ?>" alt="" width="56" height="56" loading="lazy">
                         <span class="clinic-scans__text">
                             <span class="clinic-scans__title"><?= $scanEscape(ClinicController::scanTitle($scan, $translator)) ?></span>
                             <span class="clinic-scans__meta">

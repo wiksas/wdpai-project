@@ -1569,6 +1569,7 @@ label.passport-upload__label:has(+ input:focus-visible) {
     .passport-layout {
         display: flex;
         flex-direction: column;
+        align-items: stretch;
         gap: 2rem;
     }
 

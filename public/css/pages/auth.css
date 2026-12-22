@@ -823,8 +823,8 @@
         animation: vt-in 220ms var(--ease-out) both;
     }
 
-    /* Zmiana motywu obejmuje jeden obraz całej strony (sekcja 21 style.css). */
-    html[data-theme-switch] :is(.auth-panel, .auth-card__top, .auth-tab.is-active) {
+    /* Zmiana motywu i języka obejmuje jeden obraz całej strony (sekcje 21 i 22 style.css). */
+    html:is([data-theme-switch], [data-lang-switch]) :is(.auth-panel, .auth-card__top, .auth-tab.is-active) {
         view-transition-name: none;
     }
 }

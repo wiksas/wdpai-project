@@ -560,7 +560,7 @@ input[type="range"],
 /* Przełącznik języka: dwa przyciski PL / EN w jednej rynience, jak zakładki logowania. Wybrany język ma to samo
    szałwiowe tło co aktywna zakładka. Cel dotyku 44 px.
    Tło wybranego języka to jeden suwak (`::before`), który przesuwa się pod drugi przycisk, zanim strona przeładuje się
-   w nowym języku (app.js czeka na koniec ruchu), więc widać, co się zmieniło. */
+   w nowym języku, a nowa wersja odsłania się w tę samą stronę (sekcja 22). */
 .lang-switch {
     display: flex;
     flex-shrink: 0;
@@ -1392,6 +1392,11 @@ input[type="range"],
     font-weight: 500;
     color: var(--c-primary);
     border-radius: var(--radius-sm);
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.app-nav__link:active {
+    transform: scale(0.98);
 }
 
 .app-nav__link .ms {
@@ -1800,7 +1805,11 @@ input[type="range"],
         font-size: 24px;
         text-align: center;
         border-radius: var(--radius-full);
-        transition: background-color var(--transition);
+        transition: background-color var(--transition), transform var(--press);
+    }
+
+    .bottom-nav__link:active .ms {
+        transform: scale(0.95);
     }
 
     .bottom-nav__link:hover .ms {
@@ -2789,11 +2798,66 @@ html:not(.js) .toast {
     .bottom-nav { view-transition-name: vt-bottom-nav; }
     .site-header { view-transition-name: vt-site-header; }
 
+    /* Zaznaczenie w menu: jedno na stronie (panel boczny albo dolna nawigacja), więc przesuwa się na nową pozycję. */
+    .app-nav__link.is-active,
+    .bottom-nav__link.is-active .ms {
+        view-transition-name: vt-nav;
+    }
+
     ::view-transition-group(vt-sidebar),
     ::view-transition-group(vt-topbar),
     ::view-transition-group(vt-bottom-nav),
     ::view-transition-group(vt-site-header) {
         animation-duration: 0s;
+    }
+
+    ::view-transition-group(vt-nav) {
+        animation-duration: 220ms;
+        animation-timing-function: var(--ease-drawer);
+    }
+
+    ::view-transition-old(vt-nav),
+    ::view-transition-new(vt-nav) {
+        height: 100%;
+        animation-duration: 160ms;
+    }
+
+    /* Zdjęcie drzewka lub skanu rośnie z miniatury na liście w duże zdjęcie karty i wraca na swoje miejsce. */
+    ::view-transition-group(vt-photo) {
+        overflow: clip;
+        border-radius: var(--radius-lg);
+        animation-duration: 300ms;
+        animation-timing-function: var(--ease-in-out);
+    }
+
+    ::view-transition-old(vt-photo),
+    ::view-transition-new(vt-photo) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        animation-duration: 220ms;
+    }
+
+    /* Bez pary na drugiej stronie (np. miniatura poza ekranem) element przechodzi razem z treścią. */
+    ::view-transition-old(vt-photo):only-child,
+    ::view-transition-old(vt-nav):only-child {
+        animation: vt-out 100ms var(--ease-out) both;
+    }
+
+    ::view-transition-new(vt-nav):only-child {
+        animation: vt-in 220ms var(--ease-out) both;
+    }
+
+    /* Kierunek (page-transitions.js): pozycje menu są jedna pod drugą, na telefonie obok siebie; karta leży „w głąb” listy. */
+    :root:active-view-transition-type(next) { --vt-y: 16px; }
+    :root:active-view-transition-type(prev) { --vt-y: -16px; }
+    :root:active-view-transition-type(in) { --vt-x: 20px; --vt-y: 0px; }
+    :root:active-view-transition-type(out) { --vt-x: -20px; --vt-y: 0px; }
+    :root:active-view-transition-type(photo) { --vt-y: 0px; }
+
+    @media (max-width: 1024px) {
+        :root:active-view-transition-type(next) { --vt-x: 20px; --vt-y: 0px; }
+        :root:active-view-transition-type(prev) { --vt-x: -20px; --vt-y: 0px; }
     }
 
     /* Krótko, bo przejście między stronami widać kilkadziesiąt razy dziennie. */
@@ -2810,7 +2874,7 @@ html:not(.js) .toast {
     }
 
     @keyframes vt-in {
-        from { opacity: 0; transform: translateY(8px); }
+        from { opacity: 0; transform: translate(var(--vt-x, 0px), var(--vt-y, 8px)); }
     }
 }
 
@@ -2818,7 +2882,7 @@ html:not(.js) .toast {
 /* `app.js` ustawia `data-theme-switch` na czas zmiany: `dawn` (jasny motyw wpada plamami światła jak przez liście)
    albo `dusk` (plamy starego, jasnego motywu gasną, ostatnia przy przełączniku). Kształt plam animuje app.js (`clip-path`).
    Paski i panel boczny należą wtedy do jednego obrazu strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód. */
-html[data-theme-switch] :is(.app-sidebar, .app-topbar, .bottom-nav, .site-header) {
+html:is([data-theme-switch], [data-lang-switch]) :is(.app-sidebar, .app-topbar, .bottom-nav, .site-header, .app-nav__link, .bottom-nav__link .ms) {
     view-transition-name: none;
 }
 
@@ -2850,4 +2914,31 @@ html[data-theme-switch] :not(.theme-toggle, .theme-toggle *),
 html[data-theme-switch] ::before,
 html[data-theme-switch] ::after {
     transition: none !important;
+}
+
+/* 22. Zmiana języka */
+/* Układ stron jest ten sam, zmieniają się słowa: nowa wersja odsłania starą jak przewracana kartka, w stronę, w którą
+   idzie suwak PL / EN (`forward` w prawo, `back` w lewo). `page-transitions.js` zachowuje miejsce przewinięcia. */
+html[data-lang-switch]::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html[data-lang-switch]::view-transition-new(root) {
+    animation: lang-reveal 500ms var(--ease-in-out) both;
+    mix-blend-mode: normal;
+}
+
+html[data-lang-switch="back"]::view-transition-new(root) {
+    animation-name: lang-reveal-back;
+}
+
+@keyframes lang-reveal {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+}
+
+@keyframes lang-reveal-back {
+    from { clip-path: inset(0 0 0 100%); }
+    to { clip-path: inset(0); }
 }

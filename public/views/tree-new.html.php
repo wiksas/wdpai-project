@@ -155,7 +155,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
         <?php /* Ramka ma stałe miejsce: podgląd z tree-new.js nakłada się na obecne zdjęcie (albo ikonę) i nic nie przesuwa. */ ?>
         <div class="treeform-photo<?= $editTree === null ? ' treeform-photo--new' : '' ?>" data-photo>
             <div class="treeform-photo__slot">
-                <label class="treeform-photo__frame" for="tree-photo" data-photo-frame data-preview-alt="<?= $t('clinic.scanner.previewAlt') ?>">
+                <label class="treeform-photo__frame" for="tree-photo" data-photo-frame data-vt="tree-<?= $editTree === null ? 'new' : (int) $editTree['id'] ?>" data-preview-alt="<?= $t('clinic.scanner.previewAlt') ?>">
                     <?php if ($editTree === null): ?>
                         <span class="ms" aria-hidden="true">add_photo_alternate</span>
                     <?php else: ?>
