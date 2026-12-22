@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light" data-theme-switch="board">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOMOREBI: plansza projektu</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
+<!-- Kolory i kroje pochodzą z arkusza aplikacji, więc plansza zmienia się razem z nim. -->
+<link rel="stylesheet" href="../../public/css/style.css">
+<style>
+@page { size: 1600px 900px; margin: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: var(--c-surface-highest); }
+body { width: 1600px; margin: 0 auto; background: none; }
+.sheet { position: relative; width: 1600px; height: 900px; padding: 72px 88px; overflow: hidden; background: var(--c-surface); color: var(--c-on-surface); break-after: page; }
+.sheet:last-child { break-after: auto; }
+.dark { color-scheme: dark; --night: 1; }
+.kicker { font-size: 16px; color: var(--c-secondary); }
+h2 { margin-top: 4px; font-size: 48px; letter-spacing: -0.015em; }
+.lead { max-width: 60ch; margin-top: 14px; font-size: 19px; line-height: 1.6; color: var(--c-on-surface-variant); }
+.note { font-size: 15px; line-height: 1.55; color: var(--c-on-surface-variant); }
+.shot { display: block; border: 1px solid var(--c-divider); border-radius: 12px; }
+.jp { font-family: "Zen Old Mincho", serif; }
+
+/* 1. Zamysł */
+.cover { padding: 0; display: grid; grid-template-columns: 720px 1fr; }
+.cover__text { position: relative; z-index: 1; padding: 72px 0 64px 88px; display: flex; flex-direction: column; }
+.cover__brand { display: flex; align-items: center; gap: 18px; font-family: var(--font-serif); font-size: 30px; letter-spacing: 0.04em; color: var(--c-primary); }
+.cover__brand svg { width: 64px; height: 64px; }
+.cover h1 { margin-top: 92px; font-size: 76px; line-height: 1.06; letter-spacing: -0.025em; }
+.cover h1 em { color: var(--c-secondary); }
+.cover__lead { max-width: 34em; margin-top: 28px; font-size: 20px; line-height: 1.65; color: var(--c-on-surface-variant); }
+.cover__facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 34px; margin-top: auto; }
+.cover__facts dt { font-size: 15px; color: var(--c-secondary); }
+.cover__facts dd { margin-top: 2px; font-family: var(--font-serif); font-size: 21px; color: var(--c-primary); }
+.cover__stage { position: relative; background: var(--c-band); }
+.cover__stage .shot { position: absolute; border: 0; }
+
+/* 2. Kolory */
+.bar { display: flex; height: 92px; margin-top: 30px; border-radius: 12px; overflow: hidden; border: 1px solid var(--c-outline-variant); }
+.bar i { display: block; height: 100%; }
+.bar--zoom { height: 48px; margin-top: 0; border-radius: 0 0 12px 12px; }
+.zoom { display: block; width: 1424px; height: 34px; }
+.zoom path { fill: var(--c-surface-container); }
+.barnote { display: flex; justify-content: space-between; margin-top: 10px; }
+.roles { width: 100%; margin-top: 22px; border-collapse: collapse; }
+.roles th { padding: 0 0 8px; font-size: 14px; font-weight: 500; text-align: left; color: var(--c-secondary); }
+.roles td { padding: 9px 20px 9px 0; border-top: 1px solid var(--c-divider); vertical-align: middle; font-size: 15px; line-height: 1.45; color: var(--c-on-surface-variant); }
+.roles td:last-child { padding-right: 0; }
+.roles strong { display: block; font-family: var(--font-serif); font-size: 21px; font-weight: 400; color: var(--c-primary); }
+.roles .pct { width: 118px; font-family: var(--font-serif); font-size: 30px; color: var(--c-primary); font-variant-numeric: tabular-nums; }
+.sw { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sw i { width: 46px; height: 46px; border-radius: 8px; border: 1px solid var(--c-outline-variant); }
+
+/* 3. Typografia */
+.type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 88px; margin-top: 44px; }
+.face { border-top: 1px solid var(--c-outline-variant); padding-top: 18px; }
+.face__big { font-size: 102px; line-height: 1.05; color: var(--c-primary); white-space: nowrap; }
+.face__name { font-size: 24px; color: var(--c-primary); }
+.face__set { margin-top: 10px; font-size: 20px; line-height: 1.5; color: var(--c-on-surface); }
+.face .note { margin-top: 10px; max-width: 58ch; }
+.scale { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; align-items: end; margin-top: 52px; padding-top: 36px; border-top: 1px solid var(--c-outline-variant); }
+.scale p { color: var(--c-primary); line-height: 1.15; white-space: nowrap; }
+.scale span { display: block; margin-top: 10px; font: 400 14px/1.4 var(--font-sans); color: var(--c-secondary); }
+
+/* 4. Ekrany */
+.screens { position: relative; padding: 0; background: var(--c-surface-high); }
+.screens .cap { position: absolute; font-size: 15px; color: var(--c-on-surface-variant); }
+.screens .shot { position: absolute; }
+
+/* 5. Telefon */
+.phones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; margin-top: 30px; }
+.phones .shot { width: 100%; border-radius: 26px; border: 6px solid var(--c-band-raised); }
+.phones figcaption { margin-top: 10px; text-align: center; font-size: 15px; color: var(--c-on-surface-variant); }
+.phones figure:nth-child(even) { margin-top: 26px; }
+
+/* 6. Szczegóły */
+.details { display: grid; grid-template-columns: 430px 1fr 1fr; gap: 0 64px; margin-top: 32px; }
+.details h3 { font-size: 25px; }
+.details .note { margin-top: 6px; }
+.mark { display: grid; place-items: center; height: 380px; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.mark svg { width: 330px; height: 330px; }
+.sizes { display: flex; align-items: flex-end; gap: 20px; margin-top: 18px; }
+.block + .block { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--c-divider); }
+.demo { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.term-row em { font-family: var(--font-serif); }
+.term-row { margin-top: 12px; font-size: 25px; line-height: 1.6; color: var(--c-primary); }
+.corner { display: grid; place-items: end start; width: 104px; height: 72px; padding: 8px 10px; font-size: 14px; color: var(--c-on-surface-variant); background: var(--c-surface-container); border: 1px solid var(--c-outline-variant); }
+.curve { display: flex; gap: 26px; margin-top: 14px; }
+.curve svg { width: 92px; height: 92px; border-left: 1px solid var(--c-outline); border-bottom: 1px solid var(--c-outline); overflow: visible; }
+.curve p { font-size: 14px; line-height: 1.4; margin-top: 8px; color: var(--c-on-surface-variant); }
+.icons { display: flex; gap: 22px; margin-top: 12px; color: var(--c-primary); }
+.icons .ms { font-size: 32px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <clipPath id="crowns"><path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/><path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/><path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/></clipPath>
+    <symbol id="logo" viewBox="0 0 48 48">
+        <path fill="var(--c-sun)" fill-opacity="0.3" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/>
+        <circle fill="var(--c-sun)" cx="38.6" cy="15" r="2.6"/>
+        <path fill="var(--c-bark)" d="M20.6 36.6C20.6 32.6 15.6 31.6 17.3 26.6C18.7 22 25 22.6 24.6 17.6C24.4 15 24.6 13 25.4 11H27.8C27.6 13 27.8 15 28.4 17.4C29.6 23.6 23 24.6 22.4 27.6C21.8 30.6 26.8 32.6 26.8 36.6Z"/>
+        <g fill="var(--c-needle)"><path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 15.2 21 15.2 13.5 13Z"/><path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/><path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/></g>
+        <circle fill="var(--c-needle-sunlit)" clip-path="url(#crowns)" cx="38.6" cy="15" r="7.4"/>
+        <path fill="var(--c-pot)" d="M9.4 36.4H38.6V39.2H36.8L35.4 44.4H12.6L11.2 39.2H9.4Z"/>
+    </symbol>
+</svg>
+
+<section class="sheet cover">
+    <div class="cover__text">
+        <p class="cover__brand"><svg aria-hidden="true"><use href="#logo"/></svg> KOMOREBI</p>
+        <h1>Papier, tusz<br>i <em>światło<br>między liśćmi</em></h1>
+        <p class="cover__lead">Dziennik opiekuna bonsai ma być spokojny jak zeszyt ogrodnika. Tło to papier washi, tekst i przyciski to tusz w kolorze igieł sosny, a terakota donicy pojawia się dopiero wtedy, gdy drzewko czegoś potrzebuje.</p>
+        <dl class="cover__facts">
+            <div><dt>Dla kogo</dt><dd>hobbyści bonsai</dd></div>
+            <div><dt>Nazwa</dt><dd><span class="jp" lang="ja">木漏れ日</span>, słońce w liściach</dd></div>
+            <div><dt>Motywy</dt><dd>dzień i noc</dd></div>
+        </dl>
+    </div>
+    <div class="cover__stage">
+        <img class="shot" style="left:72px;top:96px;width:940px;max-width:none" src="img/home-light.jpg" alt="Strona główna KOMOREBI w jasnym motywie">
+        <img class="shot" style="left:576px;top:392px;width:216px;border-radius:24px;outline:6px solid var(--c-band-raised)" src="img/m-collection-dark.jpg" alt="Kolekcja na telefonie w ciemnym motywie">
+    </div>
+</section>
+
+<section class="sheet">
+    <p class="kicker">Kolory</p>
+    <h2>Dużo papieru, trochę tuszu, kropla terakoty</h2>
+    <div class="bar" role="img" aria-label="Papier 92,8%, tusz 6,1%, mech 0,5%, tekst i linie 0,3%, rysunki 0,2%, terakota 0,1%">
+        <i style="width:92.8%;background:var(--c-surface)"></i><i style="width:6.1%;background:var(--c-primary)"></i><i style="width:.5%;background:var(--c-secondary)"></i><i style="width:.3%;background:var(--c-on-surface-variant)"></i><i style="width:.2%;background:var(--c-needle)"></i><i style="width:.1%;background:var(--c-tertiary)"></i>
+    </div>
+    <svg class="zoom" viewBox="0 0 1424 34" aria-hidden="true"><path d="M1322 0H1424V34H0Z"/></svg>
+    <div class="bar bar--zoom" role="img" aria-label="Same kolory, bez papieru: tusz 85%, mech 6,5%, tekst i linie 4%, rysunki 2,5%, terakota 2%">
+        <i style="width:85%;background:var(--c-primary)"></i><i style="width:6.5%;background:var(--c-secondary)"></i><i style="width:4%;background:var(--c-on-surface-variant)"></i><i style="width:2.5%;background:var(--c-needle)"></i><i style="width:2%;background:var(--c-tertiary)"></i>
+    </div>
+    <p class="barnote note"><span>Góra: cały ekran. Dół: ta sama część bez papieru, w powiększeniu.</span><span>Zmierzone na 6 ekranach, komputer i telefon, bez zdjęć i krawędzi liter. W ciemnym motywie te same proporcje.</span></p>
+
+    <table class="roles">
+        <thead><tr><th>Udział</th><th>Rola</th><th>Dzień</th><th>Noc</th><th>Gdzie i dlaczego</th></tr></thead>
+        <tbody>
+            <tr><td class="pct">92,8%</td><td><strong>Papier washi</strong></td><td><span class="sw"><i style="background:#fbf9f4"></i>#FBF9F4</span></td><td><span class="sw"><i style="background:#121713"></i>#121713</span></td><td>Tło, karty i pola w siedmiu bliskich odcieniach. Ciepły papier zamiast sterylnej bieli, w nocy wieczorny ogród zamiast czerni.</td></tr>
+            <tr><td class="pct">6,1%</td><td><strong>Tusz</strong></td><td><span class="sw"><i style="background:#072417"></i>#072417</span></td><td><span class="sw"><i style="background:#b3d1bf"></i>#B3D1BF</span></td><td>Nagłówki, główny przycisk, wybrany dzień i ciemne pasy sekcji. Kolor igieł sosny.</td></tr>
+            <tr><td class="pct">0,5%</td><td><strong>Mech</strong></td><td><span class="sw"><i style="background:#486554"></i>#486554</span></td><td><span class="sw"><i style="background:#a6c8b3"></i>#A6C8B3</span></td><td>Podpisy nad tytułami, zdrowe drzewko, zaznaczona pozycja w menu.</td></tr>
+            <tr><td class="pct">0,3%</td><td><strong>Tekst i linie</strong></td><td><span class="sw"><i style="background:#424843"></i>#424843</span></td><td><span class="sw"><i style="background:#c1c8c0"></i>#C1C8C0</span></td><td>Opisy, obramowania pól, dodatkowe informacje.</td></tr>
+            <tr><td class="pct">0,2%</td><td><strong>Rysunki drzewek</strong></td><td><span class="sw"><i style="background:#42704b"></i>#42704B</span></td><td><span class="sw"><i style="background:#5a9163"></i>#5A9163</span></td><td>Igły, kora, donica i słońce: tylko w znaku marki, przełączniku motywu i rysunkach w Studiu.</td></tr>
+            <tr><td class="pct">0,1%</td><td><strong>Terakota</strong></td><td><span class="sw"><i style="background:#944929"></i>#944929</span></td><td><span class="sw"><i style="background:#f2a886"></i>#F2A886</span></td><td>Jedyny akcent: podlewanie, ostrzeżenie, stan pilny. Działa, bo jest rzadki.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="sheet">
+    <p class="kicker">Czcionki</p>
+    <h2>Pędzel w nagłówkach, spokojny druk w tekście</h2>
+    <div class="type">
+        <div class="face">
+            <p class="face__big" style="font-family:var(--font-serif)">Bonsai <em>rośnie</em></p>
+            <p class="face__name" style="font-family:var(--font-serif);margin-top:14px">Noto Serif</p>
+            <p class="face__set" style="font-family:var(--font-serif)">Aą Bb Cć Dd Eę Ff Gg Hh Ii Jj Kk Lł Mm Nń Oó Pp Rr Sś Tt Uu Ww Yy Zż Źź 0123456789</p>
+            <p class="note">Nagłówki, nazwy drzewek i duże liczby. Kontrast grubych i cienkich kresek przypomina pędzel na papierze. Ma prawdziwą kursywę dla nazw łacińskich i polskie znaki. Grubość: zwykła (400).</p>
+        </div>
+        <div class="face">
+            <p class="face__big">Podlej dziś</p>
+            <p class="face__name" style="margin-top:14px">Zen Kaku Gothic New</p>
+            <p class="face__set">Aą Bb Cć Dd Eę Ff Gg Hh Ii Jj Kk Lł Mm Nń Oó Pp Rr Sś Tt Uu Ww Yy Zż Źź 0123456789</p>
+            <p class="note">Tekst, przyciski, menu i formularze. Japoński krój rysowany razem dla kanji i liter łacińskich, więc polski tekst i <span lang="ja">木漏れ日</span> wyglądają jak jedna całość. Grubości: 400, 500 i 700.</p>
+        </div>
+    </div>
+    <div class="scale">
+        <p style="font:400 62px/1.1 var(--font-serif)">Nagłówek<span>62 px, tytuł strony głównej</span></p>
+        <p style="font:400 40px/1.1 var(--font-serif)">Kolekcja<span>40 px, tytuł ekranu</span></p>
+        <p style="font:400 24px/1.2 var(--font-serif)">Zelkova<span>22-28 px, karta i sekcja</span></p>
+        <p style="font:400 16px/1.4 var(--font-sans);color:var(--c-on-surface)">Zanurz donicę na 12 minut.<span>15-18 px, tekst</span></p>
+        <p class="jp" style="font-size:62px;color:var(--c-secondary)" lang="ja">松 紅葉 真柏<span>Zen Old Mincho, nazwy japońskie</span></p>
+    </div>
+</section>
+
+<section class="sheet screens">
+    <div class="cap" style="left:64px;top:62px;width:216px"><p class="kicker">Ekrany</p><h2 style="font-size:36px">Najpilniejsze zawsze na górze</h2><p style="margin-top:18px;line-height:1.6">Menu z lewej, praca w środku, pomoc z prawej. Ten sam układ na każdym ekranie, więc oko od razu wie, gdzie szukać.</p><p style="margin-top:18px;line-height:1.6">Kolekcja, harmonogram, studio formowania i karta okazu.</p></div>
+    <img class="shot" style="left:320px;top:62px;width:600px" src="img/collection-light.jpg" alt="Kolekcja, jasny motyw">
+    <img class="shot" style="left:944px;top:62px;width:600px" src="img/schedule-light.jpg" alt="Harmonogram, jasny motyw">
+    <img class="shot" style="left:320px;top:463px;width:600px" src="img/studio-dark.jpg" alt="Studio formowania, ciemny motyw">
+    <img class="shot" style="left:944px;top:463px;width:600px" src="img/specimen-dark.jpg" alt="Karta okazu, ciemny motyw">
+</section>
+
+<section class="sheet dark" style="padding-top:52px">
+    <p class="kicker">Telefon</p>
+    <h2>Te same narzędzia pod kciukiem</h2>
+    <div class="phones">
+        <figure><img class="shot" src="img/m-home-dark.jpg" alt="Strona główna na telefonie"><figcaption>Strona główna</figcaption></figure>
+        <figure><img class="shot" src="img/m-collection-light.jpg" alt="Kolekcja na telefonie"><figcaption>Kolekcja</figcaption></figure>
+        <figure><img class="shot" src="img/m-specimen-dark.jpg" alt="Karta okazu na telefonie"><figcaption>Karta okazu</figcaption></figure>
+        <figure><img class="shot" src="img/m-schedule-light.jpg" alt="Harmonogram na telefonie"><figcaption>Harmonogram</figcaption></figure>
+        <figure><img class="shot" src="img/m-clinic-dark.jpg" alt="Klinika na telefonie"><figcaption>Klinika</figcaption></figure>
+    </div>
+</section>
+
+<section class="sheet">
+    <p class="kicker">Szczegóły</p>
+    <h2>Znak, kształt i ruch</h2>
+    <div class="details">
+        <div>
+            <div class="mark"><svg role="img" aria-label="Znak KOMOREBI: bonsai i słońce między koronami"><use href="#logo"/></svg></div>
+            <div class="sizes"><svg width="64" height="64"><use href="#logo"/></svg><svg width="40" height="40"><use href="#logo"/></svg><svg width="24" height="24"><use href="#logo"/></svg></div>
+            <p class="note">Słońce zagląda między korony i rozjaśnia liście najbliżej siebie. Płaskie bryły bez cieni, żeby znak był czytelny także w karcie przeglądarki.</p>
+        </div>
+        <div>
+            <div class="block" style="margin-top:0">
+                <h3>Polski obok japońskiego</h3>
+                <p class="term-row"><em>Moyogi</em> <span class="jp" lang="ja" style="color:var(--c-secondary)">模様木</span>, pionowy swobodny<br><em>Tōji</em> <span class="jp" lang="ja" style="color:var(--c-secondary)">冬至</span>, przesilenie zimowe</p>
+                <p class="note">Tylko tam, gdzie rzecz naprawdę ma japońską nazwę: styl, pora roku, gatunek.</p>
+            </div>
+            <div class="block">
+                <h3>Przyciski mówią, co się stanie</h3>
+                <div class="demo"><span class="btn btn--primary">Zapisz podlanie</span><span class="btn btn--secondary">Sprawdź ryzyko</span></div>
+                <div class="demo"><span class="btn btn--tertiary" style="background:var(--c-tertiary);color:var(--c-on-tertiary)">Zapisz kąpiel korzeni</span></div>
+                <p class="note" style="margin-top:12px">Terakota oznacza, że drzewko czeka.</p>
+            </div>
+            <div class="block">
+                <h3>Ikony</h3>
+                <div class="icons" aria-hidden="true"><span class="ms">potted_plant</span><span class="ms">water_drop</span><span class="ms">content_cut</span><span class="ms">calendar_month</span><span class="ms">vital_signs</span><span class="ms">menu_book</span></div>
+                <p class="note">Material Symbols, sam kontur.</p>
+            </div>
+        </div>
+        <div>
+            <div class="block" style="margin-top:0">
+                <h3>Narożniki</h3>
+                <div class="demo"><span class="corner" style="border-radius:2px">2 px</span><span class="corner" style="border-radius:12px">12 px</span><span class="corner" style="border-radius:999px;place-items:center">pełny</span></div>
+                <p class="note" style="margin-top:12px">Przyciski i pola są cięte jak papier, karty łagodniejsze, a pełne zaokrąglenie mają tylko przełączniki i liczniki. Karty leżą płasko, cień mają tylko okna nad treścią.</p>
+            </div>
+            <div class="block">
+                <h3>Ruch</h3>
+                <div class="curve">
+                    <div><svg viewBox="0 0 92 92" fill="none"><path d="M0 92C21.2 0 29.4 0 92 0" stroke="var(--c-primary)" stroke-width="2.5"/></svg><p>Wejście<br>200 ms</p></div>
+                    <div><svg viewBox="0 0 92 92" fill="none"><path d="M0 92C70.8 92 16.1 0 92 0" stroke="var(--c-primary)" stroke-width="2.5"/></svg><p>Przesunięcie<br>300 ms</p></div>
+                    <div><svg viewBox="0 0 92 92" fill="none"><path d="M0 92C41.4 92 50.6 0 92 0" stroke="var(--c-tertiary)" stroke-width="2.5"/></svg><p>Zmiana motywu<br>900 ms</p></div>
+                </div>
+                <p class="note" style="margin-top:12px">Im częściej coś widać, tym mniej się rusza. Tylko zmiana dnia w noc trwa dłużej: światło rozlewa się po stronie jak komorebi.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+</body>
+</html>
