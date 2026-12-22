@@ -50,7 +50,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 
 - Drzewko widac zawsze, gdy jest o nim mowa: duze zdjecie najpilniejszego, galeria okazow, zdjecie przy zadaniu i miniatura przy najblizszym zabiegu. Powod: to aplikacja o drzewkach, a lista bez zdjec wygladala jak tabela.
 - W galerii okaz stoi na pasku swojej wilgotnosci jak na polce: jedna linia jest i podstawa zdjecia, i danymi.
-- Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce. Czwarte i ostatnie to punkty pnia w Studiu.
+- Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce. Po zmianie dnia w harmonogramie slonce jedzie po luku z miejsca, w ktorym jest, i rozblyska, a nowa pora zaznacza sie obraczka wokol kropki. Czwarte i ostatnie to punkty pnia w Studiu.
 - Gdy nic nie czeka na zabieg, miejsce listy zajmuje zdjecie drzewka z kolekcji, codziennie innego. Spokojny dzien ma wygladac jak nagroda, nie jak brak danych.
 
 ## Studio

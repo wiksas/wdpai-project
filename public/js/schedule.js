@@ -111,6 +111,59 @@
         });
     }
 
+    // Droga słońca po łuku pór roku: te same wzory co w partials/season-arc.html.php.
+    const SUN = '.season-arc__sun';
+    const EDGE = 0.075; // tyle za brzegiem rysunku słońce jest już całe schowane
+    let sunFrame = 0;
+    let sunAt = null; // położenie w trakcie ruchu
+    const arcPoint = (progress) => [20 + progress * 440, 84 + 48 * Math.cos(2 * Math.PI * (progress - 21 / 24))];
+
+    /** `direction`: 1 w przód, -1 wstecz. Przez granicę roku słońce wychodzi jednym brzegiem i wraca drugim. */
+    function travelSun(from, direction) {
+        const sun = doc.querySelector(SUN);
+        const to = Number(sun?.dataset.progress);
+        if (!sun || !Number.isFinite(from) || !Number.isFinite(to)) {
+            return;
+        }
+
+        const wraps = (to - from) * direction < -0.001;
+        const [exit, entry] = direction > 0 ? [1 + EDGE, -EDGE] : [-EDGE, 1 + EDGE];
+        const first = wraps ? Math.abs(exit - from) : Math.abs(to - from);
+        const length = wraps ? first + Math.abs(to - entry) : first;
+        const duration = Math.min(1400, 650 + length * 2200);
+        const at = (distance) => (distance <= first ? from + direction * distance : entry + direction * (distance - first));
+        const start = performance.now();
+        const step = (time) => {
+            const k = Math.min(1, Math.max(0, (time - start) / duration));
+            const eased = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+            sunAt = k < 1 ? at(length * eased) : null;
+            const [x, y] = arcPoint(sunAt ?? to);
+            sun.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+            if (k < 1) {
+                sunFrame = requestAnimationFrame(step);
+            }
+        };
+        step(start);
+
+        // Jeden dzień to ok. 1 px drogi, dlatego każdej zmianie towarzyszy rozbłysk.
+        sun.querySelector('.season-arc__glow').animate(
+            [{ transform: 'scale(1)', opacity: 0.55 }, { transform: 'scale(2.3)', opacity: 0 }],
+            { duration: 700, delay: duration * 0.35, easing: 'ease-out' },
+        );
+
+        const season = (progress) => Math.floor(progress * 24 + 0.001);
+        if (season(from) !== season(to)) {
+            const ring = doc.querySelector('.season-arc__ring');
+            const [x, y] = arcPoint(season(to) / 24);
+            ring.setAttribute('cx', x.toFixed(1));
+            ring.setAttribute('cy', y.toFixed(1));
+            ring.animate(
+                [{ opacity: 0, strokeWidth: 3, r: '3px' }, { opacity: 0.9, offset: 0.25 }, { opacity: 0, strokeWidth: 0.5, r: '26px' }],
+                { duration: 900, delay: duration * 0.7, easing: 'ease-out' },
+            );
+        }
+    }
+
     function setDone(task, done) {
         task.querySelector('.schedule-task__check').checked = done;
         task.classList.toggle('is-done', done);
@@ -166,7 +219,7 @@
      * Pokazuje pobraną stronę. Strzałki tygodnia i dni tego samego tygodnia zostają w miejscu (nie gubią fokusu
      * ani kliknięcia w trakcie podmiany), nowy tydzień wjeżdża od strony, w którą przechodzimy.
      */
-    function show(next, animate) {
+    function show(next, animate, moveSun) {
         const from = currentDate();
         const newForm = next.querySelector('[data-add-form]');
         const date = newForm.querySelector('input[name="date"]').value;
@@ -205,8 +258,14 @@
             doc.querySelector('[data-day-panel]').replaceWith(panel);
         }
 
+        const sunFrom = sunAt ?? Number(doc.querySelector(SUN)?.dataset.progress);
+        cancelAnimationFrame(sunFrame);
+        sunAt = null;
         K.swap(next, ['.schedule-season', '.schedule-rule', '.schedule-upcoming']
             .filter((selector) => !doc.querySelector(selector)?.isEqualNode(next.querySelector(selector))));
+        if (date !== from && moveSun) {
+            travelSun(sunFrom, date > from ? 1 : -1);
+        }
 
         // Formularz dodawania zostaje (nie tracimy wpisanego tekstu), aktualizujemy tylko datę.
         const form = doc.querySelector('[data-add-form]');
@@ -257,7 +316,8 @@
             return;
         }
 
-        show(next, animate && !rapid);
+        // Słońce rusza z miejsca, w którym właśnie jest, więc szybkie kliknięcia tylko wydłużają jego drogę.
+        show(next, animate && !rapid, animate && !K.reduceMotion);
         if (push) {
             history.pushState({}, '', url);
         }

@@ -1041,6 +1041,18 @@ input[type="range"],
     fill: var(--c-sun);
 }
 
+/* Poświata słońca i obrączka wokół kropki nowej pory: widoczne tylko w ruchu (schedule.js). */
+.season-arc__glow {
+    opacity: 0;
+}
+
+.season-arc__ring {
+    fill: none;
+    stroke: var(--c-sun);
+    stroke-width: 2;
+    opacity: 0;
+}
+
 .season-arc__bark {
     fill: var(--c-bark);
 }

@@ -25,7 +25,11 @@ $arcLine = 'M' . implode('L', array_map(static fn (int $step): string => implode
         <?php [$dotX, $dotY] = $arcPoint($index / 24); ?>
         <circle class="season-arc__dot<?= $index % 6 === 3 ? ' season-arc__dot--turn' : '' ?>" cx="<?= $dotX ?>" cy="<?= $dotY ?>" r="<?= $index % 6 === 3 ? 3.5 : 2 ?>"/>
     <?php endfor; ?>
-    <circle class="season-arc__sun" cx="<?= $sunX ?>" cy="<?= $sunY ?>" r="11"/>
+    <circle class="season-arc__ring" cx="0" cy="0" r="6"/>
+    <g class="season-arc__sun" transform="translate(<?= $sunX ?> <?= $sunY ?>)" data-progress="<?= round((float) $sekki['progress'], 5) ?>">
+        <circle class="season-arc__glow" r="11"/>
+        <circle r="11"/>
+    </g>
     <?php foreach ([3 => ['春分', 26], 9 => ['夏至', -19], 15 => ['秋分', 26], 21 => ['冬至', 32]] as $index => [$kanji, $offset]): ?>
         <?php [$labelX, $labelY] = $arcPoint($index / 24); ?>
         <text class="season-arc__label" x="<?= $labelX ?>" y="<?= $labelY + $offset ?>" text-anchor="middle" lang="ja" aria-hidden="true"><?= $kanji ?></text>
