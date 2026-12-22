@@ -32,6 +32,8 @@ final class User
         public readonly bool $verified,
         public readonly bool $blocked,
         public readonly array $species,
+        /** Język e-maili (`users.language`); interfejs czyta język z ciasteczka. */
+        public readonly string $language,
     ) {
     }
 
@@ -52,6 +54,7 @@ final class User
             verified: $row['email_verified_at'] !== null,
             blocked: $row['blocked_at'] !== null,
             species: $species,
+            language: (string) $row['language'],
         );
     }
 

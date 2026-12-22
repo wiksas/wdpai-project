@@ -22,6 +22,7 @@ use App\Repository\UserStateRepository;
 use App\Service\CollectionService;
 use App\Service\Mailer;
 use App\Service\Maintenance;
+use App\Service\Translator;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -52,7 +53,7 @@ try {
     $maintenance = new Maintenance(
         new MaintenanceRepository($db),
         new LoginAttemptRepository($db),
-        new CollectionService(new DemoTreeRepository(), new TreeRepository(), new UserStateRepository(), new SensorRepository()),
+        static fn (Translator $translator): CollectionService => new CollectionService(new DemoTreeRepository(), new TreeRepository(), new UserStateRepository(), new SensorRepository(), $translator),
         Mailer::fromEnv(),
         rtrim((string) (getenv('APP_URL') ?: 'http://localhost:8080'), '/'),
         $log,

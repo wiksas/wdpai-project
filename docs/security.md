@@ -26,7 +26,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 ## Dowody
 
 ### 1. Hashowanie haseł Argon2id
-- **Kod:** `src/Service/AuthService.php`: `HASH_ALGORITHM = PASSWORD_ARGON2ID` (l. 30), `register()` i `password_hash()` (l. 126), `attempt()` z `password_needs_rehash()` (l. 109-110) przelicza starsze hashe (bcrypt konta demonstracyjnego) przy logowaniu.
+- **Kod:** `src/Service/AuthService.php`: `HASH_ALGORITHM = PASSWORD_ARGON2ID` (l. 30), `register()` i `password_hash()` (l. 127), `attempt()` z `password_needs_rehash()` (l. 110-111) przelicza starsze hashe (bcrypt konta demonstracyjnego) przy logowaniu.
 - **Pokaz:** `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select login, left(password_hash, 30) from users"'`: hasła zaczynają się od `$argon2id$`, nigdzie nie ma jawnego hasła.
 
 ### 2. Zapytania parametryzowane
@@ -34,7 +34,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** w panelu administratora wpisz w wyszukiwarkę `' OR 1=1 --` albo `%`: lista pokazuje „Żadne konto nie pasuje”, zapytanie nie zmienia znaczenia. `curl -s -b cj.txt "http://localhost:8080/api/collection?q=%27%20OR%201%3D1--" -H "X-Requested-With: fetch"` zwraca pustą listę.
 
 ### 3. Walidacja wejścia po stronie serwera
-- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 15, e-mail `FILTER_VALIDATE_EMAIL` l. 65), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 123, hasło 8-128 znaków l. 132), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
+- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 15, e-mail `FILTER_VALIDATE_EMAIL` l. 65), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 128, hasło 8-128 znaków l. 137), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
 - **Pokaz:** `curl -s -c cj2.txt http://localhost:8080/register` po token, potem POST z `login=A&email=zly&password=123`: strona wraca z listą błędów (bez JS, z wyłączoną walidacją przeglądarki).
 
 ### 4. Kodowanie wyjścia (XSS)
@@ -50,7 +50,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** `curl -sI http://localhost:8080/login | grep -i set-cookie` → `KOMOREBI_SID=…; path=/; HttpOnly; SameSite=Lax` (na HTTPS także `secure`). W DevTools: `document.cookie` nie pokazuje `KOMOREBI_SID`.
 
 ### 7. Regeneracja ID sesji
-- **Kod:** `AuthService::signIn()` → `Session::regenerate()` (`src/Service/AuthService.php` l. 144, `src/Service/Session.php` l. 43, `session_regenerate_id(true)`), dzięki `use_strict_mode` serwer nie przyjmuje identyfikatora podrzuconego przez napastnika (session fixation).
+- **Kod:** `AuthService::signIn()` → `Session::regenerate()` (`src/Service/AuthService.php` l. 145, `src/Service/Session.php` l. 43, `session_regenerate_id(true)`), dzięki `use_strict_mode` serwer nie przyjmuje identyfikatora podrzuconego przez napastnika (session fixation).
 - **Pokaz:** zanotuj `KOMOREBI_SID` z `GET /login` (plik `cj.txt`), zaloguj się, porównaj: po logowaniu wartość jest inna.
 
 ### 8. Wygasanie sesji
@@ -102,11 +102,11 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** `docker compose stop db`, otwórz `/collection`: czytelna strona „Baza danych chwilowo nie odpowiada” bez stosu wywołań i SQL; szczegóły tylko w `docker compose logs php`. Potem `docker compose start db`.
 
 ### 20. Ochrona przed enumeracją kont
-- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” (klucz `auth.login.invalid` w `lang/*.php`) dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 65-67); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 94-95), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
+- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” (klucz `auth.login.invalid` w `lang/*.php`) dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 66-68); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 95-96), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
 - **Pokaz:** logowanie `nieistnieje`/`x` i `hodowca`/`x`: identyczny komunikat i zbliżony czas (`curl -w '%{time_total}'`).
 
 ### 21. Jednorazowe tokeny e-mail (SHA-256)
-- **Kod:** `EmailVerification::send()` (32 losowe bajty, w bazie `hash('sha256', $token)`, `src/Service/EmailVerification.php` l. 40), `verify()` szuka po skrócie (l. 69), token ważny 24 h i usuwany po użyciu; tabela `email_verifications.token_hash` (`docker/db/03-email-verification.sql` l. 22).
+- **Kod:** `EmailVerification::send()` (32 losowe bajty, w bazie `hash('sha256', $token)`, `src/Service/EmailVerification.php` l. 40), `verify()` szuka po skrócie (l. 71), token ważny 24 h i usuwany po użyciu; tabela `email_verifications.token_hash` (`docker/db/03-email-verification.sql` l. 22).
 - **Pokaz:** zarejestruj konto, otwórz link z Mailpit (`http://localhost:8025`), otwórz go drugi raz: strona „Link nie działa”. W bazie `select token_hash from email_verifications` widać tylko 64-znakowe skróty.
 
 ### 22. Tokeny urządzeń jako skrót

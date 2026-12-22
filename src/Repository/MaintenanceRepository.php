@@ -24,12 +24,12 @@ final class MaintenanceRepository
     /**
      * Aktywne konta z potwierdzonym adresem, które dziś nie dostały jeszcze przypomnienia.
      *
-     * @return list<array{id: int, name: string, email: string}>
+     * @return list<array{id: int, name: string, email: string, language: string}>
      */
     public function usersToRemind(string $today): array
     {
         $statement = $this->db->prepare(
-            'SELECT u.id, u.name, u.email FROM users u
+            'SELECT u.id, u.name, u.email, u.language FROM users u
              LEFT JOIN reminder_log r ON r.user_id = u.id AND r.sent_on = :today
              WHERE u.email_verified_at IS NOT NULL AND u.blocked_at IS NULL AND r.user_id IS NULL
              ORDER BY u.id',
@@ -37,7 +37,7 @@ final class MaintenanceRepository
         $statement->execute(['today' => $today]);
 
         return array_map(
-            static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'email' => (string) $row['email']],
+            static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'email' => (string) $row['email'], 'language' => (string) $row['language']],
             $statement->fetchAll(),
         );
     }

@@ -11,6 +11,7 @@ use App\Service\AuthService;
 use App\Service\LoginThrottle;
 use App\Service\MailerException;
 use App\Service\RegistrationRules;
+use App\Service\Translator;
 
 class AuthController extends AppController
 {
@@ -79,6 +80,10 @@ class AuthController extends AppController
         }
 
         $throttle->clear($login);
+        // Tylko świadomy wybór: nowa przeglądarka bez ciasteczka nie zmienia języka zapisanego na koncie.
+        if (isset($_COOKIE[Translator::COOKIE])) {
+            $this->auth()->rememberLanguage($this->translator()->language());
+        }
         $this->redirect($this->nextPath() ?? '/collection');
     }
 

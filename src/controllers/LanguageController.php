@@ -26,6 +26,8 @@ class LanguageController extends AppController
             'samesite' => 'Lax',
         ]);
 
+        $this->auth()->rememberLanguage($language);
+
         $back = $_POST['_back'] ?? '/';
         $this->redirect(is_string($back) ? $back : '/');
     }

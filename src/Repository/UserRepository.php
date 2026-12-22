@@ -16,7 +16,7 @@ final class UserRepository
 {
     private const UNIQUE_VIOLATION = '23505';
 
-    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at';
+    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at, language';
 
     public function __construct(private readonly PDO $db)
     {
@@ -68,15 +68,15 @@ final class UserRepository
      *
      * @param list<string> $species
      */
-    public function create(string $login, string $name, string $email, string $passwordHash, string $level, array $species): User
+    public function create(string $login, string $name, string $email, string $passwordHash, string $level, array $species, string $language): User
     {
         $this->db->beginTransaction();
 
         try {
             $statement = $this->db->prepare(
-                'INSERT INTO users (login, email, name, password_hash, level) VALUES (:login, :email, :name, :hash, :level) RETURNING id',
+                'INSERT INTO users (login, email, name, password_hash, level, language) VALUES (:login, :email, :name, :hash, :level, :language) RETURNING id',
             );
-            $statement->execute(['login' => $login, 'email' => $email, 'name' => $name, 'hash' => $passwordHash, 'level' => $level]);
+            $statement->execute(['login' => $login, 'email' => $email, 'name' => $name, 'hash' => $passwordHash, 'level' => $level, 'language' => $language]);
             $id = (int) $statement->fetchColumn();
 
             $insertSpecies = $this->db->prepare('INSERT INTO user_species (user_id, species) VALUES (:id, :species)');
@@ -110,6 +110,13 @@ final class UserRepository
 
         $statement = $this->db->prepare('UPDATE users SET last_login_at = now() WHERE id = :id');
         $statement->execute(['id' => $id]);
+    }
+
+    /** Język, w którym konto dostaje e-maile. */
+    public function setLanguage(int $id, string $language): void
+    {
+        $statement = $this->db->prepare('UPDATE users SET language = :language WHERE id = :id AND language <> :current');
+        $statement->execute(['id' => $id, 'language' => $language, 'current' => $language]);
     }
 
     /** Potwierdza adres e-mail (link z wiadomości). Nie nadpisuje daty wcześniejszego potwierdzenia. */

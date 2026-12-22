@@ -40,12 +40,12 @@ final class EmailVerification
         $this->tokens->replace($user->id, hash('sha256', $token), self::TTL_SECONDS);
 
         $link = rtrim($this->appUrl, '/') . '/verify-email?token=' . $token;
-        $message = EmailTemplate::verification($user->name, $user->login, $link);
+        $message = EmailTemplate::verification($user->name, $user->login, $link, new Translator($user->language));
 
         try {
             $this->mailer->send(
                 $user->email,
-                'Potwierdź adres e-mail w KOMOREBI',
+                $message['subject'],
                 $message['text'],
                 $message['html'],
                 EmailTemplate::INLINE_IMAGES,

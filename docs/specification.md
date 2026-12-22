@@ -90,6 +90,7 @@ erDiagram
         timestamptz created_at
         timestamptz last_login_at
         timestamptz email_verified_at "NULL = niepotwierdzony"
+        varchar language "język e-maili: pl | en"
     }
     user_species {
         int user_id FK

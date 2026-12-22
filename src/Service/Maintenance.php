@@ -19,10 +19,14 @@ final class Maintenance
     /** @var callable(string): void */
     private $log;
 
+    /**
+     * @param \Closure(Translator): CollectionService $collectionFor kolekcja z opisami w języku odbiorcy
+     * @param callable(string): void $log
+     */
     public function __construct(
         private readonly MaintenanceRepository $repository,
         private readonly LoginAttemptRepository $attempts,
-        private readonly CollectionService $collection,
+        private readonly \Closure $collectionFor,
         private readonly Mailer $mailer,
         private readonly string $appUrl,
         callable $log,
@@ -76,9 +80,13 @@ final class Maintenance
         $sent = 0;
         $failed = 0;
 
+        $collections = [];
+
         foreach ($this->repository->usersToRemind($today) as $user) {
+            $translator = new Translator($user['language']);
+            $collection = $collections[$translator->language()] ??= ($this->collectionFor)($translator);
             $thirsty = array_values(array_filter(
-                $this->collection->all($user['id']),
+                $collection->all($user['id']),
                 static fn (array $tree): bool => $tree['action'] !== null && $tree['actionType'] === 'water',
             ));
             if ($thirsty === [] || !$this->repository->markReminded($user['id'], $today, count($thirsty))) {
@@ -86,8 +94,8 @@ final class Maintenance
             }
 
             try {
-                $message = EmailTemplate::watering($user['name'], $thirsty, $this->appUrl);
-                $this->mailer->send($user['email'], 'Drzewka czekają na podlanie | KOMOREBI', $message['text'], $message['html'], EmailTemplate::INLINE_IMAGES);
+                $message = EmailTemplate::watering($user['name'], $thirsty, $this->appUrl, $translator);
+                $this->mailer->send($user['email'], $message['subject'], $message['text'], $message['html'], EmailTemplate::INLINE_IMAGES);
                 $sent++;
             } catch (MailerException $exception) {
                 $this->repository->forgetReminder($user['id'], $today);

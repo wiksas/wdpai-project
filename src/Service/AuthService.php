@@ -124,7 +124,7 @@ final class AuthService
      */
     public function register(string $login, string $name, string $email, string $password, string $level, array $species): User
     {
-        return $this->users->create($login, $name, $email, password_hash($password, self::HASH_ALGORITHM), $level, $species);
+        return $this->users->create($login, $name, $email, password_hash($password, self::HASH_ALGORITHM), $level, $species, ($this->translator ?? new Translator())->language());
     }
 
     public function emailTaken(string $email): bool
@@ -149,6 +149,15 @@ final class AuthService
         $this->session->set(self::LAST_SEEN_AT_KEY, $now);
         (new Csrf($this->session))->rotate();
         $this->resolved = false;
+    }
+
+    /** Zapisuje na koncie zalogowanego język wybrany w interfejsie, żeby e-maile przychodziły w tym samym; dla gościa nic nie robi. */
+    public function rememberLanguage(string $language): void
+    {
+        $user = $this->currentUser();
+        if ($user !== null) {
+            $this->users->setLanguage($user['id'], $language);
+        }
     }
 
     /**

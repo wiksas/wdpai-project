@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Service\EmailTemplate;
+use App\Service\Translator;
 use Tests\TestCase;
 
 final class EmailTemplateTest extends TestCase
@@ -40,6 +41,23 @@ final class EmailTemplateTest extends TestCase
     {
         $this->assertStringContains('1 drzewko czeka dziś', EmailTemplate::watering('Jan', [self::tree()], '')['text']);
         $this->assertStringContains('5 drzewek czeka dziś', EmailTemplate::watering('Jan', array_fill(0, 5, self::tree()), '')['text']);
+    }
+
+    public function testEnglishMailsHaveNoPolishText(): void
+    {
+        $english = new Translator('en');
+        $tree = ['statusLabel' => 'Needs action'] + self::tree();
+        $verification = EmailTemplate::verification('Jan', 'jan.k', 'https://example.com/verify-email?token=abc', $english);
+        $one = EmailTemplate::watering('Jan', [$tree], 'https://example.com', $english);
+        $two = EmailTemplate::watering('Jan', [$tree, $tree], 'https://example.com', $english);
+
+        $this->assertStringContains('Confirm your email', $verification['subject']);
+        $this->assertStringContains('<html lang="en">', $verification['html']);
+        $this->assertStringContains('1 tree needs water today', $one['text']);
+        $this->assertStringContains('2 trees need water today', $two['html']);
+        foreach ([$verification, $one, $two] as $mail) {
+            $this->assertSame(0, preg_match('/[ąćęłńóśźż]|\bemail\.\w+\./iu', implode(' ', $mail)));
+        }
     }
 
     public function testUserTextIsEscaped(): void

@@ -26,6 +26,7 @@ final class UserTest extends TestCase
             'level' => 'enthusiast',
             'email_verified_at' => '2026-05-04 10:00:00',
             'blocked_at' => null,
+            'language' => 'en',
         ], ['Klon palmowy', 'Sosna drobnokwiatowa']);
     }
 
@@ -39,6 +40,7 @@ final class UserTest extends TestCase
         $this->assertSame(self::HASH, $user->passwordHash);
         $this->assertTrue($user->verified);
         $this->assertFalse($user->blocked);
+        $this->assertSame('en', $user->language);
         $this->assertSame(['Klon palmowy', 'Sosna drobnokwiatowa'], $user->species);
     }
 

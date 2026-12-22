@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Support\PolishDate;
-
 /**
- * Treść e-maili KOMOREBI (tekst i HTML) we wspólnym układzie ze znakiem marki.
+ * Treść e-maili KOMOREBI (temat, tekst i HTML) we wspólnym układzie ze znakiem marki; teksty z `lang/<język>/email.php`.
  * Klienty poczty nie znają zmiennych CSS, flexboksa ani SVG, stąd tabele, style inline i kolory palety `--p-*` wpisane wprost.
  */
 final class EmailTemplate
@@ -27,63 +25,68 @@ final class EmailTemplate
     private const SANS = "'Zen Kaku Gothic New','Helvetica Neue',Arial,sans-serif";
 
     /**
-     * @return array{text: string, html: string}
+     * @return array{subject: string, text: string, html: string}
      */
-    public static function verification(string $name, string $login, string $link): array
+    public static function verification(string $name, string $login, string $link, Translator $translator = new Translator()): array
     {
-        $text = "Cześć {$name},\n\n"
-            . "dziękujemy za założenie konta w KOMOREBI (login: {$login}).\n"
-            . "Aby je aktywować, otwórz link poniżej:\n\n"
-            . "{$link}\n\n"
-            . "Link działa 24 godziny i można go użyć raz.\n"
-            . "Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.\n\n"
-            . "KOMOREBI, dziennik opiekuna bonsai\n";
+        $t = static fn (string $key): string => $translator->t('email.verification.' . $key);
 
-        // „e-mail” bez zawijania: przeglądarki łamią wiersz po łączniku.
-        $email = '<span style="white-space:nowrap;">e-mail</span>';
+        $text = $translator->t('email.verification.intro', ['name' => $name, 'login' => $login]) . "\n\n"
+            . "{$link}\n\n"
+            . $t('expiry') . "\n"
+            . $t('ignore') . "\n\n"
+            . $translator->t('email.signature') . "\n";
+
         $html = self::layout(
-            'Potwierdź adres e-mail',
-            'Jedno kliknięcie i możesz się zalogować. Link działa 24 godziny.',
-            self::heading('Potwierdź adres ' . $email)
-            . self::paragraph('Cześć ' . self::e($name) . ', dziękujemy za założenie konta. Twój login to <strong style="color:' . self::INK . ';">' . self::e($login) . '</strong>. Potwierdź adres, aby się zalogować.')
-            . self::button('Potwierdź adres e-mail', $link, self::INK)
-            . self::note('Link działa 24 godziny i można go użyć raz. Jeśli przycisk nie działa, skopiuj adres:<br>'
+            $translator,
+            $t('title'),
+            $t('preheader'),
+            // „e-mail” bez zawijania: przeglądarki łamią wiersz po łączniku.
+            self::heading(str_replace('e-mail', '<span style="white-space:nowrap;">e-mail</span>', self::e($t('title'))))
+            . self::paragraph($translator->html('email.verification.intro', [
+                'name' => self::e($name),
+                'login' => '<strong style="color:' . self::INK . ';">' . self::e($login) . '</strong>',
+            ]))
+            . self::button($t('button'), $link, self::INK)
+            . self::note(self::e($t('expiry') . ' ' . $t('fallback')) . '<br>'
                 . '<a href="' . self::e($link) . '" style="color:' . self::MOSS . ';word-break:break-all;">' . self::e($link) . '</a>'),
-            'Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.',
+            $t('ignore'),
         );
 
-        return ['text' => $text, 'html' => $html];
+        return ['subject' => $t('subject'), 'text' => $text, 'html' => $html];
     }
 
     /**
-     * @param non-empty-list<array<string, mixed>> $trees okazy z `CollectionService::all()`
-     * @return array{text: string, html: string}
+     * @param non-empty-list<array<string, mixed>> $trees okazy z `CollectionService::all()` w tym samym języku co `$translator`
+     * @return array{subject: string, text: string, html: string}
      */
-    public static function watering(string $name, array $trees, string $appUrl): array
+    public static function watering(string $name, array $trees, string $appUrl, Translator $translator = new Translator()): array
     {
+        $t = static fn (string $key, array $params = []): string => $translator->t('email.watering.' . $key, $params);
         $url = $appUrl . '/collection';
-        $count = count($trees);
-        $title = $count . ' ' . PolishDate::plural($count, 'drzewko czeka', 'drzewka czekają', 'drzewek czeka') . ' dziś na wodę';
+        $title = $t('title', ['count' => count($trees)]);
 
         $lines = '';
         $rows = '';
         foreach ($trees as $tree) {
-            $lines .= sprintf("- %s: %s, wilgotność podłoża %d%%\n", $tree['name'], $tree['statusLabel'], $tree['moisture']);
-            $rows .= self::treeRow($tree, $appUrl);
+            $lines .= sprintf("- %s: %s, %s %d%%\n", $tree['name'], $tree['statusLabel'], $t('moisture'), $tree['moisture']);
+            $rows .= self::treeRow($tree, $appUrl, $t('moisture'));
         }
 
-        $text = "Cześć {$name},\n\n{$title}:\n{$lines}\nZapisz podlanie w kolekcji: {$url}\n\nKOMOREBI, dziennik opiekuna bonsai\n";
+        $intro = $t('intro', ['name' => $name]);
+        $text = "{$title}:\n{$lines}\n{$intro}\n\n{$t('button')}: {$url}\n\n{$translator->t('email.signature')}\n";
         $html = self::layout(
+            $translator,
             $title,
             implode(', ', array_map(static fn (array $tree): string => $tree['name'] . ' ' . $tree['moisture'] . '%', $trees)),
             self::heading(self::e($title))
-            . self::paragraph('Cześć ' . self::e($name) . ', przed podlaniem sprawdź podłoże palcem. Potem zapisz podlanie, żeby stan drzewka i harmonogram były aktualne.')
+            . self::paragraph(self::e($intro))
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">' . $rows . '</table>'
-            . self::button('Zapisz podlanie', $url, self::CLAY),
-            'Przypomnienie przychodzi rano, tylko gdy któreś drzewko z Twojej kolekcji czeka na wodę.',
+            . self::button($t('button'), $url, self::CLAY),
+            $t('footer'),
         );
 
-        return ['text' => $text, 'html' => $html];
+        return ['subject' => $t('subject'), 'text' => $text, 'html' => $html];
     }
 
     /**
@@ -91,7 +94,7 @@ final class EmailTemplate
      *
      * @param array<string, mixed> $tree
      */
-    private static function treeRow(array $tree, string $appUrl): string
+    private static function treeRow(array $tree, string $appUrl, string $moistureLabel): string
     {
         $percent = max(0, min(100, (int) $tree['moisture']));
         $border = 'border-top:1px solid ' . self::LINEN . ';';
@@ -108,7 +111,7 @@ final class EmailTemplate
             . '<br><span style="font-family:' . self::SANS . ';font-size:14px;line-height:1.6;color:' . self::CLAY . ';">' . self::e((string) $tree['statusLabel']) . '</span></td>'
             . '<td align="right" valign="top" style="' . $border . 'padding:16px 0 10px;white-space:nowrap;">'
             . '<span style="font-family:' . self::SERIF . ';font-size:24px;line-height:1.2;color:' . self::CLAY . ';">' . $percent . '%</span>'
-            . '<br><span style="font-family:' . self::SANS . ';font-size:12px;line-height:1.6;color:' . self::GRAPHITE . ';">wilgotność podłoża</span></td>'
+            . '<br><span style="font-family:' . self::SANS . ';font-size:12px;line-height:1.6;color:' . self::GRAPHITE . ';">' . self::e($moistureLabel) . '</span></td>'
             . '</tr><tr><td colspan="2" style="padding:0 0 18px;">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' . $bar . '</tr></table>'
             . '</td></tr>';
@@ -117,11 +120,11 @@ final class EmailTemplate
     /**
      * @param string $content gotowy HTML; pozostałe parametry to zwykły tekst
      */
-    private static function layout(string $title, string $preheader, string $content, string $footer): string
+    private static function layout(Translator $translator, string $title, string $preheader, string $content, string $footer): string
     {
         $table = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
 
-        return '<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        return '<!DOCTYPE html><html lang="' . $translator->language() . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="color-scheme" content="light"><title>' . self::e($title) . '</title></head>'
             . '<body style="margin:0;padding:0;background:' . self::PAPER . ';">'
             // Podgląd na liście wiadomości obok tematu.
@@ -135,7 +138,7 @@ final class EmailTemplate
             . '</tr></table></td></tr>'
             . '<tr><td bgcolor="#ffffff" style="padding:36px 32px;background:#ffffff;border:1px solid ' . self::LINEN . ';border-radius:12px;">' . $content . '</td></tr>'
             . '<tr><td style="padding:20px 0 0;font-family:' . self::SANS . ';font-size:13px;line-height:1.6;color:' . self::GRAPHITE . ';">'
-            . self::e($footer) . '<br>KOMOREBI, dziennik opiekuna bonsai</td></tr>'
+            . self::e($footer) . '<br>' . self::e($translator->t('email.signature')) . '</td></tr>'
             . '</table></td></tr></table></body></html>';
     }
 
