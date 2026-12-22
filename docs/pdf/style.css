@@ -55,7 +55,7 @@ html::before { display: none !important; }
 .opener { position: relative; height: var(--h); margin: 0 -56px; overflow: hidden; }
 .opener--paper { background: var(--c-surface-high); }
 .opener--sky { background: var(--c-sky); }
-.opener--ink { color-scheme: dark; background: var(--p-ink); }
+.opener--ink { color-scheme: dark; background: var(--c-surface); }
 .opener__text { position: absolute; bottom: 36px; left: 56px; width: 262px; }
 .opener__text p { margin-top: 12px; font-size: 14.5px; color: var(--c-on-surface-variant); }
 .opener .shot { position: absolute; }

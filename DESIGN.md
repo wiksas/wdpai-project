@@ -47,7 +47,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Strona glowna ma jedno zdjecie na sekcje i kazde cos mowi: hero (temat), korzenie (przelanie), trzy style. Obok nich sa prawdziwe ekrany aplikacji (`public/images/app/<ekran>-<jezyk>-<motyw>.webp`), bo gosc musi zobaczyc, co dostaje. Po zmianie wygladu kolekcji albo harmonogramu zrob je ponownie na koncie `hodowca` (1200 x 840 px i 390 x 740 px).
 - WebP, co najmniej 2x szerokosci wyswietlania. Zrodlo: Wikimedia Commons (CC0, domena publiczna, CC BY); autor i licencja trafiaja do listy w `components/site-footer.html.php`.
 - Plansza projektu (kolory z udzialami, kroje, ekrany): `docs/mockup/komorebi-mockup.pdf`, zrodlo `docs/mockup/index.html`.
-- Historyjki uzytkownika i przypadki uzycia w PDF: `docs/user-stories/komorebi-user-stories.pdf`, `docs/use-cases/komorebi-use-cases.pdf`. Tresc zmieniaj w `docs/user-stories.md` i `docs/use-cases.md`, potem uruchom `node docs/user-stories/build.mjs` i `node docs/use-cases/build.mjs` (wspolny wyglad: `docs/pdf/`). Kryteria maja kwadraty do odhaczenia, bo dzialaja jak zadania w harmonogramie; terakota oznacza odstepstwo od glownego przebiegu.
+- Historyjki uzytkownika i przypadki uzycia w PDF: `docs/user-stories/komorebi-user-stories.pdf`, `docs/use-cases/komorebi-use-cases.pdf`. Tresc zmieniaj w `docs/user-stories.md` i `docs/use-cases.md`, potem uruchom `node docs/user-stories/build.mjs` i `node docs/use-cases/build.mjs` (wspolny wyglad: `docs/pdf/`). Po zmianie wygladu aplikacji odswiez najpierw zrzuty README, planszy i PDF-ow: `node docs/pdf/capture.mjs`. Kryteria maja kwadraty do odhaczenia, bo dzialaja jak zadania w harmonogramie; terakota oznacza odstepstwo od glownego przebiegu.
 
 ## Kolekcja i harmonogram
 

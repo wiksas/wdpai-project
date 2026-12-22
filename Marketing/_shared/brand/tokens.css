@@ -4,7 +4,8 @@
     color-scheme: light dark;
 
     /* Paleta bazowa: każda barwa raz. Dzień i noc biorą z niej te same kolory, tylko zamienione miejscami
-       (tusz dnia jest tłem nocy). Komponenty używają ról `--c-*` niżej, nie palety. */
+       (sumi, tekst dnia, jest tłem nocy). Komponenty używają ról `--c-*` niżej, nie palety. */
+    --p-sumi: #141512;
     --p-ink: #072417;
     --p-pine: #1e3a2b;
     --p-forest: #2e4b3a;
@@ -42,24 +43,24 @@
     --c-tertiary-bright: light-dark(#fe9e77, var(--p-clay-light));
     --c-tertiary-on-dark: var(--p-clay-light);
 
-    /* Papier washi (jasny) i las nocą (ciemny): powierzchnie i tekst.
-       W ciemnym motywie karta (lowest) jest jaśniejsza od tła, żeby zachować „uniesienie”. */
-    --c-surface: light-dark(var(--p-paper), var(--p-ink));
-    --c-surface-bright: light-dark(#fcf9f5, #0a281a);
-    --c-surface-lowest: light-dark(var(--p-white), #0f2d20);
-    --c-surface-low: light-dark(#f5f3ee, #0b291c);
-    --c-surface-container: light-dark(#f0eee9, #163426);
-    --c-surface-high: light-dark(#eae8e3, var(--p-pine));
-    --c-surface-highest: light-dark(var(--p-linen), #274435);
-    --c-on-surface: light-dark(#1b1c19, var(--p-linen));
+    /* Papier washi (jasny) i tusz sumi (ciemny): powierzchnie i tekst. Nocne powierzchnie to sumi rozjaśniane stopniami,
+       prawie bez nasycenia: zieleń zostaje w akcentach. Karta (lowest) jest jaśniejsza od tła, żeby zachować „uniesienie”. */
+    --c-surface: light-dark(var(--p-paper), var(--p-sumi));
+    --c-surface-bright: light-dark(#fcf9f5, #181916);
+    --c-surface-lowest: light-dark(var(--p-white), #1d1e1b);
+    --c-surface-low: light-dark(#f5f3ee, #191a17);
+    --c-surface-container: light-dark(#f0eee9, #252622);
+    --c-surface-high: light-dark(#eae8e3, #2b2c28);
+    --c-surface-highest: light-dark(var(--p-linen), #363733);
+    --c-on-surface: light-dark(var(--p-sumi), var(--p-linen));
     --c-on-surface-variant: light-dark(var(--p-graphite), var(--p-lichen));
     --c-outline: light-dark(#5f6660, #8f978f);
-    --c-outline-variant: light-dark(var(--p-lichen), var(--p-forest));
-    --c-divider: light-dark(color-mix(in srgb, var(--p-lichen) 55%, transparent), color-mix(in srgb, var(--p-forest) 80%, transparent));
+    --c-outline-variant: light-dark(var(--p-lichen), var(--p-graphite));
+    --c-divider: light-dark(color-mix(in srgb, var(--p-lichen) 55%, transparent), color-mix(in srgb, var(--p-graphite) 75%, transparent));
 
     /* Ciemny pas sekcji (np. protokół ratunkowy): ciemny w obu motywach, w nocy o ton jaśniejszy od tła */
-    --c-band: light-dark(var(--p-ink), var(--p-pine));
-    --c-band-raised: light-dark(var(--p-pine), var(--p-forest));
+    --c-band: light-dark(var(--p-ink), #252622);
+    --c-band-raised: light-dark(var(--p-pine), #363733);
     --c-on-band: light-dark(var(--p-white), var(--p-linen));
     --c-on-band-variant: var(--p-sage);
 
@@ -78,7 +79,7 @@
     --c-sun: light-dark(#e0a43a, #f0c062);
     --c-needle-sunlit: light-dark(#7fa452, #9cc26a);
     --c-moon: light-dark(#8a7f5c, #f0e8cf);
-    --c-sky: light-dark(#e6efe4, #143439);
+    --c-sky: light-dark(#e6efe4, #1a242b);
 
     /* Krój: Noto Serif z Zen Old Mincho dla kanji; Zen Kaku Gothic New to jeden głos dla tekstu i kanji. */
     --font-serif: "Noto Serif", "Zen Old Mincho", Georgia, "Times New Roman", serif;
