@@ -35,7 +35,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 ## Znak marki
 
 - Znak laczy nazwe z drzewkiem: 木漏れ日 (komorebi) to slonce przeswitujace miedzy liscmi, wiec na bonsai w stylu moyogi male slonce zaglada miedzy gorna i prawa korone. Promienie wychodza ze slonca, ale widac je tylko w przeswitach (korony i pien je zaslaniaja), a czesci koron najblizej slonca jasnieja jak liscie pod swiatlo. Drzewko: zwezajacy sie pien w ksztalcie litery S (jedna bryla), trzy splaszczone korony w trojkacie nierownobocznym (szczyt, prawa, nizsza lewa), niska donica. Bez cieniowania, blyskow, galazek i faktury: kazda czesc ma jedna barwe (faktury koron, luki i linie, odrzucone, bo zasmiecaly sylwetke).
-- Barwy: tokeny rysunkow (`--c-bark`, `--c-needle`, `--c-pot`) plus dwa tokeny znaku: `--c-sun` (slonce, promienie z przezroczystoscia 0.3) i `--c-needle-sunlit` (liscie pod swiatlo). To ten sam wyjatek od palety co ilustracje: drzewko i swiatlo maja wygladac naturalnie, a zolc slonca nie pojawia sie poza znakiem. Kafelek ma papierowe tlo (`--c-surface-lowest`) z cienka linia, wiec zielen i terakota czytaja sie w obu motywach. Panel logowania jest ciemny w obu motywach, dlatego jego kafelek ma `color-scheme: light`.
+- Barwy: tokeny rysunkow (`--c-bark`, `--c-needle`, `--c-pot`) plus dwa tokeny znaku: `--c-sun` (slonce, promienie z przezroczystoscia 0.3) i `--c-needle-sunlit` (liscie pod swiatlo). To ten sam wyjatek od palety co ilustracje: drzewko i swiatlo maja wygladac naturalnie, a zolc slonca pojawia sie tylko w znaku i w przelaczniku motywu. Kafelek ma papierowe tlo (`--c-surface-lowest`) z cienka linia, wiec zielen i terakota czytaja sie w obu motywach. Panel logowania jest ciemny w obu motywach, dlatego jego kafelek ma `color-scheme: light`.
 - Zrodlo: `public/views/components/logo-mark.html.php` (SVG wpisany raz, wstawiany `include` w naglowkach, panelu bocznym, stopce i stronach logowania; kazdy egzemplarz dostaje losowe `id` przyciecia koron, bo znak bywa kilka razy na stronie), reguly `.logo-*` w sekcji 11 `style.css`. Ikona karty przegladarki `public/favicon.svg` ma te same ksztalty ze stalymi barwami wersji jasnej (nie czyta tokenow), wiec zmieniajac znak popraw oba pliki. Wersja do druku i prezentacji: `public/images/komorebi-logo.jpg` (1024 x 1024 px, tlo papieru `#fbf9f4`, eksport `favicon.svg`); po zmianie znaku wyeksportuj ja ponownie.
 - Czytelnosc: znak zajmuje caly kafelek 40 px z marginesem ok. 3 px; korony i donica sa duzymi, plaskimi bryłami, bo cienkie detale znikaja w tej skali (przy 16 px promienie zanikaja, a slonce zostaje jako zolta kropka przy koronach). Nie dodawaj mu cienia, poswiaty ani gradientu.
 
@@ -47,9 +47,12 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 
 ## Ruch
 
-- Odslanianie przy przewijaniu (sekcja 17 `style.css`) prowadzi wzrok do kolejnej sekcji; parallax tylko na stronie glownej.
-- Bez petli: zadnych pulsujacych kropek ani animacji bez wyzwalacza od uzytkownika.
-- Zmiana motywu: przenikanie przez View Transitions, wylaczone przy `prefers-reduced-motion`.
+- Im czesciej cos widac, tym mniej sie rusza: wcisniecie 160 ms, panele 200 ms, przejscie miedzy stronami 220 ms, skroty klawiaturowe i podpowiedzi wyszukiwarki bez animacji. Krzywe tylko z tokenow (`--ease-out`, `--ease-in-out`, `--ease-drawer`), nigdy `ease-in`.
+- Odslanianie przy przewijaniu (sekcja 17 `style.css`) prowadzi wzrok do kolejnej sekcji; parallax tylko na stronie glownej. W aplikacji po zalogowaniu przesuniecie jest krotsze (20 px), bo tam sie czyta i klika.
+- To, co uzytkownik moze kliknac dwa razy szybko (panele, toasty, przelaczniki), uzywa przejsc, a nie klatek kluczowych, zeby zawracalo z miejsca, w ktorym jest. Wyjscie jest krotsze niz wejscie.
+- Bez petli (wyjatek: wskaznik trwajacej pracy). Dzwonek dzwoni tylko, gdy przybylo powiadomien.
+- Zmiana motywu to komorebi: jasny motyw wpada na strone plamami swiatla jak miedzy liscmi, a ciemny gasi je, az ostatnia zniknie przy przelaczniku (sekcja 21 `style.css`, `switchTheme()` w `app.js`, 800 ms). Powod: rzadki moment, ktory opowiada nazwe marki.
+- `prefers-reduced-motion`: znika przesuwanie, zostaje przenikanie i kolor; motyw zmienia sie od razu.
 
 ## Tresc
 
@@ -60,5 +63,6 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 
 ## Motyw jasny i ciemny
 
+- Przelacznik to okienko z sosna ze znaku marki: w dzien slonce z lewej, w nocy ksiezyc i gwiazdy; slonce zachodzi za drzewko, a zza niego wschodzi ksiezyc. Barwy `--c-sun`, `--c-moon`, `--c-sky`, `--c-needle`, `--c-bark`; stan liczy zmienna `--night` (0 lub 1) z motywu na ekranie, wiec obrazek jest poprawny bez JS.
 - Domyslnie motyw systemu (`prefers-color-scheme`), zmieniany na zywo razem z ustawieniem komputera. Przelacznik (`components/theme-toggle.html.php`) wymusza motyw inny niz systemowy i zapisuje go w ciasteczku `theme` przez `POST /theme`; wybranie z powrotem motywu systemowego usuwa ciasteczko. Dziala bez JS, a `app.js` zmienia motyw bez przeladowania i zapisuje go tez w `localStorage` (`komorebi-theme`). Skrypt w `<head>` naklada zapisany motyw przed pierwszym renderem (bez migniecia), gdy serwer nie zna wyboru; wybor z ciasteczka ma pierwszenstwo i nadpisuje `localStorage`, otwarte karty przelaczaja sie razem przez zdarzenie `storage`.
 - Kazdy nowy styl sprawdz w obu motywach (kontrast WCAG AA: 4.5:1 tekst, 3:1 duzy tekst i ikony).

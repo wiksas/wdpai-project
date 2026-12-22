@@ -101,6 +101,10 @@
             window.location.href = '/login';
             throw new Error('session-expired');
         }
+        // Strona błędu (np. 503) nie ma szukanych fragmentów: wywołujący pokazuje komunikat albo przeładowuje stronę.
+        if (!response.ok) {
+            throw new Error(`http-${response.status}`);
+        }
 
         return new DOMParser().parseFromString(await response.text(), 'text/html');
     }
@@ -120,13 +124,9 @@
         return count;
     }
 
-    /** Uruchamia animację CSS przez klasę; przy ograniczonym ruchu kończy od razu. */
+    /** Uruchamia animację CSS przez klasę; przy ograniczonym ruchu nie czeka na jej koniec, a wariant bez przesunięć daje CSS. */
     function play(element, className) {
         if (!element) {
-            return Promise.resolve();
-        }
-
-        if (reduceMotion) {
             return Promise.resolve();
         }
 
@@ -134,12 +134,20 @@
         void element.offsetWidth;
         element.classList.add(className);
 
+        if (reduceMotion) {
+            return Promise.resolve();
+        }
+
         return new Promise((resolve) => {
-            const finish = () => {
+            // `animationend` dzieci bąbelkuje do elementu, więc liczy się tylko jego własna animacja.
+            const finish = (event) => {
+                if (event && event.target !== element) {
+                    return;
+                }
                 element.removeEventListener('animationend', finish);
                 resolve();
             };
-            element.addEventListener('animationend', finish, { once: true });
+            element.addEventListener('animationend', finish);
             setTimeout(finish, 600);
         });
     }
@@ -169,7 +177,6 @@
     }
 
     function dismissLater(element, delay) {
-        // Serwerowe toasty znikają animacją CSS; tu sprzątamy element po jej zakończeniu.
         setTimeout(() => {
             element.classList.add('is-leaving');
             setTimeout(() => element.remove(), 300);
@@ -180,6 +187,32 @@
 
     // Powiadomienia
     const notif = () => doc.querySelector('[data-notif]');
+    const UNREAD_KEY = 'komorebi-unread';
+
+    /** Dzwonek dzwoni tylko, gdy przybyło powiadomień od ostatniego razu w tej karcie, a nie przy każdym wejściu na stronę. */
+    function announceUnread(count) {
+        let known = null;
+        try {
+            known = sessionStorage.getItem(UNREAD_KEY);
+            sessionStorage.setItem(UNREAD_KEY, String(count));
+        } catch {
+            return;
+        }
+
+        if (known === null || count > Number(known)) {
+            const trigger = doc.querySelector('.notif__trigger');
+            trigger?.classList.remove('is-ringing');
+            if (trigger && count > 0) {
+                void trigger.offsetWidth;
+                trigger.classList.add('is-ringing');
+            }
+        }
+    }
+
+    if (notif()) {
+        const badge = doc.querySelector('[data-notif-count]');
+        announceUnread(badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0);
+    }
 
     function applyUnread(count) {
         const badge = doc.querySelector('[data-notif-count]');
@@ -190,12 +223,8 @@
 
         badge.textContent = count > 9 ? '9+' : String(count);
         badge.hidden = count <= 0;
-        if (count > 0) {
-            void badge.offsetWidth;
-            badge.style.animation = 'none';
-            void badge.offsetWidth;
-            badge.style.animation = '';
-        }
+        // Plakietka kończy się na „9+”, więc po przeładowaniu strony znana liczba też jest najwyżej 9.
+        announceUnread(Math.min(count, 9));
         summary?.setAttribute('aria-label', count > 0 ? t('app.notifications.labelUnread', { count }) : t('app.notifications.label'));
         doc.querySelector('[data-notif-read-all] button')?.toggleAttribute('disabled', count <= 0);
     }
@@ -216,8 +245,9 @@
             const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-notif]');
             const panel = host.querySelector('.notif__panel');
             const nextPanel = next?.querySelector('.notif__panel');
+            // Podmiana samej zawartości: nowy element panelu odegrałby wejście drugi raz.
             if (panel && nextPanel) {
-                panel.replaceWith(nextPanel);
+                panel.replaceChildren(...nextPanel.childNodes);
             }
 
             const nextBadge = next?.querySelector('[data-notif-count]');
@@ -385,10 +415,6 @@
         doc.querySelectorAll('[data-theme-form] button[name="theme"]').forEach((button) => {
             button.value = dark ? 'light' : 'dark';
             button.setAttribute('aria-pressed', String(dark));
-            const icon = button.querySelector('.ms');
-            if (icon) {
-                icon.textContent = dark ? 'light_mode' : 'dark_mode';
-            }
         });
     }
 
@@ -413,6 +439,78 @@
         syncThemeToggles();
     }
 
+    // Prześwity między liśćmi: położenie w ułamkach okna i końcowy promień w ułamkach jego przekątnej.
+    const LIGHT_SPOTS = [
+        [0.06, 0.14, 0.09], [0.17, 0.33, 0.13], [0.3, 0.12, 0.07], [0.37, 0.42, 0.1], [0.52, 0.24, 0.08],
+        [0.09, 0.62, 0.08], [0.24, 0.7, 0.12], [0.44, 0.74, 0.07], [0.58, 0.55, 0.11], [0.7, 0.33, 0.07],
+        [0.76, 0.72, 0.1], [0.9, 0.5, 0.08], [0.14, 0.93, 0.1], [0.35, 0.95, 0.08], [0.6, 0.92, 0.11],
+        [0.92, 0.9, 0.12], [0.02, 0.4, 0.06], [0.83, 0.1, 0.06],
+    ];
+
+    /**
+     * Klatki `clip-path` dla plam światła: jedna rośnie z przełącznika na całe okno, mniejsze zapalają się przed jej
+     * brzegiem, tym później, im dalej leżą. Promienie rosną liniowo od swojego startu, więc klatki są potrzebne
+     * tylko w chwilach startu; krzywą nadaje całej animacji `easing`.
+     */
+    function lightFrames(x, y) {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 2;
+        const diagonal = Math.hypot(width, height);
+        const spots = [{ x, y, radius: reach, start: 0 }, ...LIGHT_SPOTS.map(([left, top, size]) => {
+            const spot = { x: left * width, y: top * height, radius: size * diagonal };
+            return { ...spot, start: 0.5 * Math.min(1, Math.hypot(spot.x - x, spot.y - y) / reach) };
+        })];
+
+        return [...new Set([...spots.map((spot) => spot.start), 1])].sort((a, b) => a - b).map((offset) => ({
+            offset,
+            clipPath: `path("${spots.map((spot) => {
+                const r = Math.max(0.01, spot.radius * Math.max(0, (offset - spot.start) / (1 - spot.start))).toFixed(2);
+                return `M${(spot.x - r).toFixed(2)} ${spot.y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+            }).join('')}")`,
+        }));
+    }
+
+    let themeSwitch = null;
+
+    /** Zmienia motyw plamami światła od przełącznika; bez View Transitions i przy ograniczonym ruchu od razu. */
+    function switchTheme(theme, toggle) {
+        const dusk = effectiveTheme() === 'light';
+        root.dataset.themeSwitch = dusk ? 'dusk' : 'dawn';
+
+        if (!doc.startViewTransition || reduceMotion) {
+            applyTheme(theme);
+            void root.offsetWidth;
+            delete root.dataset.themeSwitch;
+            return;
+        }
+
+        const box = toggle.getBoundingClientRect();
+        const frames = lightFrames(box.left + box.width / 2, box.top + box.height / 2);
+        toggle.style.viewTransitionName = 'theme-toggle';
+
+        const transition = doc.startViewTransition(() => applyTheme(theme));
+        themeSwitch = transition;
+        transition.ready.then(() => {
+            root.animate(frames, {
+                duration: 800,
+                easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+                direction: dusk ? 'reverse' : 'normal',
+                fill: 'both',
+                pseudoElement: `::view-transition-${dusk ? 'old' : 'new'}(root)`,
+            });
+        }).catch(() => {
+            // Pominięte przejście (np. ukryta karta albo szybkie drugie kliknięcie): motyw i tak jest już zmieniony.
+        });
+        transition.finished.finally(() => {
+            // Drugie kliknięcie w trakcie zaczęło nową zmianę i ona sprząta po sobie.
+            if (themeSwitch === transition) {
+                delete root.dataset.themeSwitch;
+                toggle.style.viewTransitionName = '';
+            }
+        });
+    }
+
     // Skrypt w <head> już nałożył motyw z localStorage; tu tylko przyciski i druga karta.
     syncThemeToggles();
     window.addEventListener('storage', (event) => {
@@ -435,13 +533,7 @@
         // Wybór zgodny z systemem nie jest zapisywany: strona wraca do śledzenia ustawień komputera.
         const choice = next === (systemDark.matches ? 'dark' : 'light') ? 'system' : next;
 
-        // Płynne przenikanie motywów tam, gdzie przeglądarka ma View Transitions, a ruch nie jest ograniczony.
-        if (doc.startViewTransition && !reduceMotion) {
-            doc.startViewTransition(() => applyTheme(choice));
-        } else {
-            applyTheme(choice);
-        }
-
+        switchTheme(choice, form);
         storeTheme(choice);
         // Ciasteczko na serwerze trzyma ten sam wybór dla renderowania bez JS.
         const result = await post(form, { theme: choice });

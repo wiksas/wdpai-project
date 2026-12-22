@@ -59,6 +59,8 @@
     /* Znak marki: słońce między liśćmi (木漏れ日) i liście pod światło */
     --c-sun: light-dark(#e0a43a, #f0c062);
     --c-needle-sunlit: light-dark(#7fa452, #9cc26a);
+    --c-moon: light-dark(#8a7f5c, #f0e8cf);
+    --c-sky: light-dark(#e6efe4, #1d2c33);
 
     /* Krój: Noto Serif z Zen Old Mincho dla kanji; Zen Kaku Gothic New to jeden głos dla tekstu i kanji. */
     --font-serif: "Noto Serif", "Zen Old Mincho", Georgia, "Times New Roman", serif;
@@ -83,14 +85,32 @@
     --topbar-height: 80px;
     --bottom-nav-height: 72px;
 
+    /* Ruch: kolor i tło `--transition`; wejście i wyjście `--ease-out`; przesunięcie po ekranie `--ease-in-out`;
+       suwaki i panele `--ease-drawer`. Czasy: wciśnięcie 160 ms, małe panele 200 ms, interfejs do 300 ms
+       (wyjątki: toast 400 ms, pasek wartości 500 ms, rzadka zmiana motywu 800 ms). */
     --transition: 160ms ease;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --press: 160ms var(--ease-out);
+
+    /* Pora dnia przełącznika motywu: 0 = dzień, 1 = noc. Z motywu widocznego na ekranie, więc działa bez JS. */
+    --night: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --night: 1;
+    }
 }
 
 :root[data-theme="light"] {
+    --night: 0;
     color-scheme: light;
 }
 
 :root[data-theme="dark"] {
+    --night: 1;
     color-scheme: dark;
 }
 
@@ -339,15 +359,15 @@ input[type="range"],
     text-align: center;
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
-    transition: background-color var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition), opacity var(--transition), transform var(--press);
 }
 
 .btn .ms {
     font-size: 20px;
 }
 
-.btn:active:not(:disabled) {
-    transform: translateY(1px);
+.btn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
 }
 
 .btn:disabled,
@@ -438,7 +458,7 @@ input[type="range"],
     height: 44px;
     border-radius: var(--radius-md);
     color: var(--c-primary);
-    transition: background-color var(--transition), color var(--transition);
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
 }
 
 .icon-button .ms {
@@ -451,39 +471,94 @@ input[type="range"],
 
 .icon-button:active {
     background-color: var(--c-surface-high);
+    transform: scale(0.95);
 }
 
-/* Przełącznik motywu: przycisk-ikona. Wciśnięty (aria-pressed) = ciemny motyw włączony. */
+/* Przełącznik motywu: okienko z sosną ze znaku marki. W dzień z lewej świeci słońce, w nocy z prawej księżyc i gwiazdy;
+   po kliknięciu słońce zachodzi za drzewko, a zza niego wschodzi księżyc (i odwrotnie). Stan liczy `--night` (sekcja 1),
+   więc obrazek zgadza się z motywem także bez JS i przy motywie systemu. Przycisk ma 44 px wysokości, okienko 32 px. */
 .theme-toggle {
     display: flex;
     flex-shrink: 0;
 }
 
-.theme-toggle__button[aria-pressed="true"] {
-    background-color: var(--c-secondary-container);
-    color: var(--c-on-secondary-container);
+.theme-toggle__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    cursor: pointer;
 }
 
-.theme-toggle__button[aria-pressed="true"]:hover {
-    background-color: var(--c-surface-highest);
+.theme-toggle__scene {
+    display: block;
+    width: 60px;
+    height: 32px;
+    overflow: hidden;
+    background-color: var(--c-sky);
+    border: 1px solid var(--c-outline);
+    border-radius: var(--radius-full);
+    transition: background-color 400ms ease, border-color var(--transition), transform var(--press);
 }
 
-.theme-toggle__icon {
-    transition: transform 240ms ease;
+.theme-toggle__button:hover .theme-toggle__scene {
+    border-color: var(--c-primary);
 }
 
-.theme-toggle__button:hover .theme-toggle__icon {
-    transform: rotate(-24deg);
+.theme-toggle__button:active .theme-toggle__scene {
+    transform: scale(0.95);
+}
+
+.theme-toggle__sun,
+.theme-toggle__moon {
+    transition: transform 480ms var(--ease-in-out);
+}
+
+.theme-toggle__sun {
+    fill: var(--c-sun);
+    transform: translate(calc(var(--night) * 13px), calc(var(--night) * 24px));
+}
+
+.theme-toggle__moon {
+    fill: var(--c-moon);
+    transform: translate(calc((1 - var(--night)) * -13px), calc((1 - var(--night)) * 24px));
+}
+
+.theme-toggle__star {
+    fill: var(--c-moon);
+    opacity: var(--night);
+    transform: scale(calc(0.6 + 0.4 * var(--night)));
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+}
+
+/* Gwiazdy zapalają się po kolei, gdy księżyc już wschodzi; o świcie gasną od razu (mnożnik `--night` = 0). */
+.theme-toggle__star:nth-of-type(1) { transition-delay: calc(var(--night) * 220ms); }
+.theme-toggle__star:nth-of-type(2) { transition-delay: calc(var(--night) * 290ms); }
+.theme-toggle__star:nth-of-type(3) { transition-delay: calc(var(--night) * 340ms); }
+
+.theme-toggle__trunk {
+    fill: var(--c-bark);
+}
+
+.theme-toggle__crown {
+    fill: var(--c-needle);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .theme-toggle__icon {
+    .theme-toggle__scene,
+    .theme-toggle__sun,
+    .theme-toggle__moon,
+    .theme-toggle__star {
         transition: none;
     }
 }
 
 /* Przełącznik języka: dwa przyciski PL / EN w jednej rynience, jak zakładki logowania. Wybrany język ma to samo
-   szałwiowe tło co wciśnięty przełącznik motywu, więc oba ustawienia czyta się tak samo. Cel dotyku 44 px.
+   szałwiowe tło co aktywna zakładka. Cel dotyku 44 px.
    Tło wybranego języka to jeden suwak (`::before`), który przesuwa się pod drugi przycisk, zanim strona przeładuje się
    w nowym języku (app.js czeka na koniec ruchu), więc widać, co się zmieniło. */
 .lang-switch {
@@ -512,7 +587,7 @@ input[type="range"],
     width: calc((100% - 2px) / 2);
     background-color: var(--c-secondary-container);
     border-radius: var(--radius-md);
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 280ms var(--ease-drawer);
 }
 
 .lang-switch__group:has(.lang-switch__option:last-child[aria-current="true"])::before {
@@ -713,9 +788,11 @@ input[type="range"],
     height: 6px;
 }
 
+/* Pasek ma pełną szerokość i wysuwa się spod lewej krawędzi (`translate`), więc zmiana wartości nie przelicza układu. */
 .progress__bar {
     display: block;
-    width: var(--value, 0%);
+    width: 100%;
+    translate: calc(var(--value, 0%) - 100%) 0;
     height: 100%;
     border-radius: inherit;
     background-color: var(--c-primary);
@@ -1076,19 +1153,6 @@ input[type="range"],
     transform-origin: calc(100% - 20px) 0;
 }
 
-/* Otwarcie menu konta: panel wyrasta spod awatara, a pozycje wjeżdżają po kolei (jak panel powiadomień obok). */
-.user-menu[open] > .user-menu__panel {
-    animation: notif-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.user-menu[open] .user-menu__who,
-.user-menu[open] .user-menu__item {
-    animation: notif-item-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.user-menu[open] .user-menu__panel > a { animation-delay: 50ms; }
-.user-menu[open] .user-menu__panel > form .user-menu__item { animation-delay: 100ms; }
-
 .user-chip__chevron {
     transition: transform var(--transition);
 }
@@ -1421,8 +1485,6 @@ input[type="range"],
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     color: var(--c-on-surface);
-    transform-origin: 1.5rem 0;
-    animation: notif-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .search-panel[hidden],
@@ -1571,12 +1633,6 @@ input[type="range"],
     font-size: 20px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .search-panel {
-        animation: none;
-    }
-}
-
 .app-topbar__actions {
     display: flex;
     align-items: center;
@@ -1640,7 +1696,7 @@ input[type="range"],
 }
 
 /* 16. Responsywność powłoki */
-@media (max-width: 1240px) {
+@media (max-width: 1360px) {
     .site-header__inner {
         gap: 1.25rem;
     }
@@ -1652,9 +1708,16 @@ input[type="range"],
 
 /* Przełącznik języka w nagłówku tylko tam, gdzie mieści się obok linków i przycisków konta (także po polsku, z dłuższymi
    etykietami). Na pozostałych szerokościach ten sam przełącznik jest w stopce, a zalogowany ma go też w menu konta. */
-@media (min-width: 1025px) and (max-width: 1240px), (max-width: 640px) {
+@media (min-width: 1025px) and (max-width: 1240px), (max-width: 700px) {
     .site-header__lang {
         display: none;
+    }
+}
+
+@media (min-width: 1025px) and (max-width: 1100px) {
+    .site-header__inner {
+        gap: 0.75rem;
+        padding-inline: 32px;
     }
 }
 
@@ -1861,6 +1924,13 @@ input[type="range"],
     }
 }
 
+/* Gość: zostaje „Zaloguj się”; zakładanie konta prowadzi przycisk w treści strony i zakładka „Nowe konto” logowania. */
+@media (max-width: 600px) {
+    .site-header__auth .btn--primary {
+        display: none;
+    }
+}
+
 /* Paski górne (publiczny i aplikacji): znak, nazwa i przyciski w jednym rzędzie, te same odstępy i rozmiary. */
 @media (max-width: 480px) {
     .site-header__inner,
@@ -1892,11 +1962,6 @@ input[type="range"],
         gap: 0.25rem;
     }
 
-    /* Gość: zostaje „Zaloguj się”; zakładanie konta prowadzi przycisk w treści strony i zakładka „Nowe konto” logowania. */
-    .site-header__auth .btn--primary {
-        display: none;
-    }
-
     .site-header__auth .btn {
         padding-inline: 0.875rem;
     }
@@ -1917,7 +1982,6 @@ input[type="range"],
         :root {
             --sd-reveal: sd-reveal linear both;
             --sd-reveal-left: sd-reveal-left linear both;
-            --sd-turn: sd-turn linear both;
             /* Odsłanianie na ok. 40% wysokości ekranu: kończy się, gdy góra elementu dojedzie do ~60% okna. */
             --sd-range: cover 0% cover 40vh;
             /* Opóźnione warianty dla kolejnych elementów rzędu (efekt kaskady). */
@@ -1926,11 +1990,22 @@ input[type="range"],
             --sd-range-4: cover 6vh cover 52vh;
         }
 
+        /* Aplikacja po zalogowaniu to narzędzie: treść, którą się czyta i klika, przesuwa się krócej i szybciej staje. */
+        .app {
+            --sd-rise: 20px;
+            --sd-shrink: 1;
+            --sd-side: 14px;
+            --sd-range: cover 0% cover 22vh;
+            --sd-range-2: cover 1vh cover 24vh;
+            --sd-range-3: cover 2vh cover 26vh;
+            --sd-range-4: cover 3vh cover 28vh;
+        }
+
         /* Odsłanianie tylko ruchem, bez przenikania: półprzezroczysty tekst w dolnej części ekranu
            (i pod zgięciem przed przewinięciem) miał kontrast poniżej 4,5:1 (WCAG 1.4.3, audyt axe/Lighthouse). */
         @keyframes sd-reveal {
             from {
-                transform: translateY(48px) scale(0.97);
+                transform: translateY(var(--sd-rise, 48px)) scale(var(--sd-shrink, 0.97));
             }
 
             to {
@@ -1940,21 +2015,11 @@ input[type="range"],
 
         @keyframes sd-reveal-left {
             from {
-                transform: translateX(-28px);
+                transform: translateX(calc(-1 * var(--sd-side, 28px)));
             }
 
             to {
                 transform: none;
-            }
-        }
-
-        @keyframes sd-turn {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(50deg);
             }
         }
     }
@@ -2018,8 +2083,7 @@ input[type="range"],
 
     @supports (animation-timeline: view()) {
         .card,
-        .panel,
-        .not-found__card {
+        .panel {
             animation: var(--sd-reveal);
             animation-timeline: view();
             animation-range: var(--sd-range);
@@ -2039,12 +2103,12 @@ input[type="range"],
 
         /* Zapas przewijania, żeby ostatnie elementy mogły wjechać na miejsce i nie zostały przesunięte. */
         .app-content {
-            padding-bottom: max(4rem, 30vh);
+            padding-bottom: max(4rem, 16vh);
         }
 
         @media (max-width: 1024px) {
             .app-content {
-                padding-bottom: calc(var(--bottom-nav-height) + 2.5rem + 26vh);
+                padding-bottom: calc(var(--bottom-nav-height) + 2.5rem + 12vh);
             }
         }
     }
@@ -2056,19 +2120,15 @@ input[type="range"],
         :root {
             --sd-reveal-right: sd-reveal-right linear both;
             --sd-grow: sd-grow-x linear both;
-            --sd-pop: sd-pop linear both;
-            --sd-exit: sd-exit linear both;
             --sd-layer: sd-layer linear both;
             --sd-pan: sd-pan-y linear both;
-            --sd-clip: sd-clip-in linear both;
-            --sd-lag: sd-lag linear both;
             --sd-draw: sd-draw-y linear both;
         }
 
         /* Wsuwanie z prawej: tylko tam, gdzie jest margines (patrz media min-width: 1025px w stronach). */
         @keyframes sd-reveal-right {
             from {
-                transform: translateX(20px);
+                transform: translateX(var(--sd-side, 20px));
             }
 
             to {
@@ -2083,30 +2143,6 @@ input[type="range"],
 
             to {
                 transform: none;
-            }
-        }
-
-        @keyframes sd-pop {
-            from {
-                opacity: 0;
-                transform: scale(0.6);
-            }
-
-            to {
-                opacity: 1;
-                transform: none;
-            }
-        }
-
-        @keyframes sd-exit {
-            from {
-                opacity: 1;
-                transform: none;
-            }
-
-            to {
-                opacity: 0.15;
-                transform: translateY(-36px);
             }
         }
 
@@ -2132,28 +2168,6 @@ input[type="range"],
             }
         }
 
-        @keyframes sd-clip-in {
-            from {
-                clip-path: inset(0 0 100% 0);
-            }
-
-            to {
-                clip-path: inset(0 0 0 0);
-            }
-        }
-
-        @keyframes sd-lag {
-            from {
-                opacity: 1;
-                transform: none;
-            }
-
-            to {
-                opacity: 0.45;
-                transform: translateY(56px);
-            }
-        }
-
         @keyframes sd-draw-y {
             from {
                 transform: scaleY(0);
@@ -2162,18 +2176,6 @@ input[type="range"],
             to {
                 transform: none;
             }
-        }
-
-        .progress__bar {
-            transform-origin: 0 50%;
-            animation: var(--sd-grow);
-            animation-timeline: view();
-            animation-range: cover 0% cover 34vh;
-        }
-
-        /* Panel boczny sam jest kontenerem przewijania, więc jego pasek zostaje statyczny. */
-        .app-sidebar .progress__bar {
-            animation: none;
         }
     }
 }
@@ -2218,6 +2220,31 @@ input[type="range"],
     right: -10px;
     font-size: 300px;
     color: color-mix(in srgb, var(--c-primary) 6%, transparent);
+    animation: not-found-ink 1100ms var(--ease-out) backwards;
+}
+
+/* 迷 („zgubić drogę”): znak błądzi, znajduje miejsce, a tusz wysycha do tła. Raz, przy wejściu.
+   `translate` i `rotate` są osobne, więc nie kłócą się z `transform` paralaksy. */
+@keyframes not-found-ink {
+    from {
+        opacity: 0;
+        color: color-mix(in srgb, var(--c-primary) 22%, transparent);
+        translate: -56px 20px;
+        rotate: -12deg;
+    }
+
+    45% {
+        opacity: 1;
+        color: color-mix(in srgb, var(--c-primary) 16%, transparent);
+        translate: 10px -6px;
+        rotate: 3deg;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .not-found__card::before {
+        animation: fx-fade 240ms var(--ease-out) backwards;
+    }
 }
 
 @media (max-width: 768px) {
@@ -2253,9 +2280,9 @@ input[type="range"],
             --sd-y0: -40px;
             --sd-x1: -50px;
             --sd-y1: 50px;
-            animation: var(--sd-layer);
-            animation-timeline: --sd-notfound;
-            animation-range: cover 0% cover 100%;
+            animation: not-found-ink 1100ms var(--ease-out) backwards, var(--sd-layer);
+            animation-timeline: auto, --sd-notfound;
+            animation-range: normal, cover 0% cover 100%;
         }
     }
 }
@@ -2294,7 +2321,6 @@ input[type="range"],
     background-color: var(--c-tertiary);
     border-radius: var(--radius-full);
     box-shadow: 0 0 0 2px var(--c-surface);
-    animation: notif-badge-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .notif__badge[hidden] {
@@ -2317,8 +2343,36 @@ input[type="range"],
     transform-origin: calc(100% - 20px) 0;
 }
 
-.notif[open] > .notif__panel {
-    animation: notif-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* Panel powiadomień i menu konta wyrastają spod swojego przycisku i tam wracają. Przejścia, nie klatki kluczowe:
+   szybkie ponowne kliknięcie zawraca panel z miejsca, w którym jest. Zamykanie jest krótsze niż otwieranie. */
+.notif > .notif__panel,
+.user-menu > .user-menu__panel {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.notif[open] > .notif__panel,
+.user-menu[open] > .user-menu__panel {
+    opacity: 1;
+    transform: none;
+    transition-duration: 200ms;
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+    }
+}
+
+/* Zamknięta treść <details> zostaje widoczna do końca ruchu wyjścia (przeglądarki bez wsparcia zamykają od razu). */
+.notif::details-content,
+.user-menu::details-content {
+    transition: content-visibility 140ms allow-discrete;
+}
+
+.notif:not([open]) > .notif__panel,
+.user-menu:not([open]) > .user-menu__panel {
+    pointer-events: none;
 }
 
 .notif__head {
@@ -2368,7 +2422,7 @@ input[type="range"],
     align-items: start;
     padding: 14px 12px 14px 16px;
     border-bottom: 1px solid var(--c-divider);
-    transition: background-color var(--transition), opacity 300ms ease;
+    transition: background-color var(--transition);
 }
 
 .notif__item:last-child {
@@ -2378,16 +2432,6 @@ input[type="range"],
 .notif__item:hover {
     background-color: var(--c-surface-container);
 }
-
-.notif[open] .notif__item {
-    animation: notif-item-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.notif[open] .notif__item:nth-child(2) { animation-delay: 40ms; }
-.notif[open] .notif__item:nth-child(3) { animation-delay: 80ms; }
-.notif[open] .notif__item:nth-child(4) { animation-delay: 120ms; }
-.notif[open] .notif__item:nth-child(5) { animation-delay: 160ms; }
-.notif[open] .notif__item:nth-child(n + 6) { animation-delay: 200ms; }
 
 .notif__item.is-unread {
     background-color: var(--c-surface-low);
@@ -2469,7 +2513,7 @@ input[type="range"],
     inset: 18px;
     border-radius: 50%;
     background-color: var(--c-tertiary);
-    transition: transform 200ms ease, opacity 200ms ease;
+    transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 
 .notif__dot:hover:not(:disabled) {
@@ -2483,7 +2527,7 @@ input[type="range"],
 
 .notif__dot:disabled::after {
     opacity: 0;
-    transform: scale(0);
+    transform: scale(0.5);
 }
 
 .notif__empty {
@@ -2511,48 +2555,27 @@ input[type="range"],
     transition: transform var(--transition);
 }
 
-.notif__link:hover .ms {
-    transform: translateX(4px);
-}
-
-@keyframes notif-panel-in {
-    from {
-        opacity: 0;
-        transform: translateY(-10px) scale(0.96);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-@keyframes notif-item-in {
-    from {
-        opacity: 0;
-        transform: translateX(14px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
+@media (hover: hover) and (pointer: fine) {
+    .notif__link:hover .ms {
+        transform: translateX(4px);
     }
 }
 
 @keyframes notif-badge-pop {
     from {
-        transform: scale(0);
-    }
-
-    to {
-        transform: scale(1);
+        opacity: 0;
+        transform: scale(0.6);
     }
 }
 
-/* Dzwonek lekko „dzwoni”, gdy są nowe powiadomienia (raz, po wejściu na stronę). */
-.notif__trigger:has(.notif__badge:not([hidden])) > .ms {
+/* Dzwonek „dzwoni” tylko wtedy, gdy przybyło powiadomień (klasa z app.js), a nie przy każdym wejściu na stronę. */
+.notif__trigger.is-ringing > .ms {
     transform-origin: 50% 12%;
-    animation: notif-ring 900ms ease-in-out 600ms 1 both;
+    animation: notif-ring 700ms var(--ease-in-out) both;
+}
+
+.notif__trigger.is-ringing > .notif__badge {
+    animation: notif-badge-pop 240ms var(--ease-out) both;
 }
 
 @keyframes notif-ring {
@@ -2623,7 +2646,17 @@ input[type="range"],
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     pointer-events: auto;
-    animation: toast-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both, toast-out 320ms ease 4.2s forwards;
+    transition: opacity 400ms ease, transform 400ms ease;
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+}
+
+/* Bez JS toast znika sam; z JS robi to klasa `is-leaving`. */
+html:not(.js) .toast {
+    animation: toast-out 400ms ease 5s forwards;
 }
 
 .toast .ms {
@@ -2638,25 +2671,15 @@ input[type="range"],
 }
 
 .toast.is-leaving {
-    animation: toast-out 260ms ease forwards;
-}
-
-@keyframes toast-in {
-    from {
-        opacity: 0;
-        transform: translateY(16px) scale(0.96);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
+    opacity: 0;
+    transform: translateY(100%);
+    transition-duration: 240ms;
 }
 
 @keyframes toast-out {
     to {
         opacity: 0;
-        transform: translateY(8px) scale(0.98);
+        transform: translateY(100%);
         visibility: hidden;
     }
 }
@@ -2674,42 +2697,60 @@ input[type="range"],
     }
 }
 
+/* Ograniczony ruch: panele i toasty tylko blakną, nic się nie przesuwa. */
 @media (prefers-reduced-motion: reduce) {
-    .notif__badge,
-    .notif__trigger > .ms,
-    .notif[open] > .notif__panel,
-    .notif[open] .notif__item,
-    .user-menu[open] > .user-menu__panel,
-    .user-menu[open] .user-menu__who,
-    .user-menu[open] .user-menu__item {
+    .notif__trigger.is-ringing > .ms,
+    .notif__trigger.is-ringing > .notif__badge {
         animation: none;
+    }
+
+    .notif > .notif__panel,
+    .user-menu > .user-menu__panel,
+    .toast,
+    .toast.is-leaving {
+        transform: none;
+    }
+
+    .notif[open] > .notif__panel,
+    .user-menu[open] > .user-menu__panel,
+    .toast {
+        @starting-style {
+            transform: none;
+        }
+    }
+
+    html:not(.js) .toast {
+        animation-name: toast-fade;
     }
 
     .user-chip__chevron {
         transition: none;
     }
+}
 
-    .toast {
-        animation: none;
+@keyframes toast-fade {
+    to {
+        opacity: 0;
+        visibility: hidden;
     }
 }
 
 /* 19. Narzędzia animacji (klasy z app.js) i przejścia pasków */
+/* `backwards`: po końcu animacja puszcza element, więc jego późniejsze przejścia opacity i transform działają. */
 .fx-in {
-    animation: fx-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+    animation: fx-in 240ms var(--ease-out) backwards !important;
 }
 
 @keyframes fx-in {
     from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(8px);
     }
 }
 
-@keyframes fx-pop {
+@keyframes fx-fade {
     from {
         opacity: 0;
-        transform: scale(0.85);
     }
 }
 
@@ -2722,13 +2763,12 @@ input[type="range"],
 /* Paski wilgotności płynnie dochodzą do nowej wartości (np. po zarejestrowaniu podlania). */
 .progress__bar,
 .passport-meter__bar {
-    transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: translate 500ms var(--ease-out), background-color var(--transition);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fx-in,
-    .dash-tree__done {
-        animation: none !important;
+    .fx-in {
+        animation-name: fx-fade !important;
     }
 
     .progress__bar,
@@ -2756,19 +2796,58 @@ input[type="range"],
         animation-duration: 0s;
     }
 
+    /* Krótko, bo przejście między stronami widać kilkadziesiąt razy dziennie. */
     ::view-transition-old(root) {
-        animation: vt-out 0.2s ease-in both;
+        animation: vt-out 100ms var(--ease-out) both;
     }
 
     ::view-transition-new(root) {
-        animation: vt-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+        animation: vt-in 220ms var(--ease-out) both;
     }
 
     @keyframes vt-out {
-        to { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 0; }
     }
 
     @keyframes vt-in {
-        from { opacity: 0; transform: translateY(14px); }
+        from { opacity: 0; transform: translateY(8px); }
     }
+}
+
+/* 21. Zmiana motywu: komorebi */
+/* `app.js` ustawia `data-theme-switch` na czas zmiany: `dawn` (jasny motyw wpada plamami światła jak przez liście)
+   albo `dusk` (plamy starego, jasnego motywu gasną, ostatnia przy przełączniku). Kształt plam animuje app.js (`clip-path`).
+   Paski i panel boczny należą wtedy do jednego obrazu strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód. */
+html[data-theme-switch] :is(.app-sidebar, .app-topbar, .bottom-nav, .site-header) {
+    view-transition-name: none;
+}
+
+html[data-theme-switch]::view-transition {
+    pointer-events: none;
+}
+
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html[data-theme-switch="dusk"]::view-transition-old(root) {
+    z-index: 1;
+}
+
+html[data-theme-switch]::view-transition-group(theme-toggle),
+html[data-theme-switch]::view-transition-new(theme-toggle) {
+    animation: none;
+}
+
+html[data-theme-switch]::view-transition-old(theme-toggle) {
+    display: none;
+}
+
+/* Kolory zmieniają się od razu pod plamami; bez tego każdy przycisk dochodziłby do nowej barwy własnym przejściem. */
+html[data-theme-switch] :not(.theme-toggle, .theme-toggle *),
+html[data-theme-switch] ::before,
+html[data-theme-switch] ::after {
+    transition: none !important;
 }
