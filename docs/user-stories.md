@@ -189,6 +189,7 @@ Jako hodowca chcę formować model mojego drzewka zbudowany z jego zdjęcia, aby
 
 Kryteria akceptacji:
 - Wybieram drzewko z kolekcji i zdjęcie; model ma pień, gałęzie, kolory i donicę ze zdjęcia, a źle odczytane punkty mogę przesunąć.
+- Drzewko bez liści ma w modelu swoje prawdziwe rozgałęzienia, a wskazówki zaczynają się od sprawdzenia, czy żyje.
 - Gałęzie i pień wyginam przeciąganiem, suwakami albo strzałkami; gałąź mogę skrócić, prześwietlić, usunąć lub zamienić w jin, a każdą zmianę cofnąć.
 - Widzę wskazówki z uzasadnieniem i dobrym miesiącem; każdą mogę zastosować na modelu.
 - Usunięcie ponad 1/3 ulistnienia daje ostrzeżenie.

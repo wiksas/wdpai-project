@@ -6,7 +6,7 @@
 (() => {
     'use strict';
 
-    const { clamp, pixels, backdrop, isGreen, isAutumn, percentile, smooth, lum, alongTrunk, frame } = window.KomorebiStudio.vision;
+    const { clamp, pixels, backdrop, isGreen, isAutumn, percentile, smooth, lum, alongTrunk, frame, potFace } = window.KomorebiStudio.vision;
     const { trunkRadius, random } = window.KomorebiStudio.scene;
     const MASK = 420; // szerokość masek
     const TEXTURE = 1024; // największa szerokość tekstury
@@ -125,55 +125,6 @@
         return { width, height, data: new Uint8Array(result.data.buffer) };
     }
 
-    /**
-     * Przednia ścianka donicy na zdjęciu. Przy ujęciu z góry nad krawędzią widać pas ziemi: jest ziarnisty,
-     * a ścianka gładka, więc ścianka zaczyna się tam, gdzie znika różnica jasności sąsiednich pikseli.
-     */
-    function potFace(at, w, h, pot) {
-        const ROUGH = 7;
-        const from = Math.max(0, Math.round((pot.x - pot.w * 0.4) * w));
-        const to = Math.min(w - 2, Math.round((pot.x + pot.w * 0.4) * w));
-        const row = (y) => {
-            const colors = [];
-            let change = 0;
-            let light = 0;
-            for (let x = from; x <= to; x++) {
-                const c = at(y * w + x);
-                colors.push(c);
-                light += lum(c);
-                change += Math.abs(lum(c) - lum(at(y * w + x + 1)));
-            }
-            const mean = light / colors.length;
-            return { rough: (100 * change) / colors.length / (mean + 25), mean, colors };
-        };
-        const first = clamp(Math.round(pot.y * h), 0, h - 2);
-        const wide = (pot.w * w) / h; // szerokość donicy w wysokościach zdjęcia
-        const last = Math.min(h - 1, Math.round((pot.y + Math.max(pot.h, wide * 0.6)) * h));
-        const rows = [];
-        for (let y = first; y <= last; y++) {
-            rows.push(row(y));
-        }
-        const smoothFrom = rows.findIndex((_, i) => i + 3 < rows.length && [0, 1, 2, 3].every((k) => rows[i + k].rough < ROUGH));
-        const box = pot.y + pot.h;
-        if (smoothFrom < 0) {
-            return { top: pot.y, bottom: box, color: null };
-        }
-
-        const top = (first + smoothFrom + (smoothFrom > 0 ? 1 : 0)) / h;
-        let bottom = box;
-        if (box - top < pot.h * 0.5) {
-            // Zaznaczony prostokąt obejmował głównie ziemię: ścianka ciągnie się niżej, do cienia albo do blatu.
-            let i = smoothFrom + 4;
-            while (i < rows.length - 1 && rows[i].rough < ROUGH && rows[i].mean > 14 && (i - smoothFrom) / h < wide * 0.32) {
-                i++;
-            }
-            bottom = Math.max((first + i) / h, top + pot.h * 0.25);
-        }
-        const middle = rows.slice(smoothFrom + Math.round((bottom - top) * h * 0.2), smoothFrom + Math.max(2, Math.round((bottom - top) * h * 0.8))).flatMap((item) => item.colors);
-
-        return { top, bottom, color: percentile(middle, 0.5) };
-    }
-
     function build(image, sketch, base) {
         const aspect = image.naturalWidth / image.naturalHeight;
         const { w, h, at } = pixels(image, MASK);
@@ -188,6 +139,9 @@
         const firm = new Uint8Array(size); // pewny przedmiot: jasna ściana między gałęziami nie może trafić na korę
         const { pot } = sketch;
         const face = potFace(at, w, h, pot);
+        // Ścianka ma jeden odcień (jasność może się zmieniać): stolik po bokach zaokrąglonej donicy do niej nie należy.
+        const warm = (c) => c[0] - c[2];
+        const clayey = (c) => face.color === null || Math.abs(warm(c) - warm(face.color)) < 48;
         // Poza drzewkiem i donicą nie ma czego mierzyć.
         const inReach = (u, v) => (v > pot.y - 0.04 && v < Math.max(pot.y + pot.h * 1.05, face.bottom) && Math.abs(u - pot.x) < pot.w * 0.56)
             || sketch.pads.some((pad) => ((u - pad.x) / pad.rx) ** 2 + ((v - pad.y) / pad.ry) ** 2 < 2.4)
@@ -231,14 +185,36 @@
         for (let i = 0; i < size; i++) {
             const [u, v] = [(i % w) / w, Math.floor(i / w) / h];
             if (v > pot.y) {
-                wood[i] = Math.abs(u - pot.x) < pot.w * 0.5 && v > face.top && v < face.bottom && !leaf[i] && !(isGreen(at(i)) && v < face.top + (face.bottom - face.top) * 0.2) ? 1 : 0;
+                wood[i] = Math.abs(u - pot.x) < pot.w * 0.5 && v > face.top && v < face.bottom && !leaf[i] && clayey(at(i)) && !(isGreen(at(i)) && v < face.top + (face.bottom - face.top) * 0.2) ? 1 : 0;
             } else if (firm[i] && !leaf[i] && !green[i]) {
                 for (let k = 0; k < 60 && !wood[i]; k++) {
                     wood[i] = near(u, v, k) ? 1 : 0;
                 }
             }
         }
-        const bark = smooth(wood, w, h);
+        // Bez liści: kora z pasów wzdłuż odczytanych linii.
+        const bare = base.bare === true;
+        const stamp = (u, v, radius) => {
+            const reach = Math.max(1, radius * w * 0.9);
+            const [cx, cy] = [Math.round(u * w), Math.round(v * h)];
+            for (let y = Math.max(0, Math.floor(cy - reach)); y <= Math.min(h - 1, cy + reach); y++) {
+                for (let x = Math.max(0, Math.floor(cx - reach)); x <= Math.min(w - 1, cx + reach); x++) {
+                    if (Math.hypot(x - cx, y - cy) <= reach && !isGreen(at(y * w + x))) {
+                        wood[y * w + x] = 1;
+                    }
+                }
+            }
+        };
+        (sketch.shoots ?? []).forEach(({ line: points }) => {
+            for (let u = 0; u <= 1; u += 0.02) {
+                const p = alongTrunk(points, u);
+                stamp(p[0], p[1], p[2]);
+            }
+        });
+        if (bare) {
+            line.forEach(([u, v], i) => stamp(u, v, sketch.width * 0.5 * (1 - i / 90)));
+        }
+        const bark = bare ? wood : smooth(wood, w, h);
         // Bez widocznego drewna albo donicy uzupełnianie nie ma skąd wziąć koloru, więc dostaje średni kolor modelu.
         const seed = (u, v, c) => {
             const i = clamp(Math.round(v * h), 0, h - 1) * w + clamp(Math.round(u * w), 0, w - 1);
@@ -251,7 +227,7 @@
             line.forEach(([u, v]) => seed(u, v, base.colors.bark));
         }
         // Korona pnia chowa się w liściach: kolor kory, a nie cienia między igłami.
-        line.slice(42).forEach(([u, v]) => seed(u, v, base.colors.bark));
+        (bare ? [] : line.slice(42)).forEach(([u, v]) => seed(u, v, base.colors.bark));
 
         // Grubość pnia mierzona w poprzek linii, względem domyślnego zwężania; tam, gdzie pień zasłaniają liście, zostaje domyślna.
         const measured = Array.from({ length: 14 }, (_, i) => {
@@ -281,7 +257,7 @@
             return radius > base.width * 0.12 ? clamp(radius / trunkRadius(base, u), 0.7, 1.55) : null;
         });
         const known = measured.map((value) => value ?? 1);
-        const girth = known.map((value, i) => ((known[i - 1] ?? value) + value * 2 + (known[i + 1] ?? value)) / 4);
+        const girth = sketch.girths ? sketch.girths.map((value, i, list) => clamp((value * aspect * unit) / trunkRadius(base, i / (list.length - 1)), 0.4, 2.2)) : known.map((value, i) => ((known[i - 1] ?? value) + value * 2 + (known[i + 1] ?? value)) / 4);
 
         // Kształt donicy: szerokość przedmiotu w kolejnych wierszach
         const rows = [0.08, 0.25, 0.42, 0.58, 0.74, 0.9].map((t) => {
@@ -290,7 +266,7 @@
                 let last = 0;
                 for (let s = 0; s <= 60; s++) {
                     const x = Math.round((pot.x + (side * s * pot.w * 0.54) / 60) * w);
-                    if (x >= 0 && x < w && solid[y * w + x]) {
+                    if (x >= 0 && x < w && solid[y * w + x] && clayey(at(y * w + x))) {
                         last = s;
                     }
                 }
@@ -321,17 +297,17 @@
         // Mech w cieniu korony wychodzi na zdjęciu prawie czarny, a scena ma własny cień.
         const lift = (c, least) => c.map((value) => value * Math.max(1, least / lum(c)));
         const ground = {
-            moss: mossy.length + grit.length < 60 ? 0.35 : clamp(share * 1.15, 0.12, 0.9),
-            grit: grit.length > 60 ? lift(percentile(grit, 0.55), 82) : null,
+            moss: mossy.length + grit.length < 60 ? 0.35 : share < 0.05 ? 0 : clamp(share * 1.15, 0.12, 0.9),
+            grit: grit.length > 60 ? lift(percentile(grit, 0.55), 56) : null,
             mossColor: mossy.length > 40 ? lift(percentile(mossy, 0.6), 78) : [92, 108, 52],
         };
 
         // Kępki: losowe piksele liści, każdy przypisany do najbliższej gałęzi, z głębią jak na kopule.
         const edge = CARD[base.leaf] ?? CARD.broad;
-        const groups = new Map(base.branches.map((branch) => [branch.n, []]));
+        const groups = new Map((bare ? [] : base.branches).map((branch) => [branch.n, []]));
         const rnd = random(77);
         for (let i = 0; i < size; i++) {
-            if (!leaf[i]) {
+            if (bare || !leaf[i]) {
                 continue;
             }
             const [u, v] = [((i % w) + 0.5) / w, (Math.floor(i / w) + 0.5) / h];
@@ -374,14 +350,15 @@
             }));
         });
 
-        const warm = others * 0.5 >= greens;
+        const autumnal = others * 0.5 >= greens;
         const leafy = (red, greenish, blue) => {
             const [high, low] = [Math.max(red, greenish, blue), Math.min(red, greenish, blue)];
             // Najciemniejsze szczeliny między liśćmi należą do korony.
-            return high < 52 || (high - low > high * (high > 150 ? 0.36 : 0.17) && (warm ? red > blue * 1.4 : greenish > red * 0.97 && greenish > blue * 1.05));
+            return high < 52 || (high - low > high * (high > 150 ? 0.36 : 0.17) && (autumnal ? red > blue * 1.4 : greenish > red * 0.97 && greenish > blue * 1.05));
         };
 
         return {
+            bare,
             base,
             toPhoto,
             /** Ścianka modelu donicy pokrywa się ze ścianką na zdjęciu, a nie z całym zaznaczonym prostokątem. */

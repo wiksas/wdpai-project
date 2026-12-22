@@ -10,8 +10,8 @@ namespace App\Service;
  */
 final class StudioModel
 {
-    public const MAX_BYTES = 40_000;
-    public const MAX_BRANCHES = 16;
+    public const MAX_BYTES = 160_000;
+    public const MAX_BRANCHES = 60; // drzewko bez liści ma osobno każdą gałązkę
     public const LEAVES = ['pine', 'scale', 'broad', 'maple'];
     private const MAX_POINTS = 10;
 
@@ -38,7 +38,12 @@ final class StudioModel
         $trunk = is_array($data) ? self::points($data['trunk'] ?? null, 2, -1.0, 2.0) : null;
         $pot = is_array($data) ? self::numbers($data['pot'] ?? null, ['x' => [-1, 2], 'y' => [-1, 2], 'w' => [0.01, 2], 'h' => [0.01, 2]]) : null;
         $width = is_array($data) ? self::number($data['width'] ?? null, 0.002, 1) : null;
-        if ($trunk === null || $pot === null || $width === null || !is_array($data['pads'] ?? null) || $data['pads'] === [] || count($data['pads']) > self::MAX_BRANCHES) {
+        if ($trunk === null || $pot === null || $width === null || !is_array($data['pads'] ?? null) || count($data['pads']) > self::MAX_BRANCHES) {
+            return null;
+        }
+
+        $shoots = self::shoots($data['shoots'] ?? null);
+        if ($shoots === null || ($shoots === [] && $data['pads'] === [])) {
             return null;
         }
 
@@ -51,7 +56,44 @@ final class StudioModel
             $pads[] = $clean;
         }
 
-        return ['trunk' => $trunk, 'width' => $width, 'pads' => $pads, 'pot' => $pot];
+        $sketch = ['trunk' => $trunk, 'width' => $width, 'pads' => $pads, 'pot' => $pot];
+        if ($shoots === []) {
+            return $sketch;
+        }
+        // Promień pnia w jego punktach; bez niego model użyje domyślnego zwężania.
+        $girths = is_array($data['girths'] ?? null) ? array_map(static fn (mixed $value): ?float => self::number($value, 0, 0.3), array_values($data['girths'])) : [];
+        if (count($girths) === count($trunk) && !in_array(null, $girths, true)) {
+            $sketch['girths'] = $girths;
+        }
+
+        return $sketch + ['shoots' => $shoots];
+    }
+
+    /**
+     * Gałązki drzewka bez liści: linia punktów [x, y, promień] i numer wcześniejszej gałązki, z której wyrastają (-1 = z pnia).
+     *
+     * @return list<array{parent: int, line: list<list<float>>}>|null
+     */
+    private static function shoots(mixed $data): ?array
+    {
+        if ($data === null) {
+            return [];
+        }
+        if (!is_array($data) || count($data) > self::MAX_BRANCHES) {
+            return null;
+        }
+
+        $shoots = [];
+        foreach (array_values($data) as $index => $shoot) {
+            $line = is_array($shoot) ? self::points($shoot['line'] ?? null, 3, 0.0, 1.0) : null;
+            $parent = is_array($shoot) ? ($shoot['parent'] ?? null) : null;
+            if ($line === null || !is_int($parent) || $parent < -1 || $parent >= $index) {
+                return null;
+            }
+            $shoots[] = ['parent' => $parent, 'line' => $line];
+        }
+
+        return $shoots;
     }
 
     /** @return array<string, mixed>|null */
@@ -86,12 +128,21 @@ final class StudioModel
                 'jin' => ($branch['jin'] ?? false) === true,
                 'cut' => ($branch['cut'] ?? false) === true,
             ];
+            if (isset($branch['line'])) {
+                $line = self::points($branch['line'], 4, -4.0, 4.0);
+                $parent = $branch['parent'] ?? 0;
+                if ($line === null || !is_int($parent) || $parent < 0 || $parent >= $n) {
+                    return null;
+                }
+                $branches[$n] += ['parent' => $parent, 'line' => $line, 'keep' => self::number($branch['keep'] ?? 1, 0.2, 1) ?? 1.0,
+                    'tilt' => self::number($branch['tilt'] ?? 0, -90, 90) ?? 0.0, 'spin' => self::number($branch['spin'] ?? 0, -90, 90) ?? 0.0];
+            }
         }
 
-        return ['v' => 1, 'leaf' => $data['leaf']] + $numbers + [
+        return ['v' => 1, 'leaf' => $data['leaf'], 'bare' => ($data['bare'] ?? false) === true] + $numbers + [
             'colors' => ['foliage' => $foliage, 'bark' => $wood[0], 'pot' => $wood[1]],
             'trunk' => $trunk,
-            'pot' => $pot,
+            'pot' => $pot + ['oval' => ($data['pot']['oval'] ?? false) === true],
             'branches' => array_values($branches),
         ];
     }

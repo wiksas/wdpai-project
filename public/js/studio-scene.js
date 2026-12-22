@@ -100,6 +100,13 @@
     const limbRadius = (model, branch) => clamp(trunkRadius(model, branch.at) * 0.55, model.width * 0.09, model.width * 0.24) * (0.7 + clamp(branch.rx, 0, 0.4));
 
     const NO_PHOTO = [-1, -1];
+
+    /** Gałązka bezlistna znika, gdy usunięto albo skrócono poniżej jej nasady gałąź, z której wyrasta. */
+    function lost(model, branch) {
+        const parent = branch.parent ? model.branches.find((item) => item.n === branch.parent) : null;
+        return parent !== null && parent !== undefined && (parent.cut || branch.at > (parent.keep ?? 1) || lost(model, parent));
+    }
+
     const FINE = { pine: 0.6, scale: 0.2, broad: 0.12, maple: 0.12 }; // udział kępek z dodatkowym rysowanym liściem
 
     // ---------- Siatki ----------
@@ -183,7 +190,7 @@
     /** Superelipsa donicy: 1 na krawędzi, 0 w środku. */
     const potShape = (pot) => {
         const tall = pot.h > pot.w * 0.55;
-        return { square: tall ? 2.2 : 6, depth: tall ? 1 : 0.68, tall };
+        return { square: tall ? 2.2 : pot.oval ? 2.5 : 6, depth: tall ? 1 : 0.68, tall };
     };
 
     /** Wysokość ziemi: kopczyk opadający ku krawędzi donicy, z garbem przy pniu. */
@@ -195,6 +202,59 @@
         const n = Math.min(1, (dx ** square + dz ** square) ** (1 / square));
         const hill = Math.exp(-(x * x + z * z) / (model.width * 1.5) ** 2);
         return { n, y: pot.y - Math.min(pot.h * 0.1, 0.012) + (1 - n ** 2.2) * pot.w * 0.045 + hill * (1 - n ** 4) * model.width * 0.16 };
+    }
+
+    /** Gałązka bezlistna: rura wzdłuż odczytanej linii, z węzłami i krótkimi odrostami. */
+    function bareBranch(mesh, model, branch, options, skin, project) {
+        if (lost(model, branch)) {
+            return;
+        }
+        const points = branch.line.map((p) => leaned(model, p));
+        const radii = branch.line.map((p) => p[3]);
+        const origin = skin?.base.branches.find((item) => item.n === branch.n);
+        const cover = branch.jin || !origin?.line ? null : project(origin.line);
+        const bark = model.colors.bark;
+        const curve = (t) => spline(points, t).slice(0, 3);
+        const seed = branch.n * 1.7;
+        const thick = (t) => Math.max(0.0026, lookup(radii, t)) * (1 + 0.16 * Math.sin(t * 23 + seed) * Math.sin(t * 9 + seed * 2));
+        const total = points.reduce((sum, p, i) => sum + (i === 0 ? 0 : length(sub(p, points[i - 1]))), 0);
+        if (branch.cut) {
+            const stub = clamp((trunkRadius(model, branch.parent ? 1 : branch.at) + 0.012) / (total || 1), 0.03, 0.4);
+            mesh.tube((t) => curve(t * stub), () => thick(0), (t) => (t > 0.85 ? PALE : bark), 0.6, { rings: 4, sides: 8 });
+            return;
+        }
+        const keep = branch.keep ?? 1;
+        // Składowa powyżej 255 oznacza dla shadera zaznaczoną gałąź.
+        const tone = branch.jin ? PALE : branch.n === options.selected ? [bark[0] + 400, bark[1], bark[2]] : bark;
+        const rough = branch.jin ? 0.45 : 1;
+        const rings = clamp(Math.round(total * 70), 8, 44);
+        mesh.tube((t) => curve(t * keep), (t, a) => thick(t * keep) * (1 + 0.09 * Math.sin(a * 3 + t * 15 + seed)) * (t > 0.96 && keep === 1 ? 0.75 : 1), () => tone, rough, { rings, sides: 9, uv: cover && ((t, n, d) => cover(t * keep, n, d)) });
+
+        // Krótkie odrosty i pąki: na zdjęciu widać je jako zgrubienia
+        const rnd = random(branch.n * 43);
+        const spurs = clamp(Math.round(total * keep * 16), 1, 9);
+        for (let i = 0; i < spurs; i++) {
+            const t = (0.2 + 0.78 * rnd()) * keep;
+            const p = curve(t);
+            const ahead = norm(sub(curve(Math.min(1, t + 0.02)), curve(Math.max(0, t - 0.02))));
+            const a = rnd() * TAU;
+            const out = norm(add(add(cross(ahead, [Math.cos(a), 0.2, Math.sin(a)]), ahead, 0.5), [0, 1, 0], 0.35));
+            const size = 0.008 + rnd() * 0.014;
+            const r = thick(t) * (0.45 + rnd() * 0.25);
+            mesh.tube((k) => add(p, out, thick(t) * 0.4 + size * k), (k) => r * (1 - 0.25 * k + 0.35 * Math.sin(k * 3)), () => tone, rough, { rings: 4, sides: 6, uv: cover && ((k, n, d) => cover(t, n, d)) });
+        }
+
+        if (options.wired?.has(branch.n) && !branch.jin) {
+            const turns = clamp((total * keep) / (thick(0.3) * 7), 3, 18);
+            mesh.tube((k) => {
+                const u = k * 0.94 * keep;
+                const ahead = norm(sub(curve(Math.min(1, u + 0.02)), curve(Math.max(0, u - 0.02))));
+                const n = norm(cross(ahead, Math.abs(ahead[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+                const a = k * turns * TAU;
+                const d = thick(u) * 1.2 + 0.0014;
+                return add(add(curve(u), n, Math.cos(a) * d), cross(ahead, n), Math.sin(a) * d);
+            }, () => 0.0021, () => [196, 118, 72], 0, { rings: Math.round(turns * 12), sides: 5 });
+        }
     }
 
     function buildWood(model, options, skin) {
@@ -241,6 +301,10 @@
         }
 
         model.branches.forEach((branch) => {
+            if (branch.line) {
+                bareBranch(mesh, model, branch, options, skin, project);
+                return;
+            }
             if (branch.cut) {
                 // Ślad po cięciu: krótki jasny sęk.
                 const points = limb(model, branch).map((p) => leaned(model, p));
@@ -318,7 +382,7 @@
             [r * lip, -pot.h * 0.06, 1.05], [r * lip * 1.005, -pot.h * 0.015, 1.1], [r * lip * 0.99, 0, 1.1], [r * 0.94, 0, 1], [r * 0.925, inside - 0.004, 0.6],
         ], square, depth, c, 0.25, skin ? (p) => skin.toPot(p[0], p[1]) : null);
         // Nóżki unoszą donicę nad blat.
-        if (!tall) {
+        if (!tall && !pot.oval) {
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => mesh.loft([pot.x + sx * wall[0][0] * 0.74, pot.y - pot.h, sz * wall[0][0] * depth * 0.7], [[0.0001, -0.016, 0.5], [r * 0.12, -0.016, 0.6], [r * 0.14, 0.004, 0.75]], 5, 0.6, c, 0.25));
         }
 
@@ -340,7 +404,7 @@
         const out = [];
         const [dark, middle, light] = model.colors.foliage;
         model.branches.forEach((branch) => {
-            if (branch.cut || branch.jin || skin?.leaves.has(branch.n)) {
+            if (branch.line || branch.cut || branch.jin || skin?.leaves.has(branch.n)) {
                 return;
             }
             const rnd = random(branch.n * 101);
@@ -408,7 +472,7 @@
         const green = skin?.ground.mossColor ?? [92, 108, 52];
         // Próg szumu dobrany tak, żeby mech zajął udział zmierzony na zdjęciu.
         const samples = Array.from({ length: 400 }, () => patches((rnd() - 0.5) * pot.w, (rnd() - 0.5) * pot.w)).sort((a, b) => b - a);
-        const limit = samples[Math.min(399, Math.floor(moss * 400))];
+        const limit = moss === 0 ? 2 : samples[Math.min(399, Math.floor(moss * 400))];
         const out = [];
         const area = pot.w * pot.w * depth;
         const scatter = (amount, place) => {
@@ -425,7 +489,7 @@
                 return;
             }
             const mineral = GRAINS[Math.floor(rnd() * GRAINS.length)];
-            const tone = skin?.ground.grit ? mix(mineral, skin.ground.grit, 0.55) : mineral;
+            const tone = skin?.ground.grit ? mix(mineral, skin.ground.grit, 0.72) : mineral;
             const size = 0.0042 + rnd() ** 2 * 0.0052;
             const wet = 0.62 + rnd() * 0.4;
             out.push(x, ground.y + size * (0.1 + rnd() * 0.7), z, (tone[0] * wet) / 255, (tone[1] * wet) / 255, (tone[2] * wet) / 255, size, 0, rnd());
@@ -505,7 +569,7 @@
             return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
                        mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
         void main() {
-            vec3 n = normalize(vNormal); vec3 base = pow(vColor, vec3(2.2)); vec3 view = normalize(uEye - vPos);
+            vec3 n = normalize(vNormal); vec3 base = pow(vec3(vColor.r > 1.2 ? vColor.r - 400.0 / 255.0 : vColor.r, vColor.gb), vec3(2.2)); vec3 view = normalize(uEye - vPos);
             bool photo = uHasPhoto > 0.5 && vUv.x > -0.5;
             if (vRough > 1.5) {
                 base *= 0.6 + noise(vPos * 120.0) * 0.8;
@@ -530,6 +594,7 @@
             vec3 c = base * (ambient * 0.8 + vec3(1.45, 1.36, 1.2) * d * s);
             float gloss = vRough < 0.1 ? 0.7 : vRough < 0.3 ? 0.10 : 0.0;
             c += gloss * s * pow(max(dot(n, normalize(uSun + view)), 0.0), vRough < 0.1 ? 28.0 : 36.0) * mix(vec3(1.0), vColor * 1.6, vRough < 0.1 ? 1.0 : 0.0);
+            if (vColor.r > 1.2) c = c * 1.45 + vec3(0.05, 0.045, 0.015);
             color = vec4(finish(c), 1.0);
         }`;
     const LEAF_VERTEX = `#version 300 es
@@ -768,7 +833,7 @@
         }
 
         function upload() {
-            const wood = buildWood(model, options, skin);
+            const wood = buildWood(model, { ...options, selected }, skin);
             gl.bindVertexArray(null);
             gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wood);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(wood.data), gl.DYNAMIC_DRAW);
@@ -898,7 +963,7 @@
             const { pot } = model;
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            gl.uniform4f(programs.floor.at('uFloor'), pot.x, pot.y - pot.h - (pot.h > pot.w * 0.55 ? 0.001 : 0.017), 0, camera.radius * 1.7);
+            gl.uniform4f(programs.floor.at('uFloor'), pot.x, pot.y - pot.h - (pot.oval || pot.h > pot.w * 0.55 ? 0.001 : 0.017), 0, camera.radius * 1.7);
             gl.uniform4f(programs.floor.at('uPot'), pot.x, 0, pot.w / 2, (pot.w / 2) * (pot.h > pot.w * 0.55 ? 1 : 0.68));
             gl.bindVertexArray(buffers.floorArray);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -995,6 +1060,23 @@
                 const ray = norm(add(add(view.axes.z.map((v) => -v), view.axes.x, nx), view.axes.y, ny));
                 let best = 0;
                 let nearest = Infinity;
+                if (model.bare) {
+                    // Cienka gałązka: liczy się odległość od jej linii na ekranie.
+                    model.branches.filter((branch) => !lost(model, branch)).forEach((branch) => {
+                        const dots = branch.line.map((p) => this.project(p));
+                        dots.slice(1).forEach((q, i) => {
+                            const p = dots[i];
+                            const [dx, dy] = [q.x - p.x, q.y - p.y];
+                            const t = clamp(((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+                            const d = Math.hypot(x - p.x - dx * t, y - p.y - dy * t);
+                            if (d < 13 && d + p.depth < nearest) {
+                                nearest = d + p.depth;
+                                best = branch.n;
+                            }
+                        });
+                    });
+                    return best;
+                }
                 model.branches.forEach((branch) => {
                     const c = leaned(model, [branch.x, branch.y + branch.ry * 0.2, branch.z]);
                     const r = branch.cut || branch.jin ? [0.05, 0.05, 0.05] : [branch.rx, branch.ry * 1.2, branch.rz];
@@ -1013,5 +1095,5 @@
         };
     }
 
-    window.KomorebiStudio.scene = { create: createScene, spline, trunkRadius, random };
+    window.KomorebiStudio.scene = { create: createScene, spline, trunkRadius, random, lost };
 })();

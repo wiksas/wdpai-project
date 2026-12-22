@@ -2,7 +2,7 @@
 $layout = 'app';
 $mainClass = 'studio';
 $pageStyles = ['studio'];
-$pageScripts = ['studio-vision', 'studio-scene', 'studio-skin', 'studio-tips', 'studio-workshop', 'studio'];
+$pageScripts = ['studio-vision', 'studio-scene', 'studio-bare', 'studio-skin', 'studio-tips', 'studio-workshop', 'studio'];
 
 /**
  * Studio formowania: warsztat z modelem drzewka z kolekcji, a pod nim wiedza (style, kalendarz zabiegów, drut, techniki).

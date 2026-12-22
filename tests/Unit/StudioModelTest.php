@@ -57,6 +57,38 @@ final class StudioModelTest extends TestCase
         $this->assertSame(45.0, $model['now']['lean']);
     }
 
+    public function testKeepsTwigsOfLeaflessTree(): void
+    {
+        $data = self::data();
+        $data['sketch']['pads'] = [];
+        $data['sketch']['shoots'] = [
+            ['parent' => -1, 'line' => [[0.5, 0.5, 0.01], [0.3, 0.4, 0.005]]],
+            ['parent' => 0, 'line' => [[0.4, 0.45, 0.005], [0.35, 0.3, 0.003]]],
+        ];
+        foreach (['base', 'now'] as $key) {
+            $data[$key]['bare'] = true;
+            $data[$key]['branches'][0] += ['parent' => 0, 'line' => [[0, 0.4, 0, 0.02], [-0.4, 0.5, 0.1, 0.01]]];
+            $data[$key]['branches'][1] += ['parent' => 1, 'line' => [[-0.2, 0.45, 0, 0.01], [-0.3, 0.7, 0, 0.005]], 'keep' => 0.6];
+        }
+        $model = StudioModel::normalize($data);
+
+        $this->assertSame(0, $model['sketch']['shoots'][1]['parent']);
+        $this->assertSame(true, $model['now']['bare']);
+        $this->assertSame(1, $model['now']['branches'][1]['parent']);
+        $this->assertSame(0.6, $model['now']['branches'][1]['keep']);
+
+        // Gałązka nie może wyrastać z samej siebie ani z późniejszej, bo model zapętliłby się przy rysowaniu.
+        $loop = $data;
+        $loop['now']['branches'][1]['parent'] = 2;
+        $this->assertNull(StudioModel::normalize($loop));
+        $loop = $data;
+        $loop['sketch']['shoots'][0]['parent'] = 1;
+        $this->assertNull(StudioModel::normalize($loop));
+        $empty = $data;
+        $empty['sketch']['shoots'] = [];
+        $this->assertNull(StudioModel::normalize($empty));
+    }
+
     public function testRejectsBrokenModels(): void
     {
         $cases = [

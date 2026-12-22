@@ -69,14 +69,15 @@ $goals = ['chokkan' => 'Chokkan', 'moyogi' => 'Moyogi', 'shakan' => 'Shakan', 'k
                     </div>
                     <div class="workshop-fit__side">
                         <h2 class="workshop-fit__title" tabindex="-1" data-fit-title><?= $t('studio.workshop.fit_title') ?></h2>
-                        <p><?= $t('studio.workshop.fit_text') ?></p>
+                        <p data-fit-text><?= $t('studio.js.workshop.fit_text') ?></p>
+                        <label class="workshop-switch"><input type="checkbox" data-fit-bare><span><?= $t('studio.workshop.fit_bare') ?></span></label>
                         <label class="workshop-range">
                             <span><?= $t('studio.workshop.fit_width') ?></span>
                             <input class="studio-range__input" type="range" min="10" max="200" step="1" data-range-width>
                         </label>
                         <div class="workshop-fit__row">
-                            <button type="button" class="btn btn--secondary btn--sm" data-fit-add><span class="ms" aria-hidden="true">add</span><?= $t('studio.workshop.fit_add') ?></button>
-                            <button type="button" class="btn btn--secondary btn--sm" data-fit-remove><span class="ms" aria-hidden="true">delete</span><?= $t('studio.workshop.fit_remove') ?></button>
+                            <button type="button" class="btn btn--secondary btn--sm" data-fit-add><span class="ms" aria-hidden="true">add</span><span><?= $t('studio.js.workshop.fit_add') ?></span></button>
+                            <button type="button" class="btn btn--secondary btn--sm" data-fit-remove><span class="ms" aria-hidden="true">delete</span><span><?= $t('studio.js.workshop.fit_remove') ?></span></button>
                             <button type="button" class="btn btn--ghost btn--sm" data-fit-auto><?= $t('studio.workshop.fit_auto') ?></button>
                         </div>
                         <div class="workshop-fit__row">
@@ -109,7 +110,7 @@ $goals = ['chokkan' => 'Chokkan', 'moyogi' => 'Moyogi', 'shakan' => 'Shakan', 'k
                 <p class="workshop-card__hint"><?= $t('studio.workshop.choose_hint') ?></p>
                 <div class="workshop-controls workshop-controls--branch">
                     <?php foreach (['angle' => [-90, 90], 'turn' => [-60, 60], 'size' => [35, 100], 'density' => [40, 100]] as $name => [$min, $max]): ?>
-                        <label class="workshop-range">
+                        <label class="workshop-range workshop-range--<?= $name ?>">
                             <span><?= $t('studio.workshop.range_' . $name) ?></span>
                             <output data-output="<?= $name ?>"></output>
                             <input class="studio-range__input" type="range" min="<?= $min ?>" max="<?= $max ?>" step="1" value="<?= $max ?>" data-range="<?= $name ?>">
@@ -150,7 +151,7 @@ $goals = ['chokkan' => 'Chokkan', 'moyogi' => 'Moyogi', 'shakan' => 'Shakan', 'k
             <section class="workshop-card" aria-labelledby="workshop-plan-title">
                 <h2 class="workshop-card__title" id="workshop-plan-title"><?= $t('studio.workshop.plan_title') ?></h2>
                 <dl class="workshop-metrics">
-                    <div><dt><?= $t('studio.workshop.foliage') ?></dt><dd data-metric="foliage">100%</dd></div>
+                    <div><dt data-metric-label><?= $t('studio.js.workshop.foliage_left') ?></dt><dd data-metric="foliage">100%</dd></div>
                     <div><dt><?= $t('studio.workshop.balance') ?></dt><dd data-metric="balance"></dd></div>
                 </dl>
                 <p class="workshop-card__text" data-plan-empty><?= $t('studio.workshop.plan_empty') ?></p>

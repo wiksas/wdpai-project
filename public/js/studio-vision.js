@@ -347,8 +347,9 @@
             }
         }
         const share = leaves.length / size;
-        if (share < 0.02 || share > 0.62) {
-            return { ...spare, pot: rim > 0 ? pot : spare.pot };
+        const middle = leaves.filter(([x]) => x > w * 0.14 && x < w * 0.86).length / size;
+        if (share < 0.02 || share > 0.62 || middle < 0.018) {
+            return { ...spare, leafless: share < 0.62, pot: rim > 0 ? pot : spare.pot };
         }
 
         // Chmury korony: im więcej liści względem wysokości korony, tym więcej grup. Pion liczy się mocniej, bo chmury są płaskie.
@@ -459,6 +460,55 @@
         };
     }
 
+    /**
+     * Przednia ścianka donicy na zdjęciu. Przy ujęciu z góry nad krawędzią widać pas ziemi: jest ziarnisty,
+     * a ścianka gładka, więc ścianka zaczyna się tam, gdzie znika różnica jasności sąsiednich pikseli.
+     */
+    function potFace(at, w, h, pot) {
+        const ROUGH = 7;
+        const from = Math.max(0, Math.round((pot.x - pot.w * 0.4) * w));
+        const to = Math.min(w - 2, Math.round((pot.x + pot.w * 0.4) * w));
+        const row = (y) => {
+            const colors = [];
+            let change = 0;
+            let light = 0;
+            for (let x = from; x <= to; x++) {
+                const c = at(y * w + x);
+                colors.push(c);
+                light += lum(c);
+                change += Math.abs(lum(c) - lum(at(y * w + x + 1)));
+            }
+            const mean = light / colors.length;
+            return { rough: (100 * change) / colors.length / (mean + 25), mean, colors };
+        };
+        const first = clamp(Math.round(pot.y * h), 0, h - 2);
+        const wide = (pot.w * w) / h; // szerokość donicy w wysokościach zdjęcia
+        const last = Math.min(h - 1, Math.round((pot.y + Math.max(pot.h, wide * 0.6)) * h));
+        const rows = [];
+        for (let y = first; y <= last; y++) {
+            rows.push(row(y));
+        }
+        const smoothFrom = rows.findIndex((_, i) => i + 3 < rows.length && [0, 1, 2, 3].every((k) => rows[i + k].rough < ROUGH));
+        const box = pot.y + pot.h;
+        if (smoothFrom < 0) {
+            return { top: pot.y, bottom: box, color: null };
+        }
+
+        const top = (first + smoothFrom + (smoothFrom > 0 ? 1 : 0)) / h;
+        let bottom = box;
+        if (box - top < pot.h * 0.5) {
+            // Zaznaczony prostokąt obejmował głównie ziemię: ścianka ciągnie się niżej, do cienia albo do blatu.
+            let i = smoothFrom + 4;
+            while (i < rows.length - 1 && rows[i].rough < ROUGH && rows[i].mean > 14 && (i - smoothFrom) / h < wide * 0.32) {
+                i++;
+            }
+            bottom = Math.max((first + i) / h, top + pot.h * 0.25);
+        }
+        const middle = rows.slice(smoothFrom + Math.round((bottom - top) * h * 0.2), smoothFrom + Math.max(2, Math.round((bottom - top) * h * 0.8))).flatMap((item) => item.colors);
+
+        return { top, bottom, color: percentile(middle, 0.5) };
+    }
+
     /** Punkt na łamanej pnia dla parametru 0–1 (nasada–wierzchołek). */
     function alongTrunk(trunk, u) {
         const t = clamp(u, 0, 1) * (trunk.length - 1);
@@ -470,13 +520,77 @@
     /** Przejście ze zdjęcia na model: nasada pnia (bx, by), skala i połowa szerokości korony. */
     function frame(guess, aspect) {
         const [bx, by] = guess.trunk[0];
-        const topY = Math.max(...guess.pads.map((pad) => by - pad.y + pad.ry), by - guess.trunk.at(-1)[1]);
-        const lowY = Math.min(...guess.pads.map((pad) => by - pad.y - pad.ry), 0);
-        const left = Math.min(...guess.pads.map((pad) => (pad.x - pad.rx - bx) * aspect));
-        const right = Math.max(...guess.pads.map((pad) => (pad.x + pad.rx - bx) * aspect));
+        const areas = [...guess.pads, ...(guess.shoots ?? []).flatMap((shoot) => shoot.line.map(([x, y]) => ({ x, y, rx: 0, ry: 0 })))];
+        const topY = Math.max(...areas.map((pad) => by - pad.y + pad.ry), by - guess.trunk.at(-1)[1]);
+        const lowY = Math.min(...areas.map((pad) => by - pad.y - pad.ry), 0);
+        const left = Math.min(...areas.map((pad) => (pad.x - pad.rx - bx) * aspect));
+        const right = Math.max(...areas.map((pad) => (pad.x + pad.rx - bx) * aspect));
         const unit = 1 / Math.max(topY, (topY - lowY) * 0.8, (right - left) * 0.75, 0.05);
 
         return { bx, by, unit, half: ((right - left) * unit) / 2 };
+    }
+
+    /** Donica owalna: przednia krawędź na zdjęciu z góry jest łukiem, a w prostokątnej donicy linią. */
+    function isOval(image, pot) {
+        const { w, h, at } = pixels(image, 420);
+        const edge = (x) => potFace(at, w, h, { x, y: pot.y - pot.w * (w / h) * 0.12, w: pot.w * 0.16, h: pot.h }).top;
+        const middle = edge(pot.x);
+        const rise = (k) => ((middle - edge(pot.x + k * pot.w)) * (h / w)) / pot.w;
+        const near = [rise(-0.28), rise(0.28)];
+        const wide = [rise(-0.36), rise(0.36)];
+
+        // Łuk wznosi się po obu stronach podobnie i coraz mocniej; plama mchu albo gałąź podnosi tylko jedną.
+        return near.every((value) => value > 0.007 && value < 0.15) && wide.every((value, i) => value > 0.02 && value < 0.2 && value > near[i]) && Math.abs(wide[0] - wide[1]) < 0.025;
+    }
+
+    const round = (value) => Math.round(value * 1e4) / 1e4;
+
+    /**
+     * Drzewko bez liści: każda gałązka jest linią `line` z punktów [x, y, z, promień], a `parent` wskazuje gałąź, z której wyrasta.
+     * Głębia jest dopowiedziana: kolejne gałązki odchylają się na zmianę do widza i od widza.
+     */
+    function bareModel(guess, { px, py, unit, aspect, trunk, pot, leaf, colors }) {
+        const along = (points, u) => alongTrunk(points, u);
+        const nearest = (points, x, y) => {
+            let best = [Infinity, 0];
+            for (let u = 0; u <= 1; u += 0.01) {
+                const p = along(points, u);
+                const d = Math.hypot(p[0] - x, p[1] - y);
+                best = d < best[0] ? [d, u] : best;
+            }
+            return best[1];
+        };
+        const flat = guess.shoots.map((shoot, index) => ({ ...shoot, index, line: shoot.line.map(([x, y, r]) => [px(x) * unit, py(y) * unit, 0, Math.max(0.0028, r * aspect * unit)]) }));
+        // Numery: najpierw gałęzie z pnia, od najniższej, potem ich odgałęzienia.
+        const order = [...flat].sort((a, b) => Number(a.parent >= 0) - Number(b.parent >= 0) || (a.parent < 0 ? a.line[0][1] - b.line[0][1] : a.index - b.index));
+        const number = new Map(order.map((shoot, i) => [shoot.index, i + 1]));
+        const lines = new Map();
+        const branches = [];
+        // Rodzic musi mieć policzoną głębię przed dzieckiem; na liście odczytu zawsze stoi wcześniej.
+        flat.forEach((shoot) => {
+            const n = number.get(shoot.index);
+            const source = shoot.parent < 0 ? trunk : lines.get(shoot.parent);
+            const at = nearest(source, shoot.line[0][0], shoot.line[0][1]);
+            const root = along(source, at);
+            const side = n % 2 === 0 ? 1 : -1;
+            const slope = side * (0.3 + 0.32 * ((n * 0.618) % 1));
+            let run = 0;
+            const line = shoot.line.map((point, i) => {
+                run += i === 0 ? 0 : Math.hypot(point[0] - shoot.line[i - 1][0], point[1] - shoot.line[i - 1][1]);
+                return i === 0 ? [root[0], root[1], root[2], point[3]] : [point[0], point[1], root[2] + slope * run, point[3]];
+            }).map((point) => point.map(round));
+            lines.set(shoot.index, line);
+            const tip = line.at(-1);
+            const mass = round(Math.sqrt(run * 0.05) + 0.004);
+            branches.push({ n, parent: shoot.parent < 0 ? 0 : number.get(shoot.parent), at: round(at), apex: false, x: tip[0], y: tip[1], z: tip[2], rx: mass, ry: 0.02, rz: mass, density: 1, jin: false, cut: false, line });
+        });
+
+        return {
+            v: 1, bare: true, leaf, colors, lean: 0,
+            width: clamp(guess.width * aspect * unit, 0.012, 0.2),
+            trunk, pot,
+            branches: branches.sort((a, b) => a.n - b.n),
+        };
     }
 
     /**
@@ -489,8 +603,13 @@
         const px = (x) => (x - bx) * aspect;
         const py = (y) => by - y;
 
+        // Na zdjęciu z góry przednia krawędź donicy leży niżej niż nasada, a w rzeczywistości ziemia jest na jednym poziomie.
+        const pot = { x: px(guess.pot.x) * unit, y: clamp(py(guess.pot.y) * unit, -0.02, 0.05), w: guess.pot.w * aspect * unit, h: guess.pot.h * unit, oval: isOval(image, guess.pot) };
         const last = guess.trunk.length - 1;
         const trunk = guess.trunk.map(([x, y], i) => [px(x) * unit, py(y) * unit, i === 0 || i === last ? 0 : Math.sin(i * 2.1) * 0.02]);
+        if (guess.shoots?.length > 0) {
+            return bareModel(guess, { px, py, unit, aspect, trunk, pot, leaf, colors: colorsFrom(image, guess) });
+        }
         const end = trunk[last];
         const apex = guess.pads.reduce((best, pad, i) => {
             const d = Math.hypot(px(pad.x) * unit - end[0], py(pad.y) * unit - end[1]);
@@ -533,10 +652,10 @@
             lean: 0,
             width: clamp(guess.width * aspect * unit, 0.03, 0.2),
             trunk,
-            pot: { x: px(guess.pot.x) * unit, y: py(guess.pot.y) * unit, w: guess.pot.w * aspect * unit, h: guess.pot.h * unit },
+            pot,
             branches: branches.map((branch, i) => ({ n: i + 1, ...branch })),
         };
     }
 
-    window.KomorebiStudio = { ...window.KomorebiStudio, vision: { loadImage, analyze, fallback, toModel, alongTrunk, clamp, pixels, backdrop, frame, isGreen, isAutumn, percentile, smooth, lum } };
+    window.KomorebiStudio = { ...window.KomorebiStudio, vision: { loadImage, analyze, fallback, toModel, alongTrunk, clamp, pixels, backdrop, frame, isGreen, isAutumn, percentile, smooth, lum, potFace } };
 })();

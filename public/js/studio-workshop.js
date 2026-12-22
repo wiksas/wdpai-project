@@ -1,7 +1,7 @@
 /**
  * Studio formowania: warsztat. Buduje model z wybranego zdjęcia, pozwala poprawić rozpoznane punkty i formować drzewko
  * (przeciąganie gałęzi i pnia, nożyce, suwaki), pokazuje wskazówki, składa plan i zapisuje model na koncie.
- * Wymaga app.js, studio-vision.js, studio-scene.js, studio-skin.js i studio-tips.js.
+ * Wymaga app.js, studio-vision.js, studio-scene.js, studio-bare.js, studio-skin.js i studio-tips.js.
  */
 (() => {
     'use strict';
@@ -13,7 +13,7 @@
         return;
     }
 
-    const { vision, scene: scenes, skin, tips: T } = window.KomorebiStudio;
+    const { vision, scene: scenes, bare, skin, tips: T } = window.KomorebiStudio;
     const { clamp } = vision;
     const $ = (selector, root = workshop) => root.querySelector(selector);
     const $$ = (selector, root = workshop) => [...root.querySelectorAll(selector)];
@@ -113,9 +113,31 @@
         updateMarks();
     }
 
+    /**
+     * Drzewko bez liści ma kilkadziesiąt gałązek: numery dostają gałęzie z pnia, a odgałęzienia dopiero przy wybranej gałęzi.
+     * Każdą gałązkę można też kliknąć wprost na modelu.
+     */
+    function isMinor(branch) {
+        if (!branch.parent) {
+            return false;
+        }
+        const chosen = selected > 0 ? T.find(now, selected) : null;
+        return T.lost(now, branch) || !(branch.n === selected || branch.parent === selected || (chosen?.parent && (branch.parent === chosen.parent || branch.n === chosen.parent)));
+    }
+
+    /** Miejsce numeru: czubek gałęzi, także skróconej, a po usunięciu sęk, z którego można ją przywrócić. */
+    function markSpot(branch) {
+        if (branch.line) {
+            return scenes.spline(branch.line, branch.cut ? 0.12 : branch.keep ?? 1);
+        }
+        const tip = [branch.x, branch.y, branch.z];
+        return branch.cut ? T.pose(now, branch).root.map((value, i) => value + (tip[i] - value) * 0.18) : tip;
+    }
+
     function updateMarks() {
         $$('[data-branch]', marks).forEach((button) => {
             const branch = T.find(now, Number(button.dataset.branch));
+            button.hidden = isMinor(branch) && !button.classList.contains('is-hinted');
             button.classList.toggle('is-active', branch.n === selected);
             button.classList.toggle('is-gone', branch.cut);
             button.setAttribute('aria-pressed', String(branch.n === selected));
@@ -134,8 +156,7 @@
         }
         $$('[data-branch]', marks).forEach((button) => {
             const branch = T.find(now, Number(button.dataset.branch));
-            // Numer usuniętej gałęzi wraca do sęka na pniu, skąd można ją przywrócić.
-            const p = scene.project(branch.cut ? T.pose(now, branch).root.map((value, i) => value + ([branch.x, branch.y, branch.z][i] - value) * 0.18) : [branch.x, branch.y, branch.z]);
+            const p = scene.project(markSpot(branch));
             button.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
             button.style.zIndex = String(Math.round(1000 - p.depth * 100));
         });
@@ -239,13 +260,14 @@
             return;
         }
         const pose = T.pose(now, branch);
-        const first = T.pose(base, T.find(base, branch.n));
+        const bent = T.bends(base, now, branch);
+        const straight = pose.angle - bent.tilt; // kąt bez drutu, środek zakresu suwaka
         const angle = Math.round(pose.angle);
         const range = $('[data-range="angle"]');
-        range.min = String(Math.ceil(first.angle - T.MAX_BEND));
-        range.max = String(Math.floor(first.angle + T.MAX_BEND));
+        range.min = String(Math.ceil(straight - T.MAX_BEND));
+        range.max = String(Math.floor(straight + T.MAX_BEND));
         setRange('angle', angle, angle === 0 ? t('level') : t(angle < 0 ? 'below' : 'above', { degrees: Math.abs(angle) }));
-        const turn = Math.round(T.wrap(pose.turn - first.turn));
+        const turn = Math.round(bent.spin);
         setRange('turn', turn, `${turn}°`);
         const size = Math.round(T.size(base, branch) * 100);
         setRange('size', size, `${size}%`);
@@ -274,7 +296,7 @@
     }
 
     function renderTips() {
-        const list = T.tips(base, now, about).slice(0, 5);
+        const list = T.tips(base, now, about).slice(0, now.bare ? 6 : 5);
         const holder = $('[data-tips]');
         const params = (tip) => ({ ...tip.params, side: tip.params.side ? t(`side_${tip.params.side}`) : '' });
         holder.replaceChildren(...list.map((tip) => {
@@ -305,7 +327,12 @@
 
     /** Wskazówka pod kursorem wyróżnia na modelu gałęzie, których dotyczy. */
     function hint(numbers) {
-        $$('[data-branch]', marks).forEach((button) => button.classList.toggle('is-hinted', numbers.includes(Number(button.dataset.branch))));
+        $$('[data-branch]', marks).forEach((button) => {
+            const n = Number(button.dataset.branch);
+            button.classList.toggle('is-hinted', numbers.includes(n));
+            button.hidden = isMinor(T.find(now, n)) && !numbers.includes(n);
+        });
+        scene.render();
     }
 
     function renderPlan() {
@@ -344,11 +371,12 @@
         }
         const size = T.size(base, branch);
         select(n);
+        const bite = now.bare ? 0.2 : 0.12;
         if (size <= 0.45) {
             commit(T.patch(now, n, { cut: true }));
             return;
         }
-        commit(T.resize(base, now, n, size - 0.12));
+        commit(T.resize(base, now, n, size - bite));
     }
 
     stage.addEventListener('pointerdown', (event) => {
@@ -485,7 +513,8 @@
         } else if (range === 'angle') {
             now = T.bend(base, now, selected, value);
         } else if (range === 'turn') {
-            now = T.bend(base, now, selected, undefined, T.pose(base, T.find(base, selected)).turn + value);
+            const branch = T.find(now, selected);
+            now = T.bend(base, now, selected, undefined, T.pose(now, branch).turn - T.bends(base, now, branch).spin + value);
         } else if (range === 'size') {
             now = T.resize(base, now, selected, value / 100);
         } else {
@@ -544,7 +573,7 @@
         fit: () => openFit(),
         'fit-build': () => build(),
         'fit-cancel': () => closeFit(),
-        'fit-auto': () => readPhoto(true),
+        'fit-auto': () => rereadFit('auto'),
         'fit-add': () => addPad(),
         'fit-remove': () => removePad(),
         schedule,
@@ -576,6 +605,7 @@
         }
     });
 
+    $('[data-fit-bare]').addEventListener('change', (event) => rereadFit(event.target.checked ? 'bare' : 'leaves'));
     $('[data-style-goal]').addEventListener('change', (event) => {
         about.style = event.target.value;
         renderTips();
@@ -635,7 +665,7 @@
         };
         const handle = (kind, index, x, y, name) => {
             const group = svg('g', { transform: `translate(${(x * 1000).toFixed(1)} ${(y * h).toFixed(1)})`, tabindex: '0', role: 'button', 'aria-label': name, 'data-kind': kind, 'data-index': String(index) }, `workshop-fit__handle workshop-fit__handle--${kind}`);
-            group.append(svg('circle', { r: 26 }, 'workshop-fit__hit'), svg('circle', { r: kind === 'pad' ? 13 : 9 }));
+            group.append(svg('circle', { r: draft.shoots && kind !== 'left' && kind !== 'right' && kind !== 'bottom' ? 15 : 26 }, 'workshop-fit__hit'), svg('circle', { r: { pad: 13, tip: 6 }[kind] ?? 9 }));
             return group;
         };
         const { pot } = draft;
@@ -646,8 +676,15 @@
             ...draft.pads.map((pad, i) => svg('ellipse', { cx: pad.x * 1000, cy: pad.y * h, rx: pad.rx * 1000, ry: pad.ry * h, 'data-shape': String(i) }, `workshop-fit__pad${i === picked ? ' is-active' : ''}`)),
             svg('polyline', { points: draft.trunk.map(([x, y]) => `${(x * 1000).toFixed(1)},${(y * h).toFixed(1)}`).join(' '), 'stroke-width': Math.max(5, draft.width * 1000 * 0.55) }, 'workshop-fit__trunk'),
             ...draft.trunk.map(([x, y], i) => handle('trunk', i, x, y, t('fit_trunk', { n: i + 1 }))),
+            ...(draft.shoots ?? []).map((shoot, i) => svg('polyline', { points: shoot.line.map(([x, y]) => `${(x * 1000).toFixed(1)},${(y * h).toFixed(1)}`).join(' '), 'data-shoot': String(i) }, `workshop-fit__shoot${i === picked ? ' is-active' : ''}`)),
             ...draft.pads.map((pad, i) => handle('pad', i, pad.x, pad.y, t('fit_pad', { n: i + 1 }))),
-            ...(picked >= 0 ? [handle('size', picked, draft.pads[picked].x + draft.pads[picked].rx, draft.pads[picked].y + draft.pads[picked].ry, t('fit_size'))] : []),
+            ...(draft.shoots ?? []).map((shoot, i) => handle('tip', i, shoot.line.at(-1)[0], shoot.line.at(-1)[1], t('fit_tip', { n: i + 1 }))),
+            ...(draft.shoots && picked >= 0 ? ['root', 'middle'].map((kind) => {
+                const { line } = draft.shoots[picked];
+                const point = line[kind === 'root' ? 0 : line.length >> 1];
+                return handle(kind, picked, point[0], point[1], t(kind === 'root' ? 'fit_root' : 'fit_middle', { n: picked + 1 }));
+            }) : []),
+            ...(!draft.shoots && picked >= 0 ? [handle('size', picked, draft.pads[picked].x + draft.pads[picked].rx, draft.pads[picked].y + draft.pads[picked].ry, t('fit_size'))] : []),
             handle('left', 0, pot.x - pot.w / 2, pot.y, t('fit_pot_left')),
             handle('right', 0, pot.x + pot.w / 2, pot.y, t('fit_pot_right')),
             handle('bottom', 0, pot.x, pot.y + pot.h, t('fit_pot_bottom')),
@@ -655,8 +692,13 @@
         if (key) {
             $(key, board)?.focus({ preventScroll: true });
         }
-        $('[data-fit-remove]').disabled = picked < 0 || draft.pads.length <= 2;
-        $('[data-fit-add]').disabled = draft.pads.length >= 14;
+        const parts = draft.shoots ?? draft.pads;
+        $('[data-fit-remove]').disabled = picked < 0 || parts.length <= 2;
+        $('[data-fit-add]').disabled = parts.length >= (draft.shoots ? 58 : 14);
+        $('[data-fit-bare]').checked = draft.shoots !== undefined;
+        $('[data-fit-text]').textContent = t(draft.shoots ? 'fit_text_bare' : 'fit_text');
+        $('[data-fit-add] span:last-child').textContent = t(draft.shoots ? 'fit_add_branch' : 'fit_add');
+        $('[data-fit-remove] span:last-child').textContent = t(draft.shoots ? 'fit_remove_branch' : 'fit_remove');
     }
 
     function moveHandle(kind, index, dx, dy) {
@@ -670,6 +712,18 @@
             const pad = draft.pads[index];
             pad.x = inside(pad.x + dx);
             pad.y = inside(pad.y + dy);
+        } else if (kind === 'tip' || kind === 'root' || kind === 'middle') {
+            const shoot = draft.shoots[index];
+            const last = shoot.line.length - 1;
+            // Ciągnięty punkt przesuwa się w całości, reszta linii coraz słabiej.
+            const pull = { tip: (k) => k, root: (k) => 1 - k, middle: (k) => Math.sin(k * Math.PI) }[kind];
+            shoot.line.forEach((point, i) => {
+                point[0] = inside(point[0] + dx * pull(i / last));
+                point[1] = inside(point[1] + dy * pull(i / last));
+            });
+            if (kind === 'root') {
+                shoot.parent = attach(index);
+            }
         } else if (kind === 'size') {
             const pad = draft.pads[index];
             pad.rx = clamp(pad.rx + dx, 0.02, 0.5);
@@ -689,10 +743,34 @@
         drawFit();
     }
 
+    /** Z czego wyrasta gałązka: najbliższa wcześniejsza linia albo pień (-1). */
+    function attach(index) {
+        const [x, y] = draft.shoots[index].line[0];
+        const h = H() / 1000;
+        const distance = (points) => {
+            let best = Infinity;
+            for (let u = 0; u <= 1; u += 0.04) {
+                const p = vision.alongTrunk(points, u);
+                best = Math.min(best, Math.hypot(p[0] - x, (p[1] - y) * h));
+            }
+            return best;
+        };
+        return draft.shoots.slice(0, index).reduce((best, shoot, i) => {
+            const d = distance(shoot.line);
+            return d < best.d ? { d, i } : best;
+        }, { d: distance(draft.trunk), i: -1 }).i;
+    }
+
     let fitGrab = null;
     board.addEventListener('pointerdown', (event) => {
         const target = event.target.closest('.workshop-fit__handle');
         const shape = event.target.dataset.shape;
+        const shoot = event.target.dataset.shoot;
+        if (!target && shoot !== undefined) {
+            picked = Number(shoot);
+            drawFit();
+            return;
+        }
         if (!target && shape === undefined) {
             return;
         }
@@ -701,7 +779,7 @@
         const index = Number(target?.dataset.index ?? shape);
         fitGrab = { id: event.pointerId, kind, index, x: event.clientX, y: event.clientY };
         board.setPointerCapture(event.pointerId);
-        if (kind === 'pad') {
+        if (kind === 'pad' || kind === 'tip') {
             picked = index;
             drawFit();
         }
@@ -723,7 +801,7 @@
         if (target && move) {
             event.preventDefault();
             moveHandle(target.dataset.kind, Number(target.dataset.index), move[0] * 0.01, move[1] * 0.01);
-        } else if (target?.dataset.kind === 'pad' && (event.key === 'Enter' || event.key === ' ')) {
+        } else if (['pad', 'tip'].includes(target?.dataset.kind) && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             picked = Number(target.dataset.index);
             drawFit();
@@ -735,12 +813,33 @@
     });
 
     function addPad() {
+        if (draft.shoots) {
+            const [x, y] = vision.alongTrunk(draft.trunk, 0.6);
+            const side = x < 0.5 ? 1 : -1;
+            draft.shoots.push({ parent: -1, line: [0, 0.35, 0.7, 1].map((k) => [clamp(x + side * k * 0.16, 0, 1), clamp(y - k * 0.05, 0, 1), 0.006 * (1 - k * 0.4)]) });
+            picked = draft.shoots.length - 1;
+            drawFit();
+            return;
+        }
         draft.pads.push({ x: draft.trunk.at(-1)[0], y: 0.5 * (draft.trunk[0][1] + draft.trunk.at(-1)[1]), rx: 0.12, ry: 0.06 });
         picked = draft.pads.length - 1;
         drawFit();
     }
 
     function removePad() {
+        if (draft.shoots && picked >= 0) {
+            // Razem z gałęzią znikają jej odgałęzienia; pozostałe dostają nowe numery.
+            const gone = new Set([picked]);
+            draft.shoots.forEach((shoot, i) => gone.has(shoot.parent) && gone.add(i));
+            const index = new Map();
+            draft.shoots.forEach((_, i) => !gone.has(i) && index.set(i, index.size));
+            if (index.size >= 2) {
+                draft.shoots = draft.shoots.filter((_, i) => !gone.has(i)).map((shoot) => ({ ...shoot, parent: index.get(shoot.parent) ?? -1 }));
+            }
+            picked = -1;
+            drawFit();
+            return;
+        }
         if (picked >= 0 && draft.pads.length > 2) {
             draft.pads.splice(picked, 1);
             picked = -1;
@@ -770,6 +869,8 @@
         buildMarks();
         paint(now);
         refresh();
+        workshop.classList.toggle('is-bare', base.bare === true);
+        $('[data-metric-label]').textContent = t(base.bare ? 'wood_left' : 'foliage_left');
         workshop.classList.add('is-ready');
         if (!silent) {
             turnCamera(0, 0.1);
@@ -782,20 +883,41 @@
         $('[data-default-photo]').hidden = !photo.endsWith('/tree-default.webp');
     }
 
-    /** Odczyt punktów: przygotowane dla zdjęć przykładowych, w innym razie z pikseli. `true` = tylko odśwież punkty w edytorze. */
-    function readPhoto(redraw = false) {
-        const known = data.sketches[photo];
-        const guess = known && !redraw ? { ...structuredClone(known), confident: true } : vision.analyze(image);
-        const { confident, ...points } = guess;
-        if (redraw) {
-            draft = points;
-            picked = -1;
-            $('[data-range-width]').value = String(Math.round(draft.width * 1000));
-            drawFit();
-        } else {
-            sketch = points;
+    /**
+     * Odczyt zdjęcia. Drzewko z liśćmi czyta `vision.analyze`, a bez liści `bare.read` (gałązka po gałązce).
+     * `mode`: `auto` rozpoznaje to samo, `leaves` i `bare` wymuszają wybór hodowcy.
+     */
+    function analyze(mode = 'auto') {
+        const leafy = mode === 'bare' ? null : vision.analyze(image);
+        const found = mode === 'bare' || (mode === 'auto' && leafy.leafless) ? bare.read(image, { face: vision.potFace }) : null;
+        if (mode === 'bare' && (found === null || found.shoots.length < 2)) {
+            return null;
         }
+        const { confident, leafless, ...points } = found !== null && found.shoots.length >= 4 || mode === 'bare' ? found : leafy;
+
+        return { points, confident };
+    }
+
+    /** Zdjęcia przykładowe mają gotowe punkty. */
+    function readPhoto() {
+        const known = data.sketches[photo];
+        const { points, confident } = known ? { points: structuredClone(known), confident: true } : analyze();
+        sketch = points;
         return confident;
+    }
+
+    /** Ponowny odczyt w edytorze, z liśćmi albo bez. */
+    function rereadFit(mode) {
+        const result = analyze(mode);
+        if (result === null) {
+            K.toast(t('bare_failed'), 'error');
+            drawFit();
+            return;
+        }
+        draft = result.points;
+        picked = -1;
+        $('[data-range-width]').value = String(Math.round(draft.width * 1000));
+        drawFit();
     }
 
     async function usePhoto(url) {
@@ -838,6 +960,14 @@
         image = await vision.loadImage(photo).catch(() => null);
         await K.sleep(30);
         const changed = JSON.stringify(data.saved.now) !== JSON.stringify(data.saved.base);
+        // Model sprzed rozpoznawania drzewek bez liści miał zmyślone gałęzie: nietknięty czyta się od nowa.
+        if (image && !sketch.shoots && !data.sketches[photo] && vision.analyze(image).leafless) {
+            if (!changed) {
+                await usePhoto(photo);
+                return;
+            }
+            K.toast(t('bare_hint'), 'info');
+        }
         start(data.saved.base, changed ? data.saved.now : null);
         status.textContent = t('restored');
         $('[data-fit]').disabled = image === null;
