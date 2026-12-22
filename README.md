@@ -407,4 +407,4 @@ Cała aplikacja działa po polsku i po angielsku: strony publiczne, logowanie i 
 
 Produkcja: `sh bin/deploy.sh` z plikiem `.env` na podstawie `.env.production.example`. Kod jest skopiowany do obrazów (bez montowania katalogu projektu), na zewnątrz działa tylko Caddy z automatycznym certyfikatem HTTPS, baza, Mailpit i pgAdmin nie mają opublikowanych portów, przesłane pliki są w wolumenie `app-storage`, a poczta idzie przez przekaźnik Postfix do dostawcy SMTP (`Mailer` aplikacji nie obsługuje TLS ani logowania SMTP). Skrypt najpierw startuje samą bazę i blokuje konta demonstracyjne, dopiero potem uruchamia całą aplikację. Ollama w produkcji jest wyłączona, włącza ją `COMPOSE_PROFILES=ai`. Instrukcja krok po kroku (darmowy serwer Oracle Cloud, zmienne, migracje, kopie zapasowe, aktualizacja): [docs/deploy.md](docs/deploy.md).
 
-Adres publiczny: *(do uzupełnienia po wdrożeniu przez właściciela projektu; aplikacja nie jest jeszcze wdrożona)*.
+Adres publiczny: <https://komorebi-bonsai.duckdns.org> (konta demonstracyjne są tam zablokowane, działają tylko lokalnie).

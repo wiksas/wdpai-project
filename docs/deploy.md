@@ -2,7 +2,7 @@
 
 Instrukcja uruchomienia aplikacji w produkcji na własnym serwerze (VPS z Linuksem) przez Docker Compose. Konfiguracja produkcyjna to nakładka `docker-compose.prod.yaml` na `docker-compose.yaml`.
 
-Publiczny adres aplikacji: **(do uzupełnienia przez właściciela po wdrożeniu)**.
+Publiczny adres aplikacji: <https://komorebi-bonsai.duckdns.org>.
 
 ## Co zmienia konfiguracja produkcyjna
 
