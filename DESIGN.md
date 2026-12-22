@@ -46,6 +46,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Strona glowna ma jedno zdjecie na sekcje i kazde cos mowi: hero (temat), korzenie (przelanie), trzy style. Obok nich sa prawdziwe ekrany aplikacji (`public/images/app/<ekran>-<jezyk>-<motyw>.webp`), bo gosc musi zobaczyc, co dostaje. Po zmianie wygladu kolekcji albo harmonogramu zrob je ponownie na koncie `hodowca` (1200 x 840 px i 390 x 740 px).
 - WebP, co najmniej 2x szerokosci wyswietlania. Zrodlo: Wikimedia Commons (CC0, domena publiczna, CC BY); autor i licencja trafiaja do listy w `components/site-footer.html.php`.
 - Plansza projektu (kolory z udzialami, kroje, ekrany): `docs/mockup/komorebi-mockup.pdf`, zrodlo `docs/mockup/index.html`.
+- Historyjki uzytkownika w PDF: `docs/user-stories/komorebi-user-stories.pdf`. Tresc zmieniaj w `docs/user-stories.md`, potem `node docs/user-stories/build.mjs`. Kryteria maja kwadraty do odhaczenia, bo dzialaja jak zadania w harmonogramie.
 
 ## Kolekcja i harmonogram
 
@@ -96,7 +97,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 ## Tresc
 
 - Liczby tylko z danych aplikacji (kolekcja, harmonogram, skany). Bez wymyslonych statystyk, opinii, liczby uzytkownikow, numerow telefonu i nazw "silnikow".
-- Konsultant w klinice dopasowuje slowa kluczowe w bazie wiedzy (`ClinicKnowledge`), wiec nie nazywamy go AI.
+- Konsultant w klinice to po prostu konsultant: nie reklamujemy modelu, ktory za nim stoi, i nie obiecujemy diagnozy.
 - Bez myslnika em (—) w tekstach interfejsu; uzywaj przecinka, dwukropka lub nawiasu.
 - Przyciski mowia, co sie stanie ("Zapisz zabieg", "Sprawdz ryzyko"), nie "Dowiedz sie wiecej".
 

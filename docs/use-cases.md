@@ -252,16 +252,18 @@ Scenariusze alternatywne:
 | | |
 | --- | --- |
 | Aktor | Hodowca |
-| Historyjki | US-19 |
+| Historyjki | US-19, US-29 |
 
 Przebieg główny:
 1. Hodowca otwiera `/clinic`, wybiera część drzewa i wskazuje zdjęcie.
-2. Przeglądarka pokazuje animację skanowania i analizuje barwę pikseli (zieleń, żółć, brąz).
-3. System pokazuje orientacyjny indeks barwy i poziom.
+2. System pokazuje zdjęcie modelowi wizyjnemu i z jego odpowiedzi oraz opisu hodowcy wyprowadza przyczynę.
+3. System pokazuje przyczynę, pewność, objawy i kroki; to podpowiedź, nie diagnoza.
 4. Hodowca zapisuje skan; system zapisuje zdjęcie i wynik w historii.
 
 Scenariusze alternatywne:
+- 1a. Hodowca wybiera drzewko z kolekcji: skan trafia na jego kartę z postępem względem poprzedniego.
 - 2a. Na zdjęciu brak roślinności: prośba o zbliżenie na liście lub igły.
+- 2b. Model nie odpowiada: przeglądarka ocenia barwę pikseli (zieleń, żółć, brąz).
 - 4a. Historia ma już 30 skanów: najstarszy skan i jego zdjęcie są usuwane, nowy zostaje zapisany.
 - Ograniczony ruch (`prefers-reduced-motion`): bez animacji skanowania.
 
@@ -274,13 +276,13 @@ Scenariusze alternatywne:
 
 Przebieg główny:
 1. Hodowca wpisuje pytanie (3–300 znaków) albo wybiera gotowe.
-2. System dopasowuje słowa kluczowe do bazy wiedzy i zwraca odpowiedź z godziną.
+2. System przekazuje modelowi językowemu pytanie, historię rozmowy, pasujące porady z bazy wiedzy i dane drzewka, o którym mowa.
 3. Odpowiedź pojawia się w rozmowie.
 4. Opcjonalnie hodowca wybiera „Dodaj 3 kroki do harmonogramu”; system zapisuje kroki protokołu jako własne zabiegi na dziś.
 
 Scenariusze alternatywne:
 - 1a. Pytanie za krótkie lub za długie: komunikat błędu (422).
-- 2a. Brak dopasowania: konsultant informuje o tym i podsuwa tematy.
+- 2a. Model nie odpowiada: porada pochodzi z bazy wiedzy po słowach kluczowych, a bez dopasowania konsultant podsuwa tematy.
 
 ## UC-14 Zarządzanie harmonogramem
 

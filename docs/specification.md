@@ -4,7 +4,7 @@
 
 KOMOREBI to edukacyjna aplikacja webowa dla opiekunów drzewek bonsai. Pozwala prowadzić kolekcję (stan, zabiegi, zdjęcia, dziennik), planować zabiegi w harmonogramie, sprawdzać zasady formowania w Studiu i reagować na objawy w Klinice. Strona główna jest publiczna, reszta wymaga konta z potwierdzonym adresem e-mail.
 
-Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza chorób przez model AI, panel administracyjny, odzyskiwanie hasła.
+Poza zakresem: płatności, sklep, odzyskiwanie hasła. Skan w Klinice jest podpowiedzią, nie diagnozą.
 
 ## 2. Aktorzy
 
@@ -12,9 +12,11 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | --- | --- |
 | Gość | Osoba niezalogowana: strona główna, logowanie, rejestracja, potwierdzanie e-maila, przełącznik motywu |
 | Hodowca | Zalogowany użytkownik z potwierdzonym adresem: wszystkie moduły aplikacji, tylko własne dane |
-| Administrator | Konto demonstracyjne `admin` (rola `admin`); obecnie te same uprawnienia co hodowca |
+| Administrator | Konto z rolą `admin`: uprawnienia hodowcy oraz panel kont `/admin/users` |
 | Serwer poczty | System zewnętrzny SMTP; w środowisku Docker Mailpit, który przechwytuje wiadomości |
-| Baza danych | PostgreSQL przechowujący konta i linki aktywacyjne |
+| Baza danych | PostgreSQL przechowujący konta, drzewka, stan użytkownika, odczyty czujników i dziennik administratora |
+| Model Ollama | Model wizyjny (skan zdjęcia) i językowy (konsultant); bez niego działa analiza barwy i baza wiedzy |
+| Czujnik wilgotności | Urządzenie wysyłające odczyty podłoża z własnym tokenem |
 
 ## 3. Wymagania funkcjonalne
 
@@ -26,7 +28,7 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | FR-02 | Login: wzorzec `^[a-z][a-z0-9._-]{2,29}$`, zapis małymi literami, unikalność bez względu na wielkość liter (indeks w bazie), zarezerwowane: `admin`, `administrator`, `root`, `komorebi`, `support`, `system`. E-mail unikalny bez względu na wielkość liter. Równoczesna rejestracja tym samym loginem lub e-mailem zgłasza błąd przy właściwym polu. |
 | FR-03 | Hasła przechowywane wyłącznie jako skrót Argon2id. Starsze skróty (bcrypt) są przeliczane przy logowaniu. |
 | FR-04 | Potwierdzenie adresu e-mail: nowe konto jest nieaktywne do kliknięcia linku z wiadomości. Link ważny 24 h, jednorazowy; ponowna wysyłka unieważnia poprzedni link i jest możliwa raz na minutę. Błąd serwera poczty nie przerywa rejestracji. |
-| FR-05 | Logowanie loginem lub e-mailem (bez względu na wielkość liter). Konto niepotwierdzone nie loguje się. Po zalogowaniu nowy identyfikator sesji i zapis czasu logowania. |
+| FR-05 | Logowanie loginem lub e-mailem (bez względu na wielkość liter). Konto niepotwierdzone lub zablokowane nie loguje się. Po 5 nieudanych próbach w 15 minut odpowiedź 429 z `Retry-After`. Po zalogowaniu nowy identyfikator sesji i zapis czasu logowania. |
 | FR-06 | Strony aplikacji wymagają zalogowania (przekierowanie na `/login`, JSON 401 dla `fetch`). Wylogowanie czyści sesję. |
 
 ### Moduły aplikacji
@@ -34,19 +36,24 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | ID | Wymaganie |
 | --- | --- |
 | FR-07 | Strona główna: kalkulator ryzyka uschnięcia (gatunek, podłoże, podlewanie, światło) liczony w przeglądarce, przyczyny usychania, protokół pierwszej pomocy, style formowania. |
-| FR-08 | Kolekcja: lista okazów z wilgotnością, stanem i ostatnim podlaniem; sekcja drzewek wymagających zabiegu; filtry `category` (`conifer`, `deciduous`), `status=attention` (wymagające uwagi) i wyszukiwanie `q` (do 60 znaków); stan pusty przy braku wyników. |
+| FR-08 | Kolekcja: lista okazów z wilgotnością, stanem i ostatnim podlaniem; sekcja drzewek wymagających zabiegu; filtry `category` (`conifer`, `deciduous`), `status=attention` (wymagające uwagi) i wyszukiwanie `q` (do 60 znaków); stan pusty przy braku wyników; podpowiedzi wyszukiwarki w górnym pasku (`GET /api/collection`). |
 | FR-09 | Zabiegi na okazie: podlanie (`water`) i korekta drutu (`adjust`) aktualizują stan drzewka, podsumowanie kolekcji i powiadomienia. |
 | FR-10 | Dziennik obserwacji: wpis 3–500 znaków, maksymalnie 200 wpisów. |
-| FR-11 | Zdjęcia okazu: JPEG, PNG lub WebP, do 2 MB i 6000 px, maksymalnie 60 na konto; usuwanie; dostęp tylko dla właściciela przez `GET /media/{name}`. |
+| FR-11 | Zdjęcia i filmy okazu: JPEG, PNG lub WebP do 2 MB i 6000 px, MP4 lub WebM do 20 MB, maksymalnie 60 na konto; usuwanie; dostęp tylko dla właściciela przez `GET /media/{name}`. |
 | FR-12 | Studio: pięć stylów klasycznych z rysunkiem i opisem (`?style=`), kalendarz zabiegów dla czterech gatunków (`?species=`) z bieżącym miesiącem i wskazówką sezonową, druk kalendarza. |
 | FR-13 | Studio: kalkulator grubości drutu (aluminium 1/3, miedź 1/4 średnicy gałęzi) i wzorzec kąta owijania (zakres 15–75°, poprawny 30–55°). |
-| FR-14 | Studio, warsztat: wybór okazu z kolekcji (`?tree=`) i zdjęcia; przeglądarka odczytuje ze zdjęcia pień, skupiska ulistnienia, donicę i kolory, użytkownik może poprawić punkty; model 3D (WebGL 2) można obracać i formować: wyginanie gałęzi i pnia, skracanie, prześwietlanie, usuwanie, jin, pochylenie, cofanie. Drzewko bez liści jest rozpoznawane samo (albo po zaznaczeniu w edytorze) i ma osobno każdą gałązkę, do 56. Wskazówki liczone z geometrii modelu, stylu i kalendarza gatunku; ostrzeżenie powyżej 1/3 usuniętego ulistnienia. Model zapisuje się na koncie, a kroki planu trafiają do harmonogramu w najbliższym dobrym miesiącu gatunku. |
-| FR-15 | Klinika: skan zdjęcia (analiza barwy w przeglądarce, część drzewa: liście, kora, korzenie, drutowanie), historia ostatnich 30 skanów (starsze są usuwane), filtr archiwum (`?species=`). |
-| FR-16 | Klinika: konsultant odpowiadający z bazy wiedzy po słowach kluczowych (pytanie 3–300 znaków); dodanie protokołu ratunkowego (3 kroki) do harmonogramu. |
+| FR-14 | Studio: model 3D własnego drzewka; wybór okazu z kolekcji (`?tree=`) i zdjęcia; przeglądarka odczytuje ze zdjęcia pień, skupiska ulistnienia, donicę i kolory, użytkownik może poprawić punkty; model 3D (WebGL 2) można obracać i formować: wyginanie gałęzi i pnia, skracanie, prześwietlanie, usuwanie, jin, pochylenie, cofanie. Drzewko bez liści jest rozpoznawane samo (albo po zaznaczeniu w edytorze) i ma osobno każdą gałązkę, do 56. Wskazówki liczone z geometrii modelu, stylu i kalendarza gatunku; ostrzeżenie powyżej 1/3 usuniętego ulistnienia. Model zapisuje się na koncie, a kroki planu trafiają do harmonogramu w najbliższym dobrym miesiącu gatunku. |
+| FR-15 | Klinika: skan zdjęcia (część drzewa: liście, kora, korzenie, drutowanie). Model wizyjny odpowiada na stałe pytania tak/nie, a reguła wyprowadza przyczynę, pewność i kroki; opis właściciela do 500 znaków. Bez modelu analiza barwy w przeglądarce. Skan można przypisać do okazu (postęp względem poprzedniego), ocenić ponownie i usunąć; historia ostatnich 30 skanów. |
+| FR-16 | Klinika: konsultant i protokół ratunkowy. Konsultant (pytanie 3–300 znaków) odpowiada modelem językowym z historią rozmowy, danymi kolekcji i poradami z bazy wiedzy; bez modelu sama baza wiedzy. Wilgotność w danych dotyczy podłoża, nie powietrza. Dodanie protokołu ratunkowego (3 kroki) do harmonogramu. |
 | FR-17 | Harmonogram: tydzień dla dowolnej daty (`?date=YYYY-MM-DD`), zadania z reguł i własne, odhaczanie, własne zabiegi (nazwa 3–80, opis do 240 znaków, rodzaj `water`/`shape`/`care`, do 100 na konto), usuwanie własnych, pora sekki i okna sezonowe. |
 | FR-18 | Powiadomienia: liczone z danych kolekcji i harmonogramu, licznik nieprzeczytanych, oznaczanie jednego lub wszystkich jako przeczytane. |
 | FR-19 | Obsługa błędów: 404 dla nieznanych tras i okazów, 419 dla błędnego tokenu CSRF, 422 dla błędnych danych, 503 gdy baza nie odpowiada; dla `fetch` odpowiedź JSON `{ok, message}`. |
 | FR-20 | Motyw jasny i ciemny: domyślnie zgodny z systemem; przełącznik zapisuje motyw inny niż systemowy w ciasteczku `theme` na rok, powrót do motywu systemowego usuwa ciasteczko. |
+| FR-21 | Własne okazy: dodanie, edycja i usunięcie (nazwa, wiek, gatunek, rodzaj, styl, opcjonalnie donica, położenie, zdjęcie), do 12 okazów w kolekcji. Usunięcie okazu usuwa jego zdjęcia i skany. |
+| FR-22 | Czujnik wilgotności: jeden na okaz, token pokazywany raz (w bazie skrót SHA-256), odczyty najwyżej co 30 s, kalibracja dwupunktowa. Odczyt do 12 h zastępuje wilgotność okazu; próg uwagi 40%, krytyczny 25%. |
+| FR-23 | Panel administratora: lista kont z wyszukiwaniem i filtrem roli, zmiana roli, blokada, usunięcie konta z danymi, dziennik zmian. Nie można zmienić własnego konta ani usunąć ostatniego aktywnego administratora. |
+| FR-24 | Język polski (domyślny) i angielski: teksty, komunikaty i daty; wybór w ciasteczku `lang` na rok. |
+| FR-25 | Karta okazu: stan na dziś, rok drzewka z kalendarza gatunku, zadania na 7 dni z odhaczaniem, historia zabiegów, skan z postępem, wydruk. |
 
 ## 4. Wymagania niefunkcjonalne
 
@@ -61,7 +68,7 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | NFR-07 | Responsywność | Układ od 390 px do szerokiego ekranu bez poziomego przewijania; na telefonie dolna nawigacja zamiast panelu bocznego. |
 | NFR-08 | Progresywne ulepszanie | Nawigacja, zapisy i filtry działają bez JavaScriptu; JavaScript dodaje zapis bez przeładowania. Kalkulatory i symulatory bez JS pokazują wartości domyślne. |
 | NFR-09 | Utrzymanie | PHP 8.3 bez frameworka, architektura MVC, `declare(strict_types=1)`, autoloading PSR-4; kolory wyłącznie przez tokeny CSS. |
-| NFR-10 | Niezawodność | Brak połączenia z bazą daje stronę 503 zamiast błędu PHP; zapis stanu użytkownika z blokadą pliku (`flock`). |
+| NFR-10 | Niezawodność | Brak połączenia z bazą daje stronę 503 zamiast błędu PHP; zapis stanu użytkownika w transakcji z blokadą wiersza (`FOR UPDATE`). |
 | NFR-11 | Widoczność | Strony publiczne (`/`, `/register`) mają opis, adres kanoniczny z `APP_URL`, Open Graph i `max-snippet:-1`; pozostałe `noindex`. `robots.txt` wpuszcza wyszukiwarki i boty AI, `sitemap.xml` wymienia strony publiczne. Strona główna ma dane strukturalne (`WebSite`, `WebApplication`, `FAQPage`). Opis w `docs/seo.md`. |
 
 ## 5. Model danych
@@ -103,8 +110,11 @@ Schemat i migracje: `docker/db/01-schema.sql`, `02-login-format.sql`, `03-email-
 
 | Dane | Miejsce | Uwagi |
 | --- | --- | --- |
-| Okazy w kolekcji | `src/Repository/TreeRepository.php` | Dane demonstracyjne w kodzie, wspólne dla wszystkich kont |
-| Stan użytkownika | `storage/state/user-{id}.json` | Podlewanie, dziennik, zdjęcia, skany, własne i wykonane zadania, przeczytane powiadomienia |
+| Okazy przykładowe | `src/Repository/DemoTreeRepository.php` | Cztery okazy demonstracyjne w kodzie |
+| Okazy własne | tabela `trees` | Dodane przez hodowcę, numery od 100 w obrębie konta |
+| Czujniki i odczyty | tabele `sensors`, `sensor_readings` | Wartości surowe, procenty liczone z kalibracji |
+| Dziennik administratora | tabela `admin_actions` | Zostaje po usunięciu konta |
+| Stan użytkownika | tabela `user_state` (JSONB) | Podlewanie, dziennik, zdjęcia, skany, własne i wykonane zadania, przeczytane powiadomienia |
 | Zdjęcia i skany | `storage/uploads/{id}/` | Dostęp przez `GET /media/{name}` tylko dla właściciela |
 | Motyw | ciasteczko `theme` | `light` lub `dark`; brak ciasteczka oznacza motyw systemu |
 
@@ -142,7 +152,6 @@ Akcje `POST` odpowiadają JSON-em dla `fetch` (`X-Requested-With: fetch`), a dla
 
 - Uruchomienie: `docker compose up --build -d server php db mailpit`; aplikacja pod `http://localhost:8080`, skrzynka testowa pod `http://localhost:8025`.
 - Klient SMTP nie obsługuje TLS ani uwierzytelniania: wysyłka do prawdziwych skrzynek wymaga ich dodania.
-- Dane okazów są demonstracyjne i wspólne; nie ma dodawania własnych drzewek.
-- Stan użytkownika leży w plikach JSON, nie w bazie.
+- Cztery przykładowe okazy są demonstracyjne; hodowca może je ukryć i dodać własne.
 - Konto `admin` / `admin` służy do demonstracji i musi zostać usunięte przed wdrożeniem produkcyjnym.
 - Brak odzyskiwania hasła i zmiany danych konta.
