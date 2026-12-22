@@ -16,7 +16,7 @@ final class EmailTemplate
     private const INK = '#072417';
     private const PAPER = '#fbf9f4';
     private const LINEN = '#e4e2dd';
-    private const TEXT = '#1b1c19';
+    private const TEXT = '#141512';
     private const GRAPHITE = '#424843';
     private const MOSS = '#486554';
     private const CLAY = '#944929';

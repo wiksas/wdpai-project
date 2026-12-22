@@ -12,13 +12,14 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 2. Strona glowna ma MOTION 3 (parallax warstw
 
 | Rola | Jasny | Ciemny | Powod |
 | --- | --- | --- | --- |
-| Tlo `--c-surface` | `#fbf9f4` papier washi | `#072417` tusz | cieply papier zamiast sterylnej bieli; w nocy tlem jest tusz dnia, wiec oba motywy maja te same barwy |
+| Tlo `--c-surface` | `#fbf9f4` papier washi | `#141512` tusz sumi | cieply papier zamiast sterylnej bieli; w nocy tlem jest czern, ktora w dzien pisze sie tekst (`--c-on-surface`), prawie bez nasycenia, zeby motyw byl ciemny, a nie zielony |
 | Tusz `--c-primary` | `#072417` | `#b3d1bf` | tekst, naglowki, glowny przycisk w kolorze igiel sosny |
 | Mech `--c-secondary` | `#486554` | `#a6c8b3` | kicker, stan zdrowy, drugorzedne informacje |
 | Akcent `--c-tertiary` | `#944929` | `#f2a886` | terakota donicy: tylko glowna akcja, ostrzezenie, stan pilny |
-| Pas `--c-band` | `#072417` | `#1e3a2b` | ciemna sekcja (protokol ratunkowy), ciemna w obu motywach; w nocy o ton jasniejsza od tla |
+| Pas `--c-band` | `#072417` | `#252622` | ciemna sekcja (protokol ratunkowy), ciemna w obu motywach; w nocy o ton jasniejsza od tla |
 
-- Dwie warstwy w `:root` (sekcja 1 `public/css/style.css`): paleta `--p-*` (kazda barwa zapisana raz) i role `--c-*`, ktore z niej biora. Dzien i noc zamieniaja te same barwy miejscami: tusz `--p-ink` to tekst dnia i tlo nocy, `--p-linen` to ciemniejszy papier dnia i tekst nocy, `--p-forest`, `--p-lichen`, `--p-dew` i `--p-sage` tez pracuja w obu motywach. Powod: dwie prawie takie same zielenie wygladaly jak pomylka. Odcien potrzebny w jednej roli (np. karta nocy `#0f2d20`) zostaje literalem przy tej roli.
+- Dwie warstwy w `:root` (sekcja 1 `public/css/style.css`): paleta `--p-*` (kazda barwa zapisana raz) i role `--c-*`, ktore z niej biora. Dzien i noc zamieniaja te same barwy miejscami: sumi `--p-sumi` to tekst dnia i tlo nocy, `--p-linen` to ciemniejszy papier dnia i tekst nocy, `--p-forest`, `--p-lichen`, `--p-graphite`, `--p-dew` i `--p-sage` tez pracuja w obu motywach. Odcien potrzebny w jednej roli (np. karta nocy `#1d1e1b`) zostaje literalem przy tej roli.
+- W nocy zielen jest tylko akcentem (naglowki, przyciski, zaznaczenie w menu), nigdy duza powierzchnia. Powod: zdjecia drzewek najlepiej wygladaja na neutralnej ciemnej szarosci, a zielone tlo gasilo zielen lisci. Czysta czern odrzucona: za ostry kontrast z jasnymi zdjeciami.
 - Najwyzej 2 kolory rdzenia (tusz, mech) + 1 akcent (terakota); neutralne nie licza sie do palety.
 - Akcent pojawia sie w jednym, dwoch miejscach na ekranie. Kicker, ikona i ramka nie dostaja terakoty "dla ozdoby".
 - W komponentach kolory tylko przez role `--c-*`. Literal koloru wolno uzyc tylko dla tekstu na zdjeciu (`#fff` na przyciemnieniu).
