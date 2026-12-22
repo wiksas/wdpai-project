@@ -21,7 +21,17 @@ Kengai: pełna kaskada
 Hokidachi: miotła
 Fukinagashi: smagany wiatrem
 Donica (opcjonalnie)
+Stanowisko (opcjonalnie)
+
+Gdzie stoi drzewko: balkon, ogród, parapet. Od miejsca zależy, ile ma słońca i jak chronić je przed mrozem. Wpisz obie współrzędne w stopniach, np. 52.229 i 21.012, albo zostaw oba pola puste.
+
+Szerokość geograficzna
+Długość geograficzna
+my_location
+Użyj mojej lokalizacji
+
 Zdjęcie (opcjonalnie)
+add_photo_alternate
 
 JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem (limit 2 MB). Bez zdjęcia okaz dostanie zdjęcie zastępcze.
 

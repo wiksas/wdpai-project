@@ -1,6 +1,6 @@
 Kolekcja
 
-4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu. Harmonogram na dziś: 5 otwartych zadań
+4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu. Harmonogram na dziś: 3 otwarte zadania
 
 add
 Dodaj drzewko
@@ -49,6 +49,11 @@ Liściaste
 2
 Wymagające uwagi
 2
+
+Idealny
+
+Wilgotność 65%
+
 Matsu
 松
 
@@ -56,11 +61,11 @@ Sosna czarna japońska, Pinus thunbergii
 
 24 lata · Moyogi (swobodny pion) · donica Tokoname
 
-Idealny
-
-Wilgotność 65%
-
 Podlano: wczoraj, 07:15
+
+Wymaga działania
+
+Wilgotność 28%
 
 Momiji
 紅葉
@@ -69,11 +74,11 @@ Klon palmowy, Acer palmatum
 
 12 lat · Chokkan (formalny pion) · donica Shudei
 
-Wymaga działania
-
-Wilgotność 28%
-
 Podlano: 48 godzin temu
+
+Formowanie
+
+Wilgotność 58%
 
 Shimpaku
 真柏
@@ -82,43 +87,50 @@ Jałowiec chiński, Juniperus chinensis
 
 45 lat · Kengai (kaskada) · donica Kaskadowa
 
-Formowanie
-
-Wilgotność 58%
-
 Podlano: dzisiaj, 06:40
+
+Wymaga kąpieli
+
+Wilgotność 18%
 
 Zelkova
 欅
 
 Wiąz japoński, Zelkova serrata
 
-8 lat · Hokidachi (miotlasty) · donica Owalna
-
-Wymaga kąpieli
-
-Wilgotność 18%
+8 lat · Yose-ue (las z kilku drzewek) · donica Owalna
 
 Podlano: 3 dni temu
 
+春分
+夏至
+秋分
+冬至
 Najbliższe zabiegi
 
 Pora roku:
-Rittō
-立冬
-(Początek zimy)
+Tōji
+冬至
+(Przesilenie zimowe)
+
+Okres spoczynku: rzadkie podlewanie, ochrona korzeni przed mrozem i planowanie cięcia strukturalnego.
+
+Zraszanie korony: Matsu
+
+23 grudnia, jutro
+
+Zraszanie korony: Shimpaku
+
+23 grudnia, jutro
 
 Kontrola wcinania drutu: Shimpaku
 
-13 listopada, jutro
+25 grudnia, za 3 dni
 
-Uszczykiwanie świeczek: Matsu
-
-15 listopada, za 3 dni
-
+eco
 Nawożenie organiczne
 
-23 listopada, za 11 dni
+4 stycznia, za 13 dni
 
 Otwórz harmonogram
 Dziennik obserwacji

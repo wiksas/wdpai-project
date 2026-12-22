@@ -74,11 +74,12 @@ img { display: block; }
 .d1 .win { left: 1286px; top: 168px; }
 .d1 .win__url { left: 797px; }
 
-/* 02 Karta okazu: tekst u góry, okno wychodzi dołem, obok przypięty wycinek wilgotności w powiększeniu. */
+/* 02 Karta okazu: tekst u góry, okno wchodzi z lewej (panel boczny poza kadrem), obok rok drzewka; oba wychodzą dołem. */
 .d2 .head { left: 160px; top: 256px; }
 .d2 .sub { position: absolute; left: 160px; top: 444px; }
-.d2 .win { left: 160px; top: 584px; }
-.d2 .pin { right: 160px; top: 890px; padding: 44px; }
+.d2 .win { left: -470px; top: 584px; }
+.d2 .win__url { left: 1355px; }
+.d2 .pin { left: 1888px; top: 584px; width: 836px; overflow: hidden; }
 
 /* 03 Harmonogram na ciemnym pasie: okno wchodzi z lewej (panel boczny poza kadrem), tekst po prawej. */
 .d3 .win { left: -461px; top: 200px; }
@@ -113,7 +114,7 @@ img { display: block; }
 .og .lockup { left: 56px; top: 52px; }
 .og .head { left: 56px; top: 190px; font-size: 62px; line-height: 1.12; }
 .og .addr { left: 56px; bottom: 52px; }
-.og .crop { position: absolute; left: 519px; }
+.og .crop { position: absolute; right: 56px; }
 
 .sq { width: 1080px; height: 1080px; --u: 1.6px; }
 .sq .lockup { left: 64px; top: 64px; }
@@ -129,7 +130,8 @@ img { display: block; }
 .pt .lockup { left: 64px; top: 64px; }
 .pt .addr { right: 64px; top: 88px; }
 .pt .head { left: 64px; top: 214px; font-size: 80px; line-height: 1.1; }
-.pt .crop { position: absolute; left: 79px; top: 470px; border-radius: 24px 24px 0 0; }
+/* Wycinek zaczyna się od ostrzeżenia: nazwa drzewka (122 px CSS) jest odcięta. */
+.pt .crop { position: absolute; left: 64px; top: 177px; clip-path: inset(293px 0 0 0); }
 
 .bn { width: 1500px; height: 500px; --u: 1.4px; }
 .bn .lockup { left: 56px; top: 52px; }
@@ -165,19 +167,19 @@ img { display: block; }
         <span class="lockup__where">Karta okazu</span>
     </div>
     <h2 class="head">Każde drzewko ma <em>swoją kartę</em>.</h2>
-    <p class="sub">Stan na dziś, wilgotność bryły, historia zabiegów i harmonogram okazu na jednej stronie.</p>
+    <p class="sub">Stan na dziś, wilgotność bryły i terminy zabiegów dla gatunku na cały rok.</p>
     <div class="win">
-        <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
-        <img src="shots/d-specimen.png" width="2240" height="1330" alt="Karta okazu Zelkova: styl korony, podłoże, stan na dziś i harmonogram okazu">
+        <div class="win__bar"><span class="win__url">localhost:8080</span></div>
+        <img src="shots/d-specimen.png" width="2240" height="1330" alt="Karta okazu Zelkova: zdjęcie na pasku wilgotności, zalecana kąpiel korzeniowa, stan na dziś">
     </div>
-    <div class="pin"><img src="shots/c-moisture.png" width="617" height="497" alt="Wilgotność bryły 18%, krytyczna. Ostatnie podlanie: 3 dni temu. Przycisk Zarejestruj podlanie"></div>
+    <div class="pin"><img src="shots/c-year.png" width="832" height="2406" alt="Rok drzewka Zelkova: pierścienie z terminami zabiegów, zaznaczony grudzień"></div>
 </section>
 
 <!-- 03 Harmonogram -->
 <section class="panel panel--band desk d3" data-shot="desktop-03" data-theme="light">
     <div class="win">
         <div class="win__bar"><span class="win__url">localhost:8080</span></div>
-        <img src="shots/d-schedule.png" width="2048" height="1600" alt="Harmonogram: pora Rittō, tydzień 46, zadania na dziś i okno sezonowe">
+        <img src="shots/d-schedule.png" width="2048" height="1600" alt="Harmonogram: pora Tōji, tydzień 52, zadania na dziś i okno sezonowe">
     </div>
     <div class="lockup">
         <span class="lockup__mark"><img src="../_shared/brand/logo.svg" alt=""></span>
@@ -205,7 +207,7 @@ img { display: block; }
         <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
         <img src="shots/d-clinic.png" width="2176" height="1700" alt="Klinika: skaner zdjęcia z wyborem części drzewka i polem na zdjęcie">
     </div>
-    <img class="band-crop" src="shots/c-protocol.png" width="1299" height="596" alt="Protokół ratunkowy przy przesuszeniu: kąpiel zanurzeniowa, półcień, przerwa w nawożeniu. Przycisk Dodaj 3 kroki do harmonogramu">
+    <img class="band-crop" src="shots/c-protocol.png" width="1114" height="696" alt="Protokół ratunkowy przy przesuszeniu: kąpiel zanurzeniowa, półcień, przerwa w nawożeniu. Przycisk Dodaj 3 kroki do harmonogramu">
 </section>
 
 <!-- 05 Studio formowania -->
@@ -215,11 +217,11 @@ img { display: block; }
         <span class="lockup__text"><span class="lockup__name">KOMOREBI</span><span class="lockup__tag">木漏れ日</span></span>
         <span class="lockup__where">Studio formowania <span class="term-ro">Zōkei</span><span class="term-jp">造形</span></span>
     </div>
-    <h2 class="head">Najpierw rysunek, <em>potem nożyce</em>.</h2>
-    <p class="sub">Pięć klasycznych stylów, kalendarz zabiegów dla gatunku, dobór drutu i próbne cięcie.</p>
+    <h2 class="head">Najpierw model, <em>potem nożyce</em>.</h2>
+    <p class="sub">Model 3D powstaje ze zdjęcia drzewka. Wyginasz i przycinasz na próbę, a plan trafia do harmonogramu.</p>
     <div class="win">
         <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__url">localhost:8080</span></div>
-        <img src="shots/d-studio.png" width="2240" height="1330" alt="Studio formowania: pięć stylów i rysunek drzewka Moyogi z trójkątem korony">
+        <img src="shots/d-studio.png" width="2240" height="1330" alt="Studio formowania: model 3D sosny Matsu z ponumerowanymi gałęziami i wskazówki">
     </div>
 </section>
 
@@ -267,8 +269,8 @@ img { display: block; }
     </div>
     <h2 class="head">Dziennik<br>i kalendarz<br><em>Twoich bonsai</em>.</h2>
     <p class="addr">github.com/wiksas/wdpai-project</p>
-    <img class="crop" style="top: 105px" src="shots/c-season.png" width="625" height="130" alt="Rittō 立冬, Początek zimy. Pora 19 z 24 sekki">
-    <img class="crop" style="top: 259px" src="shots/c-week.png" width="625" height="266" alt="Tydzień 46, 9 do 15 listopada, z liczbą zabiegów na każdy dzień">
+    <img class="crop" style="top: 51px" src="shots/c-season.png" width="483" height="296" alt="Tōji 冬至, Przesilenie zimowe. Pora 22 z 24 sekki">
+    <img class="crop" style="top: 363px" src="shots/c-week.png" width="483" height="215" alt="Tydzień 52, 21 do 27 grudnia, z liczbą zabiegów na każdy dzień">
 </section>
 
 <!-- Post kwadratowy -->
@@ -291,7 +293,7 @@ img { display: block; }
     </div>
     <p class="addr">github.com/wiksas/wdpai-project</p>
     <h2 class="head">18% wilgotności.<br><em>Pora na kąpiel korzeni</em>.</h2>
-    <img class="crop" src="shots/c-status.png" width="922" height="1192" alt="Stan na dziś okazu Zelkova: zalecana kąpiel korzeniowa, wilgotność bryły 18%, krytyczna">
+    <img class="crop" src="shots/c-status.png" width="850" height="1562" alt="Stan na dziś okazu Zelkova: zalecana kąpiel korzeniowa, wilgotność bryły 18%, krytyczna">
 </section>
 
 <!-- Baner -->

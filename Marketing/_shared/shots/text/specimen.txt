@@ -5,14 +5,40 @@ share
 
 Okaz nr 004 · w kolekcji od 2022 · wiek ok. 8 lat
 
-Zelkova 欅
+Zelkova
 
 Zelkova serrata, Wiąz japoński
 
+warning
+Zalecana kąpiel korzeniowa
+
+Przeschnięty rdzeń podłoża Kiryu. Zanurzyć donicę w wodzie po brzeg na 12 minut.
+
+18%
+
+Wilgotność bryły: krytyczna
+
+Ostatnie podlanie: 3 dni temu
+
+Stan na dziś
+Wymaga kąpieli
+Turgor pędów
+Krytyczny
+Wiotkie młode pędy, podłoże przeschnięte w rdzeniu.
+water_drop
+Zarejestruj podlanie
+content_cut
+Formuj w Studiu
+
+Widzisz objawy, których tu nie ma?
+Zapytaj konsultanta
+
+欅
+
 Styl korony
-Hokidachi
-箒立ち
-Miotlasty
+Yose-ue
+寄せ植え
+Las z kilku drzewek
 Podłoże
 Kiryu
 桐生
@@ -20,72 +46,41 @@ Kiryu
 Doniczka
 Owalna
 Płytka donica nieszkliwiona
-Stan na dziś
+sty
+lut
+mar
+kwi
+maj
+cze
+lip
+sie
+wrz
+paź
+lis
+gru
+Rok drzewka Zelkova
 
-Wymaga kąpieli
+Grudzień: Idealny czas na cięcie gałęzi głównych, zanim ruszą soki. Rany zabezpiecz pastą; drzewko trzymaj w chłodzie, ale bez silnych mrozów.
 
-warning
-Zalecana kąpiel korzeniowa
+Cięcie strukturalne gałęzi głównych
+Teraz dobry termin
+Po opadnięciu liści, przed ruszeniem soków (XI–II)
+Defoliacja (hagari)
+Następny termin: cze
+Tylko zdrowe, silne drzewa (V–VI)
+Przesadzanie i korekta nebari
+Następny termin: mar
+Przy nabrzmiewających pąkach (III–IV)
+Drutowanie
+Następny termin: maj
+W sezonie wzrostu, kontrola co 3 tygodnie (V–IX)
 
-Przeschnięty rdzeń podłoża Kiryu. Zanurzyć donicę w wodzie po brzeg na 12 minut.
-
-Faza wzrostu (opis dla miesiąca: kwiecień)
-
-Wiosna – pękanie pąków liściowych
-
-Najwyższe zapotrzebowanie na wodę w całym sezonie.
-
-Wilgotność bryły
-
-18%
-Krytyczna
-
-Ostatnie podlanie: 3 dni temu
-
-water_drop
-Zarejestruj podlanie
-
-Turgor pędów
-
-Krytyczny
-
-Wiotkie młode pędy, podłoże przeschnięte w rdzeniu.
-
-Widzisz objawy, których tu nie ma?
-Zapytaj konsultanta
-
-Skan kondycji
-
-Model z Kliniki ogląda zdjęcie okazu, wskazuje przyczynę problemu i podpowiada kroki. Każdy skan jest zestawiony z poprzednim, więc widać, czy drzewko się poprawia. Wynik to podpowiedź, nie diagnoza.
-
-Co się ostatnio działo z drzewkiem? (opcjonalnie)
-center_focus_strong
-Skanuj nowe zdjęcie
-
-Ten okaz nie ma jeszcze skanów. Zeskanuj zdjęcie, a wynik razem z krokami pojawi się tutaj; kolejne skany będą z nim porównywane.
-
-Czujnik wilgotności
-
-Czujnik w donicy wysyła odczyty do aplikacji. Z odczytem okaz pokazuje prawdziwą wilgotność podłoża zamiast wartości startowej, a suche podłoże trafia do listy zabiegów, powiadomień i harmonogramu.
-
-Nazwa czujnika (opcjonalnie)
-sensors
-Dodaj czujnik
-Jaki czujnik kupić
-
-Kwiecień
-
-Zalecenia sezonowe
-
-Wykonaj kąpiel zanurzeniową, a przez kolejne dni kontroluj wilgotność patyczkiem bambusowym rano i wieczorem.
-
-event_upcoming
-Kontrola wilgotności: dzisiaj wieczorem
+Pierścienie od zewnątrz idą w kolejności listy. Terminy z kalendarza: Klon japoński.
 
 Harmonogram okazu
 Cały harmonogram
 
-8 zadań w ciągu 7 dni.
+7 zadań w ciągu 7 dni.
 
 Dziś
 
@@ -97,13 +92,6 @@ Podlanie: Zelkova (Wiąz japoński)
 
 Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
 
-content_cut
-Cięcie i formowanie, Wczesny ranek
-
-Defoliacja selektywna: Zelkova
-
-Redukcja wielkości liści w zewnętrznej partii korony; wykonuj poza pełnym słońcem.
-
 Jutro
 
 water_drop
@@ -113,7 +101,7 @@ Podlanie: Zelkova (Wiąz japoński)
 
 Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
 
-Sobota, 14 listopada
+Czwartek, 24 grudnia
 
 water_drop
 Nawadnianie, Popołudnie
@@ -122,7 +110,7 @@ Podlanie: Zelkova (Wiąz japoński)
 
 Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
 
-Niedziela, 15 listopada
+Piątek, 25 grudnia
 
 water_drop
 Nawadnianie, Popołudnie
@@ -131,51 +119,40 @@ Podlanie: Zelkova (Wiąz japoński)
 
 Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
 
-Poniedziałek, 16 listopada
+Pokaż jeszcze 3 dni
+Skan kondycji
 
-water_drop
-Nawadnianie, Popołudnie
+Model z Kliniki ogląda zdjęcie okazu, wskazuje przyczynę problemu i podpowiada kroki. Każdy skan jest zestawiony z poprzednim, więc widać, czy drzewko się poprawia. Wynik to podpowiedź, nie diagnoza.
 
-Podlanie: Zelkova (Wiąz japoński)
-
-Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
-
-Wtorek, 17 listopada
-
-water_drop
-Nawadnianie, Popołudnie
-
-Podlanie: Zelkova (Wiąz japoński)
-
-Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
-
-Środa, 18 listopada
-
-water_drop
-Nawadnianie, Popołudnie
-
-Podlanie: Zelkova (Wiąz japoński)
-
-Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
-
+Co się ostatnio działo z drzewkiem? (opcjonalnie)
+center_focus_strong
+Skanuj nowe zdjęcie
 Historia zabiegów
 1 wpis
-Luty 2024
-Cięcie
-Cięcie strukturalne korony miotlastej
 
-Skrócenie konarów do dwóch międzywęźli i wyrównanie sylwetki parasola.
+2024
 
-Sylwetka zimowa
+Luty, cięcie
+
+Cięcie strukturalne całej grupy
+
+Skrócenie konarów do dwóch międzywęźli i wyrównanie wspólnego zarysu koron.
+
 Twoje zdjęcia
-
-Nie dodałeś jeszcze zdjęć tego okazu. Zdjęcie z każdego sezonu pozwoli porównać, jak korona zmienia się po zabiegach.
-
 add_a_photo
-Dodaj zdjęcie
+Dodaj zdjęcie lub film
+Zdjęcie z każdego sezonu pokaże, jak korona zmienia się po zabiegach.
 
-JPG, PNG lub WebP, do 2 MB.
+Zdjęcie JPG, PNG lub WebP do 2 MB albo krótki film MP4 lub WebM do 20 MB (np. przyrost po cięciu).
 
 Usuń okaz z kolekcji
 delete
 Usuń z kolekcji
+Czujnik wilgotności
+
+Czujnik w donicy wysyła odczyty do aplikacji. Z odczytem okaz pokazuje prawdziwą wilgotność podłoża zamiast wartości startowej, a suche podłoże trafia do listy zabiegów, powiadomień i harmonogramu.
+
+Nazwa czujnika (opcjonalnie)
+sensors
+Dodaj czujnik
+Jaki czujnik kupić

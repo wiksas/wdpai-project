@@ -2,46 +2,81 @@ Klinika
 
 Co dolega drzewku?
 
-Wgraj zdjęcie drzewka: model wizyjny przygląda się mu i podpowiada, czy drzewko usycha, czy jest przelane albo ma inny kłopot, oraz co zrobić. Wynik trafia do historii. Pytania o objawy i zabiegi zadasz konsultantowi, który odpowiada z bazy porad pielęgnacyjnych.
+Wgraj zdjęcie, a model wizyjny wskaże prawdopodobną przyczynę i kroki do harmonogramu. O resztę zapytasz konsultanta niżej.
 
 Skaner zdjęcia
 
 Model ocenia to, co widać na zdjęciu, i podaje pewność wyniku. To podpowiedź, nie diagnoza: przy niskiej pewności sprawdź podłoże palcem.
+
+Które to drzewko?
+potted_plant
+Spoza kolekcji
+Zelkova
+water_drop
+wilgotność
+18%
+Momiji
+water_drop
+wilgotność
+28%
+Matsu
+water_drop
+wilgotność
+65%
+Shimpaku
+water_drop
+wilgotność
+58%
+
+Skan trafi na kartę wybranego drzewka i porówna się z jego poprzednim skanem.
 
 Co jest na zdjęciu?
 Liście i igły
 Kora i pień
 Podłoże i korzenie
 Drutowanie
+add_photo_alternate
+Wybierz zdjęcie albo upuść je tutaj
+JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem.
 Co się ostatnio działo z drzewkiem? (opcjonalnie)
 
 Opis pomaga wybrać przyczynę i zalecenia. Po zmianie opisu zdjęcie zostanie ocenione ponownie.
 
-add_photo_alternate
-Wybierz zdjęcie albo upuść je tutaj
-Światło dzienne, ostre zbliżenie. Przy pytaniu o podlewanie złap w kadr liście lub igły razem z wierzchem podłoża. JPG, PNG lub WebP; duże zdjęcia zmniejszamy przed wysłaniem.
-Okaz z kolekcji
-Bez przypisania
-Matsu, Pinus thunbergii
-Momiji, Acer palmatum
-Shimpaku, Juniperus chinensis
-Zelkova, Zelkova serrata
-
-Skan pojawi się na karcie wybranego okazu i zostanie porównany z jego poprzednim skanem. Kroki dodane do harmonogramu też trafią do tego okazu.
-
 save
 Zapisz skan
+Co mówią liście i igły
+Brązowe, kruche końce
+przesuszenie albo ostre słońce
+Żółte liście w głębi korony
+przelanie, a jesienią zwykła wymiana
+Blade liście z zielonymi nerwami
+brak żelaza
+Pajęczynka lub biały nalot
+przędziorki albo grzyb
+
+photo_camera
+Podejdź tak blisko, żeby liście wypełniły większość kadru.
+
 Twoje skany
 
-Zapisane: 0
+Jeszcze pusto. Zapisane skany ułożą się tutaj od najnowszego, każdy na pasku kondycji drzewka, więc zobaczysz, czy wraca do zdrowia.
 
-Nie masz jeszcze zapisanych skanów. Wybierz zdjęcie w skanerze i kliknij „Zapisz skan”, a wynik pojawi się tutaj.
-
-add_photo_alternate
-Wybierz zdjęcie
 Konsultant
 
-Odpowiada model językowy, który zna Twoją kolekcję i ostatni skan, pamięta rozmowę (zapisuje się na koncie) i opiera się na poradach o podlewaniu, przesadzaniu, szkodnikach, drucie i zimowaniu. To podpowiedź, nie diagnoza. Gdy model jest niedostępny, odpowiada gotowa porada z bazy.
+Model językowy, który zna Twoją kolekcję i ostatni skan oraz pamięta rozmowę. To podpowiedź, nie diagnoza. Gdy jest niedostępny, odpowiada gotowa porada z bazy.
+
+Zapytaj o swoje drzewka
+
+Zelkova
+podłoże ma 18% wilgotności, co zrobić najpierw?
+Momiji
+podłoże ma 28% wilgotności, co zrobić najpierw?
+Matsu
+jak je teraz podlewać i nawozić?
+
+Konsultant
+
+Opisz, co się zmieniło i na której części drzewka, albo zapytaj o konkretny zabieg, np. „kiedy przesadzać sosnę?”.
 
 Częste pytania
 
@@ -49,13 +84,10 @@ Jak sprawdzić, czy gałązka jeszcze żyje pod korą?
 Kiedy bezpiecznie podlać po kąpieli zanurzeniowej?
 Czy usuwać zżółknięte igły z zeszłego roku?
 Jak dawkować chelat żelaza przy chlorozie?
-
-Konsultant
-
-Opisz, co się zmieniło i na której części drzewka, albo zapytaj o konkretny zabieg, np. „kiedy przesadzać sosnę?”.
-
 Twoje pytanie
 send
+Zelkova
+Najsuchsze w kolekcji: 18% wilgotności
 Protokół ratunkowy przy przesuszeniu
 
 Na wypadek, gdy podłoże wyschło na całej głębokości, a igły lub liście straciły jędrność. Kroki trafią do harmonogramu na dziś jako zadania do odhaczenia.
@@ -76,7 +108,7 @@ Przerwa w nawożeniu (14 dni)
 Wstrzymaj nawozy, zwłaszcza azotowe, do pojawienia się nowych przyrostów. Wilgotność bryły sprawdzaj rano i wieczorem.
 
 event_available
-Dodaj 3 kroki do harmonogramu
+Dodaj 3 kroki do harmonogramu: Zelkova
 Typowe kłopoty według gatunku
 
 Problemy, które najczęściej spotykają popularne gatunki bonsai, i pierwszy krok zaradczy.

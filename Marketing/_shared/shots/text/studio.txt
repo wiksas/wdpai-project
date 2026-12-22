@@ -4,12 +4,84 @@ Studio formowania
 Zōkei
 造形
 
-Pięć klasycznych stylów z rysunkami drzewek, kalendarz zabiegów dla gatunku, dobór drutu i próbne cięcie na rysunku, zanim sięgniesz po nożyce.
+Model Twojego drzewka powstaje z jego zdjęcia. Obracaj go, wyginaj gałęzie, przycinaj i sprawdzaj skutek, zanim sięgniesz po nożyce.
 
+Matsu
+Momiji
+Shimpaku
+Zelkova
+1
+2
+3
+4
+5
+6
+keyboard_arrow_up
+gesture
+Wyginaj
+content_cut
+Nożyce
+park
+Pień
+undo
+redo
+restart_alt
+tune
+Popraw odczyt
+Przód
+Bok
+Góra
+remove
+add
+
+Przeciągnij gałąź, żeby ją wygiąć, albo tło, żeby obrócić drzewko.
+
+Wybierz gałąź
+
+Kliknij numer gałęzi albo samą gałąź na modelu. Możesz ją przeciągnąć lub ustawić suwakami.
+
+Co można zrobić
+Styl
+Chokkan
+Moyogi
+Shakan
+Kengai
+Fukinagashi
+Hokidachi
+Yose-ue
+Usuń gałąź 1
+
+Gałęzie 1 i 2 wyrastają naprzeciw siebie na tej samej wysokości, jak rygiel w bramie (kannuki-eda). Zostaje silniejsza.
+
+check_circle
+dobry czas teraz
+Pokaż na modelu
+Prześwietl największe skupiska: 2, 6, 1
+
+Do ich środka nie dochodzi światło i pędy tam zamierają. Zdejmij około jednej czwartej ulistnienia.
+
+event
+poczekaj: październik
+Pokaż na modelu
+auto_fix_high
+Pokaż propozycję formy
+Twój plan
+Zostaje ulistnienia
+100%
+Środek korony
+6% w lewo
+
+Plan ułoży się sam, gdy zaczniesz zmieniać model.
+
+event_available
+Dodaj plan do harmonogramu
+
+Model powstaje z jednego zdjęcia, więc tył drzewka i głębia są przybliżone. Przed cięciem obejrzyj gałąź na żywo ze wszystkich stron.
+
+Style, terminy i drut
 Style
 Kalendarz zabiegów
 Drutowanie
-Próbne cięcie
 Pięć stylów klasycznych
 
 Wybierz styl, żeby zobaczyć rysunek drzewka z trójkątem korony, numerowane cechy i gatunki, które go znoszą.
@@ -80,7 +152,7 @@ print
 Drukuj kalendarz
 event
 
-Teraz, listopad (spoczynek, drutowanie): Dobry czas na drutowanie i cięcie konarów. Każdą ranę powyżej 4 mm zabezpiecz pastą gojącą, bo sosna mocno wycieka żywicą.
+Teraz, grudzień (uśpienie, cięcie i drutowanie): Najlepszy czas na cięcie konarów i drutowanie. Rany większe niż 4 mm zabezpiecz pastą gojącą, a bryłę korzeniową chroń przed przemarznięciem.
 
 sty
 lut
@@ -144,7 +216,7 @@ Drut
 Sprawdzaj i zdejmij po
 6–9 miesiącach
 Zakotwiczenie
-o sąsiednią gałąź (dwie gałęzie jednym drutem)
+o pień, min. półtora zwoju przed gałęzią
 
 content_cut
 Latem gałęzie szybko grubieją, więc oglądaj drut co dwa tygodnie. Wrastający drut rozetnij szczypcami przy każdym zwoju, nie odwijaj go.
@@ -162,32 +234,11 @@ Kąt zwojów względem gałęzi
 check_circle
 Dobry kąt. Zwoje trzymają gałąź w nowym położeniu i nie uciskają kory w jednym miejscu.
 
-Próbne cięcie
-
-Zaznacz gałęzie do usunięcia na rysunku. Wynik pokazuje, ile ulistnienia zostaje i w którą stronę przesuwa się środek masy korony.
-
-1
-2
-3
-4
-
-Kliknij numer gałęzi albo wybierz go klawiszem Tab i naciśnij Enter. Linia pionowa to oś pnia, kropka to środek masy korony.
-
-Wynik cięcia
-Zostaje ulistnienia
-100%
-Środek masy korony
-na osi pnia
-
-Gałęzie 1 i 2 wyrastają naprzeciw siebie prawie na tej samej wysokości (kannuki-eda). Zwykle usuwa się jedną z nich.
-
-event_available
-Dodaj plan cięcia do harmonogramu
-brush
-Pokaż usunięte jako jin
-undo
-Cofnij wszystkie cięcia
 Techniki na zdjęciach
+Jin i shari
+
+Zbędny konar można zamiast odcinać zamienić w martwe drewno: zdjąć korę i zabezpieczyć drewno wapnem siarkowym.
+
 Drutowanie miedzią
 
 Miedź wyżarzana twardnieje po owinięciu, więc dobrze trzyma sztywne gałęzie iglaków. Drut prowadź pod kątem około 45° i zdejmuj, zanim zacznie wrastać w korę.
@@ -195,7 +246,3 @@ Miedź wyżarzana twardnieje po owinięciu, więc dobrze trzyma sztywne gałęzi
 Defoliacja
 
 Usunięcie liści na początku lata pobudza drugi przyrost z drobniejszymi liśćmi. Tylko dla zdrowych, silnych drzew liściastych.
-
-Jin i shari
-
-Zbędny konar można zamiast odcinać zamienić w martwe drewno: zdjąć korę i zabezpieczyć drewno wapnem siarkowym.

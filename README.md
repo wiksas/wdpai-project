@@ -14,7 +14,7 @@ Bonsai wymaga regularnych, ale różnych dla każdego gatunku zabiegów: podlewa
 
 ## Zrzuty ekranu
 
-Desktop (1440×900, motyw jasny, konto demonstracyjne `admin`):
+Desktop (1440×900, motyw jasny, konto demonstracyjne `hodowca`, panel administratora z konta `admin`):
 
 | Strona główna | Kolekcja | Karta okazu |
 | --- | --- | --- |

@@ -19,13 +19,23 @@ const only = process.argv[2] ?? '';
 const SHOTS = [
     { name: 'home', route: '/', theme: 'light' },
     { name: 'collection-due', route: '/collection', theme: 'light', top: '#dash-due-title', gap: 20 },
-    { name: 'specimen-state', route: 'specimen', theme: 'light', top: '.passport-status', gap: 16 },
+    { name: 'specimen-state', route: 'specimen', theme: 'light' },
     { name: 'schedule-dark', route: '/schedule', theme: 'dark' },
     { name: 'clinic-scanner', route: '/clinic', theme: 'light', top: '.clinic-scanner', gap: 16 },
-    { name: 'studio-detail', route: '/studio', theme: 'light', top: '.studio-detail', gap: 16 },
-    { name: 'clip-due', route: '/collection', theme: 'light', scale: 5, clip: ['.dash-due__item--lead .dash-due__body', '.dash-due__item--lead .dash-due__form'] },
-    { name: 'clip-tree', route: '/studio', theme: 'light', scale: 5, clip: ['.studio-detail__visual'] },
+    { name: 'studio-detail', route: '/studio', theme: 'light', top: '.workshop-stage', gap: 16 },
+    { name: 'clip-due', route: '/collection', theme: 'light', scale: 5, clip: ['.dash-due__item--lead .dash-due__reason', '.dash-due__item--lead .dash-due__form'] },
 ];
+
+// Studio zapisuje model przy wejściu na stronę, więc każdy zapis poza logowaniem jest blokowany.
+const readOnly = (context) => context.route('**/*', (route) => (
+    route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()
+));
+// Model 3D powstaje ze zdjęcia w przeglądarce: czekamy, aż zniknie napis o wczytywaniu.
+const studioReady = async (page) => {
+    if (!page.url().includes('/studio')) return;
+    await page.waitForSelector('.workshop-stage__loading', { state: 'hidden', timeout: 30000 });
+    await page.waitForTimeout(1500);
+};
 
 const browser = await chromium.launch();
 await mkdir(OUT, { recursive: true });
@@ -40,10 +50,11 @@ for (const theme of ['light', 'dark']) {
             locale: 'pl-PL', reducedMotion: 'reduce', colorScheme: theme,
         });
         await context.addCookies([{ name: 'theme', value: theme, url: BASE }]);
+        await readOnly(context);
         const page = await context.newPage();
         await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
-        await page.fill('#login-login', 'admin');
-        await page.fill('#login-password', 'admin');
+        await page.fill('#login-login', 'hodowca');
+        await page.fill('#login-password', 'hodowca');
         await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.press('#login-password', 'Enter')]);
         await page.goto(BASE + '/collection', { waitUntil: 'networkidle' });
         const specimen = await page.evaluate(() => [...document.querySelectorAll('a[href]')]
@@ -52,6 +63,7 @@ for (const theme of ['light', 'dark']) {
         for (const shot of shots) {
             await page.goto(BASE + (shot.route === 'specimen' ? specimen : shot.route), { waitUntil: 'networkidle' });
             await page.evaluate(() => document.fonts.ready);
+            await studioReady(page);
             // Zdjęcia mają loading="lazy": przejazd przez całą stronę wczytuje je przed zrzutem.
             await page.evaluate(async () => {
                 for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
@@ -86,7 +98,8 @@ for (const theme of ['light', 'dark']) {
                         height: Math.max(...boxes.map((box) => box.bottom)) - top,
                     };
                 }, shot.clip);
-                await page.addStyleTag({ content: '.app-topbar, .bottom-nav, .app-bottom-nav { visibility: hidden !important; }' });
+                // Przez CSSOM, bo CSP aplikacji blokuje wstrzyknięty <style>.
+                await page.evaluate(() => document.querySelectorAll('.app-topbar, .bottom-nav').forEach((bar) => { bar.style.visibility = 'hidden'; }));
                 await page.screenshot({ path: file, fullPage: true, clip });
             } else {
                 await page.screenshot({ path: file });

@@ -1,46 +1,76 @@
 Harmonogram
 
-Rittō
-立冬
-Początek zimy
-
-Pora 19 z 24 sekki, dzień 6 z 15. Następna: Shōsetsu.
+Tōji
+冬至
+Przesilenie zimowe
 
 Okres spoczynku: rzadkie podlewanie, ochrona korzeni przed mrozem i planowanie cięcia strukturalnego.
 
-Tydzień 46
-9 listopada – 15 listopada
+Pora 22 z 24 sekki, dzień 1 z 14. Następna: Shōkan.
+
+春分
+夏至
+秋分
+冬至
+Tydzień 52
+21 grudnia – 27 grudnia
 chevron_left
 chevron_right
+Poniedziałek, 21: 6 zabiegów, do zrobienia 6
 Pn
-9
+21
 6
+water_drop
+eco
+Wtorek, 22 (dziś): 3 zabiegi, do zrobienia 3
 Wt
-10
+22
 3
+water_drop
+Środa, 23: 4 zabiegi, do zrobienia 4
 Śr
-11
+23
 4
+water_drop
+eco
+Czwartek, 24: 3 zabiegi, do zrobienia 3
 Cz
-12
-5
+24
+3
+water_drop
+Piątek, 25: 4 zabiegi, do zrobienia 4
 Pt
-13
+25
 4
+water_drop
+content_cut
+Sobota, 26: 4 zabiegi, do zrobienia 4
 So
-14
+26
 4
+water_drop
+eco
+Niedziela, 27: 3 zabiegi, do zrobienia 3
 Nd
-15
-4
+27
+3
+water_drop
+water_drop
+Nawadnianie
+content_cut
+Cięcie i formowanie
+eco
+Pielęgnacja
 
-Liczba pod datą to zabiegi do zrobienia tego dnia.
+Liczba to zabiegi do zrobienia.
 
 Zadania na dziś
 
-Czwartek, 12 listopada, 5 zabiegów
+Wtorek, 22 grudnia, 3 zabiegi
 
 Pilne: 2
+
+0 z 3
 
 water_drop
 Nawadnianie, Przed 11:30
@@ -64,70 +94,45 @@ Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.
 Zelkova serrata #04 • 8 lat
 Wilgotność 18%
 
-content_cut
-Cięcie i formowanie, Wczesny ranek
-
-Defoliacja selektywna: Momiji
-
-Redukcja wielkości liści w zewnętrznej partii korony; wykonuj poza pełnym słońcem.
-
-Acer palmatum • Redukcja liści
-Nożyczki Satsuki
-
-content_cut
-Cięcie i formowanie, Wczesny ranek
-
-Defoliacja selektywna: Zelkova
-
-Redukcja wielkości liści w zewnętrznej partii korony; wykonuj poza pełnym słońcem.
-
-Zelkova serrata • Redukcja liści
-Nożyczki Satsuki
-
 water_drop
 Nawadnianie, Wieczorem
 
-Podlanie: Matsu (Sosna czarna japońska)
+Podlanie: Shimpaku (Jałowiec chiński)
 
 Sprawdź wilgotność patyczkiem i podlej, gdy górny centymetr podłoża przeschnie.
 
-Pinus thunbergii #01 • 24 lata
-Wilgotność 65%
+Juniperus chinensis #03 • 45 lat
+Wilgotność 58%
 
 add
 Dodaj własny zabieg
 
 Trwa okno sezonowe
 
-Przygotowanie do zimowania
+Cięcie strukturalne w spoczynku
 
-18
+68
 dni do końca
 
-Okno trwa do 30 listopada. Zabezpiecz donice i stanowisko przed pierwszymi przymrozkami.
+Okno trwa do 28 lutego. Tnij gałęzie strukturalne, dopóki drzewa są w spoczynku.
 
-Dotyczy: cała kolekcja
+Dotyczy: drzewa liściaste
 
 Kalendarz zabiegów w Studio
 Najbliższe zabiegi
 
 Kolejne 14 dni, bez podlewania
 
-13 listopada
-jutro
+Zraszanie korony: Matsu
+23 grudnia, jutro
 Kontrola wcinania drutu: Shimpaku
-Juniperus chinensis • Kontrola drutu
-15 listopada
-za 3 dni
-Uszczykiwanie świeczek: Matsu
-Pinus thunbergii • Mekiri
-23 listopada
-za 11 dni
+25 grudnia, za 3 dni
+eco
 Nawożenie organiczne
-Wszystkie dojrzałe okazy liściaste i iglaste
+4 stycznia, za 13 dni
 
 Zasada miesiąca
 
-Czego unikać w listopadzie?
+Czego unikać w grudniu?
 
-Nie trzymaj drzew liściastych w ciepłym mieszkaniu: spoczynek zimowy jest niezbędny do wiosennego wzrostu.
+Nie nawoź w okresie spoczynku i nie podlewaj „na kalendarz”. Sprawdzaj wilgotność przed każdym podlaniem.

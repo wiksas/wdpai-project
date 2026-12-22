@@ -1,9 +1,10 @@
 Logowanie
 Nowe konto
-dark_mode
-Wróć do swojego ogrodu
+PL
+EN
+Zaloguj się do dziennika bonsai
 
-Zaloguj się, aby sprawdzić stan i dzisiejsze potrzeby swoich drzew.
+Po zalogowaniu zobaczysz drzewka do podlania i zabiegi zaplanowane na dziś.
 
 Login lub adres e-mail
 person
