@@ -16,17 +16,17 @@ Scenorys (u = numer uderzenia, czas = u * 0,5 s):
  u4  2,0  „powinny”; na pniu rozkłada się korona.
  u5  2,5  „nadążać.” w terakocie wpada z lewej (sprężyna). Na 2,6 korona rośnie i zasłania kadr.
  u6  3,0  PRZEJŚCIE 1: w zieleni otwiera się okrągły prześwit słońca. KOLEKCJA: pytanie „Które chce pić?”, dolna nawigacja (Kolekcja).
- u7  3,5  Pytanie zjeżdża na pasek tytułu; rozkłada się wiersz Matsu 松, pasek wilgotności dochodzi do 65%.
- u8  4,0  Wiersz Momiji 紅葉, pasek w terakocie: 28%, „Wymaga działania”.
- u9  4,5  Nad wierszami rozsuwa się zdanie „4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu.”
+ u7  3,5  Pytanie zjeżdża na pasek tytułu; rozkłada się karta Matsu 松 z galerii okazów, pasek wilgotności pod zdjęciem dochodzi do 65%.
+ u8  4,0  Obok karta Momiji 紅葉, pasek w terakocie: 28%, „Wymaga działania”.
+ u9  4,5  Nad kartami rozsuwa się zdanie „4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu.”
  u10 5,0  PRZEJŚCIE 2: przesunięcie zakładek w bok, pigułka nawigacji skacze na Harmonogram. Pytanie „Jaka pora roku?”.
- u11 5,5  Pytanie na pasek; duże „Rittō 立冬”, „Początek zimy”; na 5,75 „Pora 19 z 24 sekki, dzień 6 z 15. Następna: Shōsetsu.” i 24 kreski, dziewiętnasta wysoka.
- u12 6,0  Karta „Tydzień 46”: dni Pn 9 … Nd 15 wchodzą kaskadą.
- u13 6,5  Cz 12 (dziś) wypełnia się tuszem.
- u14 7,0  PRZEJŚCIE 3: twarde przetarcie klinem promienia na motyw ciemny. Pytanie „Co dziś?”.
- u15 7,5  Pytanie na pasek; „Zadania na dziś”, dwie karty zadań (Momiji, Zelkova), obie z „Pilne”.
- u16 8,0  Odhaczenie pierwszego zadania: pole wypełnia się, tytuł przekreślony, „Pilne” znika.
- u17 8,5  Odhaczenie drugiego zadania.
+ u11 5,5  Pytanie na pasek; karta nieba z dużym „Tōji 冬至”, „Przesilenie zimowe”; na 5,75 „Pora 22 z 24 sekki, dzień 1 z 14. Następna: Shōkan.” i 24 kreski, dwudziesta druga wysoka.
+ u12 6,0  Karta „Tydzień 52”: dni Pn 21 … Nd 27 z liczbą i ikonami zabiegów wchodzą kaskadą.
+ u13 6,5  Wt 22 (dziś) wypełnia się tuszem.
+ u14 7,0  PRZEJŚCIE 3: twarde przetarcie klinem promienia na motyw ciemny (tło: tusz dnia). Pytanie „Co dziś?”.
+ u15 7,5  Pytanie na pasek; „Zadania na dziś”, „Pilne: 2”, „0 z 3” i dwie karty zadań ze zdjęciami (Momiji, Zelkova), obie z „Pilne”.
+ u16 8,0  Odhaczenie pierwszego zadania: pole wypełnia się, tytuł przekreślony, „Pilne” znika, licznik „1 z 3”.
+ u17 8,5  Odhaczenie drugiego zadania, licznik „2 z 3”.
  u18 9,0  PRZEJŚCIE 4: klin wraca, motyw jasny. Nawigacja: Studio. Pytanie „Jaki styl?”.
  u19 9,5  Pytanie na pasek; cztery kafle stylów, na 9,75 Moyogi 模様木 wypełnia się tuszem.
  u20 10,0 Dolny rząd kafli składa się, pod Moyogi rośnie falisty pień (pień ze znaku).
@@ -86,65 +86,79 @@ ul, ol { list-style: none; }
 .nav__link.is-active { font-weight: 700; color: var(--c-primary); }
 .nav__link.is-active .ms { color: var(--c-on-secondary-container); font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
 
-/* Kolekcja: wiersze okazów */
+/* Kolekcja: galeria okazów, drzewko stoi na pasku swojej wilgotności */
 .k-sumwrap { overflow: hidden; height: 0; }
 .k-sum { height: 45px; padding-bottom: 16px; font-size: 15px; line-height: 22.5px; color: var(--c-on-surface-variant); }
-.rows { border-top: 1px solid var(--c-divider); }
-.row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--c-divider); }
-.row__thumb { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--c-surface-container); }
-.row__thumb img { display: block; width: 64px; height: 64px; object-fit: cover; }
-.row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.row__name { font-family: var(--font-serif); font-style: italic; font-size: 20px; line-height: 26px; color: var(--c-primary); }
-.row__name .ja { margin-left: 8px; }
-.row__species, .row__meta { font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
-.row__state { grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); font-variant-numeric: tabular-nums; }
-.row__status { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--c-secondary); }
-.row__status.is-alert { color: var(--c-on-tertiary-container); }
-.meter { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--c-surface-high); overflow: clip; }
+.rows { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.row { min-width: 0; }
+.row__thumb { border-radius: 12px 12px 0 0; overflow: clip; background: var(--c-surface-container); }
+.row__thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.meter { height: 8px; border-radius: 0 0 2px 2px; background: var(--c-surface-high); overflow: clip; }
 .meter span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--c-secondary); }
 .meter span.terra-bg { background: var(--c-tertiary); }
-.row__water { grid-column: 1 / -1; }
+.row__state { margin-top: 10px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); font-variant-numeric: tabular-nums; }
+.row__status { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--c-secondary); }
+.row__status.is-alert { color: var(--c-on-tertiary-container); }
+.row__main { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.row__name { font-family: var(--font-serif); font-style: italic; font-size: 21px; line-height: 27.3px; color: var(--c-primary); }
+.row__name .ja { margin-left: 8px; }
+.row__species, .row__meta, .row__water { font-size: 14px; line-height: 20px; color: var(--c-on-surface-variant); }
 
 /* Harmonogram: pora sekki i tydzień */
-.s-term { font-family: var(--font-serif); font-style: italic; font-size: 72px; line-height: 1.16; color: var(--c-primary); white-space: nowrap; }
+.season { padding: 14px 20px 18px; border-radius: 12px; background: var(--c-sky); }
+.s-term { font-family: var(--font-serif); font-style: italic; font-size: 60px; line-height: 1.16; color: var(--c-primary); white-space: nowrap; }
 .s-term .ja { margin-left: .28em; }
 .s-pl { margin-top: 2px; font-size: 15px; line-height: 22.5px; font-weight: 500; }
 .s-meta { margin-top: 6px; font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
-.s-ticks { position: relative; height: 30px; margin-top: 18px; display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; }
+.s-ticks { position: relative; height: 30px; margin-top: 14px; display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; }
 .s-ticks i { display: block; width: 2px; height: 12px; background: var(--c-secondary); transform-origin: 50% 100%; }
 .s-ticks i.now { width: 4px; height: 30px; margin-left: -1px; background: var(--c-primary); }
 .s-ticks i.later { background: var(--c-outline-variant); }
-.week { margin-top: 26px; padding: 16px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.week { margin-top: 16px; padding: 16px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
 .week__title { font-family: var(--font-serif); font-size: 20px; line-height: 26px; color: var(--c-primary); }
 .week__range { margin-left: 10px; font-family: var(--font-sans); font-size: 14px; color: var(--c-on-surface-variant); }
-.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
-.day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 82px; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-surface-low); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; }
+.day { position: relative; display: flex; flex-direction: column; align-items: center; height: 102px; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-surface-low); }
 .day__label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--c-on-surface-variant); }
-.day__date { font-size: 18px; line-height: 24px; font-weight: 500; color: var(--c-on-surface); }
-.day__count { margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--c-secondary); }
-.day__on { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-primary); }
-.day__on span { color: var(--c-on-primary); }
-.week__hint { margin-top: 12px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
+.day__date { margin-top: 2px; font-size: 18px; line-height: 24px; font-weight: 500; color: var(--c-on-surface); }
+.day__count { margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--c-secondary); }
+.day__on { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: 8px 0; border-radius: 8px; background: var(--c-primary); }
+.type { font-size: 16px; color: var(--c-secondary); }
+.type.shape { color: var(--c-primary); }
+.day__types { display: flex; justify-content: center; gap: 1px; margin-top: 4px; }
+.day__types .type { font-size: 14px; line-height: 16px; }
+.day__on span, .day__on .type { color: var(--c-on-primary); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
+.legend li { display: inline-flex; align-items: center; gap: 5px; }
+.week__hint { margin-top: 4px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
 
 /* Harmonogram: zadania (motyw ciemny) */
 .t-title { font-family: var(--font-serif); font-size: 22px; line-height: 28.6px; color: var(--c-primary); }
 .t-date { margin-top: 2px; font-size: 14px; line-height: 21px; color: var(--c-on-surface-variant); }
-.tasks { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
-.task { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; padding: 14px 16px 16px 8px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
+.t-urgent { position: absolute; right: 0; top: 4px; font-size: 14px; line-height: 21px; font-weight: 700; color: var(--c-tertiary); }
+.t-prog { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.t-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--c-surface-high); overflow: clip; }
+.t-bar span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--c-secondary); }
+.t-count { font-size: 14px; line-height: 21px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--c-secondary); }
+.tasks { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.task { display: grid; grid-template-columns: 44px 64px minmax(0, 1fr); gap: 6px; align-items: start; padding: 14px 16px 16px 8px; box-sizing: border-box; border: 1px solid var(--c-divider); border-radius: 12px; background: var(--c-surface-lowest); }
 .task__hit { width: 44px; height: 44px; margin-top: -8px; display: grid; place-items: center; }
+.task__media { width: 64px; height: 64px; border-radius: 8px; overflow: clip; background: var(--c-surface-high); }
+.task__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .check { width: 24px; height: 24px; box-sizing: border-box; display: grid; place-content: center; border: 2px solid var(--c-outline); border-radius: 4px; background: var(--c-surface-lowest); }
 .check.is-on { border-color: var(--c-primary); background: var(--c-primary); }
 .check i { display: block; width: 14px; height: 14px; background: var(--c-on-primary); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); transform: scale(0); }
 .task__when { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; line-height: 20px; color: var(--c-on-surface-variant); }
-.task__icon { font-size: 16px; color: var(--c-secondary); }
 .task__urgent { font-weight: 700; color: var(--c-tertiary); }
 .task__title { margin-top: 4px; font-size: 16px; line-height: 22.4px; font-weight: 700; color: var(--c-on-surface); }
 .task__title span { position: relative; display: inline-block; }
-.task__title b { position: absolute; left: 0; right: 0; top: 55%; height: 1.4px; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+.task__title b { position: absolute; left: 0; right: 0; top: 55%; height: 1px; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
 .task.is-done .task__title { color: var(--c-on-surface-variant); }
 .task__text { margin-top: 4px; font-size: 14px; line-height: 21.7px; color: var(--c-on-surface-variant); }
 .task__meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; line-height: 19.5px; color: var(--c-on-surface-variant); }
-.task__note { font-weight: 500; color: var(--c-on-surface); }
+.task__note { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; color: var(--c-on-surface); }
+.task__meter { width: 96px; height: 6px; border-radius: 999px; background: var(--c-surface-high); overflow: clip; }
+.task__meter i { display: block; height: 100%; border-radius: inherit; background: var(--c-tertiary); }
 
 /* Studio: kafle stylów */
 .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -205,30 +219,30 @@ ul, ol { list-style: none; }
           <div class="k-sumwrap" id="kSum"><p class="k-sum">4 drzewka w kolekcji. Teraz: 2 do podlania, 1 do korekty drutu.</p></div>
           <ul class="rows" id="kRows">
             <li class="row">
-              <div class="row__thumb"><img src="../../public/images/garden-pine-stand.jpg" alt=""></div>
+              <div class="row__thumb"><img src="../../public/images/black-pine.webp" alt=""></div>
+              <div class="meter"><span data-value="65"></span></div>
+              <div class="row__state">
+                <p class="row__status">Idealny</p>
+                <p>Wilgotność 65%</p>
+              </div>
               <div class="row__main">
                 <h3 class="row__name">Matsu<span class="ja">松</span></h3>
                 <p class="row__species">Sosna czarna japońska, <i>Pinus thunbergii</i></p>
                 <p class="row__meta">24 lata · Moyogi (swobodny pion) · donica Tokoname</p>
-              </div>
-              <div class="row__state">
-                <p class="row__status">Idealny</p>
-                <p class="row__moisture">Wilgotność 65%</p>
-                <div class="meter"><span data-value="65"></span></div>
                 <p class="row__water">Podlano: wczoraj, 07:15</p>
               </div>
             </li>
             <li class="row">
-              <div class="row__thumb"><img src="../../public/images/momiji-red-maple.jpg" alt=""></div>
+              <div class="row__thumb"><img src="../../public/images/japanese-maple.webp" alt=""></div>
+              <div class="meter"><span class="terra-bg" data-value="28"></span></div>
+              <div class="row__state">
+                <p class="row__status is-alert">Wymaga działania</p>
+                <p>Wilgotność 28%</p>
+              </div>
               <div class="row__main">
                 <h3 class="row__name">Momiji<span class="ja">紅葉</span></h3>
                 <p class="row__species">Klon palmowy, <i>Acer palmatum</i></p>
                 <p class="row__meta">12 lat · Chokkan (formalny pion) · donica Shudei</p>
-              </div>
-              <div class="row__state">
-                <p class="row__status is-alert">Wymaga działania</p>
-                <p class="row__moisture">Wilgotność 28%</p>
-                <div class="meter"><span class="terra-bg" data-value="28"></span></div>
                 <p class="row__water">Podlano: 48 godzin temu</p>
               </div>
             </li>
@@ -238,14 +252,17 @@ ul, ol { list-style: none; }
 
       <div class="pane" id="pS">
         <div class="ui" id="uiS" style="top:46px">
-          <p class="s-term"><span class="m il"><span class="i">Rittō</span></span><span class="m il ja"><span class="i">立冬</span></span></p>
-          <p class="s-pl"><span class="m"><span class="i">Początek zimy</span></span></p>
-          <p class="s-meta"><span class="m"><span class="i">Pora 19 z 24 sekki, dzień 6 z 15. Następna: Shōsetsu.</span></span></p>
+          <div class="season" id="season">
+          <p class="s-term"><span class="m il"><span class="i">Tōji</span></span><span class="m il ja"><span class="i">冬至</span></span></p>
+          <p class="s-pl"><span class="m"><span class="i">Przesilenie zimowe</span></span></p>
+          <p class="s-meta"><span class="m"><span class="i">Pora 22 z 24 sekki, dzień 1 z 14. Następna: Shōkan.</span></span></p>
           <div class="s-ticks" id="sTicks"></div>
+          </div>
           <section class="week" id="week">
-            <h2 class="week__title">Tydzień 46<span class="week__range">9 listopada – 15 listopada</span></h2>
+            <h2 class="week__title">Tydzień 52<span class="week__range">21 grudnia – 27 grudnia</span></h2>
             <ol class="days" id="days"></ol>
-            <p class="week__hint">Liczba pod datą to zabiegi do zrobienia tego dnia.</p>
+            <ul class="legend"><li><span class="ms type">water_drop</span>Nawadnianie</li><li><span class="ms type shape">content_cut</span>Cięcie i formowanie</li><li><span class="ms type">eco</span>Pielęgnacja</li></ul>
+            <p class="week__hint">Liczba to zabiegi do zrobienia.</p>
           </section>
         </div>
       </div>
@@ -273,26 +290,30 @@ ul, ol { list-style: none; }
   <div id="night" class="layer" data-theme="dark">
     <div class="view">
       <div class="pane">
-        <div class="ui" id="uiT" style="top:36px">
+        <div class="ui" id="uiT" style="top:20px">
           <h2 class="t-title"><span class="m"><span class="i">Zadania na dziś</span></span></h2>
-          <p class="t-date"><span class="m"><span class="i">Czwartek, 12 listopada, 5 zabiegów</span></span></p>
+          <p class="t-date"><span class="m"><span class="i">Wtorek, 22 grudnia, 3 zabiegi</span></span></p>
+          <p class="t-urgent" id="tUrgent"></p>
+          <div class="t-prog" id="tProg"><div class="t-bar"><span></span></div><span class="t-count"></span></div>
           <ul class="tasks" id="tasks">
             <li class="task">
               <div class="task__hit"><span class="check"><i></i></span></div>
+              <div class="task__media"><img src="../../public/images/japanese-maple.webp" alt=""></div>
               <div class="task__body">
-                <p class="task__when"><span class="ms task__icon">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
+                <p class="task__when"><span class="ms type">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
                 <h3 class="task__title"><span>Podlanie: Momiji (Klon palmowy)<b></b></span></h3>
                 <p class="task__text">Niska wilgotność: kąpiel podsiąkowa w odstanej deszczówce przez 15 minut.</p>
-                <p class="task__meta"><span>Acer palmatum #02 • 12 lat</span><span class="task__note">Wilgotność 28%</span></p>
+                <p class="task__meta"><span>Acer palmatum #02 • 12 lat</span><span class="task__note">Wilgotność 28%<span class="task__meter"><i style="width:28%"></i></span></span></p>
               </div>
             </li>
             <li class="task">
               <div class="task__hit"><span class="check"><i></i></span></div>
+              <div class="task__media"><img src="../../public/images/zelkova-grove.webp" alt=""></div>
               <div class="task__body">
-                <p class="task__when"><span class="ms task__icon">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
+                <p class="task__when"><span class="ms type">water_drop</span><span>Nawadnianie, Przed 11:30</span><span class="task__urgent">Pilne</span></p>
                 <h3 class="task__title"><span>Podlanie: Zelkova (Wiąz japoński)<b></b></span></h3>
                 <p class="task__text">Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.</p>
-                <p class="task__meta"><span>Zelkova serrata #04 • 8 lat</span><span class="task__note">Wilgotność 18%</span></p>
+                <p class="task__meta"><span>Zelkova serrata #04 • 8 lat</span><span class="task__note">Wilgotność 18%<span class="task__meter"><i style="width:18%"></i></span></span></p>
               </div>
             </li>
           </ul>
@@ -358,11 +379,16 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
     for (const nav of $$('.nav')) {
         nav.innerHTML = `<div class="nav__in"><span class="nav__pill"></span>${NAV.map(([icon, label]) => `<span class="nav__link"><span class="ms">${icon}</span>${label}</span>`).join('')}</div>`;
     }
-    $('#sTicks').innerHTML = Array.from({ length: 24 }, (_, index) => `<i class="${index === 18 ? 'now' : index > 18 ? 'later' : ''}"></i>`).join('');
-    const DAYS = [['Pn', 9, 6], ['Wt', 10, 3], ['Śr', 11, 4], ['Cz', 12, 5], ['Pt', 13, 4], ['So', 14, 4], ['Nd', 15, 4]];
-    $('#days').innerHTML = DAYS.map(([label, date, count], index) => {
-        const inner = `<span class="day__label">${label}</span><span class="day__date">${date}</span><span class="day__count">${count}</span>`;
-        return `<li class="day">${inner}${index === 3 ? `<div class="day__on" id="dayOn">${inner}</div>` : ''}</li>`;
+    const SEKKI = 21; // 22. z 24 pór
+    const TODAY = 1; // wtorek, 22 grudnia
+    $('#sTicks').innerHTML = Array.from({ length: 24 }, (_, index) => `<i class="${index === SEKKI ? 'now' : index > SEKKI ? 'later' : ''}"></i>`).join('');
+    const TYPES = { water: 'water_drop', shape: 'content_cut', care: 'eco' };
+    const DAYS = [['Pn', 21, 6, 'water care'], ['Wt', 22, 3, 'water'], ['Śr', 23, 4, 'water care'], ['Cz', 24, 3, 'water'],
+        ['Pt', 25, 4, 'water shape'], ['So', 26, 4, 'water care'], ['Nd', 27, 3, 'water']];
+    $('#days').innerHTML = DAYS.map(([label, date, count, types], index) => {
+        const inner = `<span class="day__label">${label}</span><span class="day__date">${date}</span><span class="day__count">${count}</span>`
+            + `<span class="day__types">${types.split(' ').map((type) => `<span class="ms type ${type}">${TYPES[type]}</span>`).join('')}</span>`;
+        return `<li class="day">${inner}${index === TODAY ? `<div class="day__on" id="dayOn">${inner}</div>` : ''}</li>`;
     }).join('');
     $('#eName').innerHTML = [...'KOMOREBI'].map((letter) => `<span class="m il"><span class="i">${letter}</span></span>`).join('');
 
@@ -372,7 +398,7 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
         '500 40px "Zen Kaku Gothic New"', '700 40px "Zen Kaku Gothic New"'];
     try {
         await Promise.all([...faces.map((face) => document.fonts.load(face, text)),
-            document.fonts.load('24px "Material Symbols Outlined"', 'potted_plant vital_signs content_cut calendar_month home water_drop')]);
+            document.fonts.load('24px "Material Symbols Outlined"', 'potted_plant vital_signs content_cut calendar_month home water_drop eco')]);
         await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
     } catch (error) {
         console.error('Nie udało się wczytać krojów:', error.message);
@@ -403,8 +429,8 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
         uiK: $('#uiK'), uiS: $('#uiS'), uiF: $('#uiF'), uiT: $('#uiT'),
         barA: $('#barA'), barN: $('#barN'), navA: $('#navA'), navN: $('#navN'),
         kSum: $('#kSum'), rows: $$('#kRows .row'), meters: $$('#kRows .meter span'),
-        sTerm: $$('.s-term .m'), sPl: $('.s-pl .m'), sMeta: $('.s-meta .m'), ticks: $$('#sTicks i'), week: $('#week'), days: $$('#days .day'), dayOn: $('#dayOn'),
-        tHead: $$('.t-title .m, .t-date .m'), tasks: $$('#tasks .task'),
+        season: $('#season'), sTerm: $$('.s-term .m'), sPl: $('.s-pl .m'), sMeta: $('.s-meta .m'), ticks: $$('#sTicks i'), week: $('#week'), days: $$('#days .day'), dayOn: $('#dayOn'),
+        tHead: $$('.t-title .m, .t-date .m'), tUrgent: $('#tUrgent'), tProg: $('#tProg'), tBar: $('#tProg .t-bar span'), tCount: $('#tProg .t-count'), tasks: $$('#tasks .task'),
         styles: $$('#styles .style'), styleOn: $('#styleOn'),
         fin: $('#fin'), tree: $('#tree'), mk: $('#mk'), tileBg: $('#tileBg'), tileClip: $('#tileClip'), rays: $('#rays'), sun: $('#sun'),
         trunkClip: $('#trunkClip'), cr: [$('#cr3'), $('#cr2'), $('#cr1')], sunlit: $('#sunlit'), pot: $('#pot'),
@@ -434,11 +460,13 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
         nav.links.forEach((link, index) => link.classList.toggle('is-active', index === active));
         nav.root.style.transform = `translateY(${y.toFixed(1)}px)`;
     };
+    const TASK_AT = [7.95, 8.45];
     const tick = (task, t, at) => {
         const done = t >= at;
         task.classList.toggle('is-done', done);
         task.querySelector('.check').classList.toggle('is-on', done);
         task.querySelector('.check i').style.transform = `scale(${spring(t - at, { frequency: 5, damping: 0.68 }).toFixed(3)})`;
+        task.querySelector('.task__media').style.opacity = (1 - 0.45 * easeOutCubic(seg(t, at, at + 0.2))).toFixed(3);
         task.querySelector('.task__title b').style.transform = `scaleX(${easeOutExpo(seg(t, at + 0.02, at + 0.32)).toFixed(4)})`;
         task.querySelector('.task__urgent').style.clipPath = `inset(0 ${(easeInOutCubic(seg(t, at, at + 0.2)) * 100).toFixed(1)}% 0 0)`;
     };
@@ -514,7 +542,7 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
                 el.uiK.style.transform = `translateY(${(-28 * seg(t, 3.4, 5.0)).toFixed(2)}px) scale(2.4)`;
                 el.rows.forEach((row, index) => {
                     const at = 3.5 + index * 0.5;
-                    unfold(row, easeOutExpo(seg(t, at - 0.2, at + 0.26)));
+                    unfold(row, easeOutExpo(seg(t, at - (index === 0 ? 0.06 : 0.2), at + 0.28))); // pierwsza karta czeka, aż pytanie zjedzie na pasek
                     const meter = el.meters[index];
                     meter.style.width = `${(Number(meter.dataset.value) * easeOutExpo(seg(t, at - 0.12, at + 0.44))).toFixed(2)}%`;
                 });
@@ -529,13 +557,14 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
                 placeQ(Q.qS, t, 5.0, { x: 1160 * (1 - swipe) });
                 el.pS.style.transform = `translateX(${(1160 * (1 - swipe)).toFixed(1)}px)`;
                 el.uiS.style.transform = `translateY(${(-36 * seg(t, 5.4, 6.9)).toFixed(2)}px) scale(2.4)`;
+                unfold(el.season, easeOutExpo(seg(t, 5.44, 5.76)), 8);
                 maskY(el.sTerm[0], easeOutExpo(seg(t, 5.3, 5.72)));
                 maskY(el.sTerm[1], easeOutExpo(seg(t, 5.36, 5.78)));
                 maskY(el.sPl, easeOutExpo(seg(t, 5.46, 5.86)));
                 maskY(el.sMeta, easeOutExpo(seg(t, 5.6, 6.0)));
                 el.ticks.forEach((tickMark, index) => {
                     const at = 5.64 + index * 0.012;
-                    const grow = index === 18 ? spring(t - at, { frequency: 4, damping: 0.7 }) : easeOutExpo(seg(t, at, at + 0.22));
+                    const grow = index === SEKKI ? spring(t - at, { frequency: 4, damping: 0.7 }) : easeOutExpo(seg(t, at, at + 0.22));
                     tickMark.style.transform = `scaleY(${grow.toFixed(4)})`;
                 });
                 unfold(el.week, easeOutExpo(seg(t, 5.78, 6.18)), 8);
@@ -557,7 +586,7 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
                 el.styles.forEach((style, index) => {
                     const at = 9.5 + index * 0.05;
                     const fold = index > 1 ? easeInOutCubic(seg(t, 9.8, 9.98)) : easeInOutCubic(seg(t, 11.42 + index * 0.04, 11.68 + index * 0.04));
-                    unfold(style, easeOutExpo(seg(t, at - 0.2, at + 0.24)) * (1 - fold), 8);
+                    unfold(style, easeOutExpo(seg(t, at - 0.06, at + 0.26)) * (1 - fold), 8);
                 });
                 el.styleOn.style.clipPath = `inset(${((1 - easeOutExpo(seg(t, 9.64, 9.9))) * 100).toFixed(1)}% 0 0 0 round 12px)`;
             }
@@ -572,11 +601,17 @@ window.COMP = { width: 1080, height: 1920, duration: 15, bpm: 120 };
             setNav(navN, 3, 3);
             placeQ(Q.qT, t, 7.0);
             el.barN.style.transform = `scaleX(${easeOutExpo(seg(t, 7.3, 7.7)).toFixed(4)})`;
-            el.uiT.style.transform = `translateY(${(-30 * seg(t, 7.4, 9.0)).toFixed(2)}px) scale(2.4)`;
-            el.tHead.forEach((mask, index) => maskY(mask, easeOutExpo(seg(t, 7.3 + index * 0.05, 7.7 + index * 0.05))));
+            el.uiT.style.transform = `translateY(${(-16 * seg(t, 7.4, 9.0)).toFixed(2)}px) scale(2.4)`;
+            el.tHead.forEach((mask, index) => maskY(mask, easeOutExpo(seg(t, 7.43 + index * 0.03, 7.78 + index * 0.03))));
+            const done = t >= TASK_AT[1] ? 2 : t >= TASK_AT[0] ? 1 : 0;
+            el.tUrgent.textContent = done < 2 ? `Pilne: ${2 - done}` : '';
+            el.tUrgent.style.opacity = easeOutCubic(seg(t, 7.46, 7.7)).toFixed(3);
+            unfold(el.tProg, easeOutExpo(seg(t, 7.44, 7.78)), 8);
+            el.tCount.textContent = `${done} z 3`;
+            el.tBar.style.width = `${((TASK_AT.reduce((sum, at) => sum + easeOutExpo(seg(t, at, at + 0.4)), 0) / 3) * 100).toFixed(2)}%`;
             el.tasks.forEach((task, index) => {
-                unfold(task, easeOutExpo(seg(t, 7.3 + index * 0.08, 7.7 + index * 0.08)), 8);
-                tick(task, t, 7.95 + index * 0.5);
+                unfold(task, easeOutExpo(seg(t, 7.44 + index * 0.06, 7.8 + index * 0.06)), 8);
+                tick(task, t, TASK_AT[index]);
             });
         }
 

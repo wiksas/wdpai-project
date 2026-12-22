@@ -35,7 +35,7 @@ TAKT 5-6 · TEN SAM EKRAN NA DWÓCH URZĄDZENIACH (cięcie maską w lewo, duże 
   18    okno maleje i odsuwa się w lewo, z prawej wjeżdża telefon z tą samą stroną; "i na telefonie."
   19    telefon przewija się do tej samej karty
   20    oba ekrany przewijają się do listy okazów
-  21    terakotowa ramka obrysowuje ten sam wiersz (najsuchsze drzewko) na obu ekranach
+  21    terakotowa ramka obrysowuje tę samą kartę (najsuchsze drzewko) na obu ekranach
   22    ramki znikają, przewinięcie w górę listy; podpis przetacza się na "Jasny motyw"
   23    powrót na górę strony / przejście werbla, szum w górę
 TAKT 7-8 · MOTYW (twarde maski na zrzutach jasnym i ciemnym, piksel w piksel)
@@ -153,7 +153,7 @@ TAKT 9-10 · PLANSZA KOŃCOWA · papier (cięcie maską w górę, duże uderzeni
     .h-tick.is-on { background: var(--c-primary); }
     .h-tick.is-now { height: 48px; }
     .h-kicker { left: 1200px; top: 622px; font-size: 28px; font-weight: 500; line-height: 1.3; color: var(--c-on-surface-variant); }
-    .h-wtitle { left: 1200px; top: 662px; font-size: 38px; line-height: 1.3; color: var(--c-primary); }
+    .h-wtitle { left: 1200px; top: 662px; font-size: 36px; line-height: 1.3; color: var(--c-primary); }
     .h-win { left: 1200px; top: 712px; display: flex; align-items: baseline; gap: 22px; font-family: var(--font-serif); font-size: 50px; color: var(--c-primary); }
 
     /* 4. Urządzenia i motyw */
@@ -419,8 +419,11 @@ window.COMP = { width: 1920, height: 1080, duration: 20, bpm: 120 };
         const daysValue = number(season.days);
         const daysN = mask(daysValue), daysLabel = mask(season.label);
         const daysBox = h('span', { style: 'transform-origin:50% 80%;display:inline-block' }, daysN);
-        const dayTicks = Array.from({ length: Math.min(season.days, 60) }, () => h('div', { class: 'h-tick is-on' }));
-        const dayRuler = h('div', { class: 'h-ruler', style: `left:1200px;gap:${Math.max(2, Math.min(22, 580 / Math.max(1, dayTicks.length) - 8))}px` }, dayTicks);
+        const dayTicks = Array.from({ length: Math.min(season.days, 90) }, () => h('div', { class: 'h-tick is-on' }));
+        // Kreska na każdy dzień: przy długim oknie kreski są węższe, żeby zostały osobno.
+        const dayStep = Math.min(30, 580 / Math.max(1, dayTicks.length)), dayWidth = Math.min(8, dayStep / 2);
+        dayTicks.forEach((tick) => { tick.style.width = `${dayWidth}px`; });
+        const dayRuler = h('div', { class: 'h-ruler', style: `left:1200px;gap:${dayStep - dayWidth}px` }, dayTicks);
 
         s3.append(open, h('div', { class: 'abs serif h-label' }, openLabel), rowBox, bracket, urgent, divider, vertical,
             h('div', { class: 'abs h-term' }, term), pora, ruler,
@@ -490,7 +493,7 @@ window.COMP = { width: 1920, height: 1080, duration: 20, bpm: 120 };
                 let callout = null;
                 if (name === 'collection' && info.rows?.[driest]) {
                     const row = info.rows[driest], pad = kind === 'desktop' ? 12 : 8;
-                    callout = h('div', { class: 'callout', style: `left:${row.x - pad}px;top:${row.y + 2}px;width:${row.w + 2 * pad}px;height:${row.h - 4}px` });
+                    callout = h('div', { class: 'callout', style: `left:${row.x - pad}px;top:${row.y - pad}px;width:${row.w + 2 * pad}px;height:${row.h + 2 * pad}px` });
                     scroller.append(callout);
                 }
                 if (kind === 'desktop') {
@@ -534,14 +537,14 @@ window.COMP = { width: 1920, height: 1080, duration: 20, bpm: 120 };
         const dMax = dc.height - desk.height, dsMax = ds.height - desk.height;
         const dRow = dc.rows[driest], mRow = mc.rows[driest];
         const D = {
-            lead: clamp(dc.rects.lead.y - 112, 0, dMax),
+            lead: clamp(dc.rects.lead.y - 92, 0, dMax),
             row: clamp(dRow.y + dRow.h / 2 - 560, 0, dMax),
             list: clamp(dc.rects.trees.y - 300, 0, dMax),
             today: clamp(ds.rects.today.y - 104, 0, dsMax),
             week: clamp(ds.rects.week.y - 104, 0, dsMax),
         };
         const P = {
-            lead: mc.rects.lead.y - 88,
+            lead: mc.rects.lead.y - 80,
             row: mRow.y + mRow.h / 2 - 430,
             list: mc.rects.trees.y - 96,
             today: ms.rects.today.y - 84,

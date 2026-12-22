@@ -36,6 +36,11 @@ const RECTS = {
 };
 
 await mkdir(OUT, { recursive: true });
+// Każdy zapis poza logowaniem jest blokowany, żeby zrzuty nic nie zmieniły na koncie.
+const readOnly = (context) => context.route('**/*', (route) => (
+    route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()
+));
+
 const browser = await chromium.launch();
 const meta = {};
 
@@ -44,10 +49,11 @@ for (const [device, { maxHeight, ...options }] of Object.entries(DEVICES)) {
     for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({ ...options, locale: 'pl-PL', reducedMotion: 'reduce', colorScheme: theme });
         await context.addCookies([{ name: 'theme', value: theme, url: BASE }]);
+        await readOnly(context);
         const page = await context.newPage();
         await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
-        await page.fill('#login-login', 'admin');
-        await page.fill('#login-password', 'admin');
+        await page.fill('#login-login', 'hodowca');
+        await page.fill('#login-password', 'hodowca');
         await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.press('#login-password', 'Enter')]);
 
         for (const [name, route] of Object.entries(PAGES)) {
@@ -74,7 +80,8 @@ for (const [device, { maxHeight, ...options }] of Object.entries(DEVICES)) {
             // Dolna nawigacja telefonu jest przyklejona do okna: osobny zrzut okna (pasek) i długi zrzut bez niej (treść).
             if (device === 'mobile') {
                 await page.screenshot({ path: path.join(OUT, `${device}-${name}-${theme}-view.png`) });
-                await page.addStyleTag({ content: '.bottom-nav { visibility: hidden !important; }' });
+                // Przez CSSOM, bo CSP aplikacji blokuje wstrzyknięty <style>.
+                await page.evaluate(() => { document.querySelector('.bottom-nav').style.visibility = 'hidden'; });
             }
             await page.screenshot({ path: path.join(OUT, `${device}-${name}-${theme}.png`), fullPage: true, clip: { x: 0, y: 0, width: options.viewport.width, height } });
             meta[device].pages[name] = { height, pageHeight: info.pageHeight, rects: info.rects, rows: info.rows };

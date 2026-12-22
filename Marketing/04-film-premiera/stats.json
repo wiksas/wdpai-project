@@ -1,6 +1,6 @@
 {
     "source": "http://localhost:8080",
-    "scrapedAt": "2026-11-13T01:51:55.838Z",
+    "scrapedAt": "2026-12-22T14:12:36.794Z",
     "collection": {
         "trees": {
             "count": 4,
@@ -17,7 +17,7 @@
             }
         ],
         "openTasks": {
-            "count": 4,
+            "count": 3,
             "label": "otwarte zadania",
             "prefix": "Harmonogram na dziś"
         },
@@ -102,20 +102,20 @@
     },
     "schedule": {
         "sekki": {
-            "romaji": "Rittō",
-            "kanji": "立冬",
-            "name": "Początek zimy",
-            "number": 19,
+            "romaji": "Tōji",
+            "kanji": "冬至",
+            "name": "Przesilenie zimowe",
+            "number": 22,
             "total": 24,
             "unit": "sekki",
-            "day": 7,
-            "length": 15,
-            "next": "Shōsetsu"
+            "day": 1,
+            "length": 14,
+            "next": "Shōkan"
         },
         "today": {
             "title": "Zadania na dziś",
-            "summary": "Piątek, 13 listopada, 4 zabiegi",
-            "date": "Piątek, 13 listopada",
+            "summary": "Wtorek, 22 grudnia, 3 zabiegi",
+            "date": "Wtorek, 22 grudnia",
             "urgent": 2,
             "urgentLabel": "Pilne",
             "tasks": [
@@ -132,12 +132,6 @@
                     "done": false
                 },
                 {
-                    "title": "Kontrola wcinania drutu: Shimpaku",
-                    "when": "Cięcie i formowanie, Popołudnie",
-                    "urgent": false,
-                    "done": false
-                },
-                {
                     "title": "Podlanie: Shimpaku (Jałowiec chiński)",
                     "when": "Nawadnianie, Wieczorem",
                     "urgent": false,
@@ -146,56 +140,56 @@
             ]
         },
         "week": {
-            "title": "Tydzień 46",
+            "title": "Tydzień 52",
             "days": [
                 {
                     "label": "Pn",
-                    "date": 9,
+                    "date": 21,
                     "open": 6,
                     "today": false
                 },
                 {
                     "label": "Wt",
-                    "date": 10,
+                    "date": 22,
                     "open": 3,
-                    "today": false
+                    "today": true
                 },
                 {
                     "label": "Śr",
-                    "date": 11,
+                    "date": 23,
                     "open": 4,
                     "today": false
                 },
                 {
                     "label": "Cz",
-                    "date": 12,
-                    "open": 10,
+                    "date": 24,
+                    "open": 3,
                     "today": false
                 },
                 {
                     "label": "Pt",
-                    "date": 13,
+                    "date": 25,
                     "open": 4,
-                    "today": true
+                    "today": false
                 },
                 {
                     "label": "So",
-                    "date": 14,
+                    "date": 26,
                     "open": 4,
                     "today": false
                 },
                 {
                     "label": "Nd",
-                    "date": 15,
-                    "open": 4,
+                    "date": 27,
+                    "open": 3,
                     "today": false
                 }
             ]
         },
         "window": {
             "kicker": "Trwa okno sezonowe",
-            "title": "Przygotowanie do zimowania",
-            "days": 17,
+            "title": "Cięcie strukturalne w spoczynku",
+            "days": 68,
             "label": "dni do końca"
         }
     }

@@ -1,4 +1,4 @@
-// Liczby do filmu prosto z działającej aplikacji (konto demonstracyjne admin/admin) -> stats.json.
+// Liczby do filmu prosto z działającej aplikacji (konto demonstracyjne hodowca/hodowca) -> stats.json.
 // Uruchom: node Marketing/04-film-premiera/stats.mjs   (aplikacja pod http://localhost:8080 albo APP_URL)
 // Tylko odczyt: jedyny POST to formularz logowania.
 import { createRequire } from 'node:module';
@@ -12,14 +12,20 @@ const { chromium } = require('playwright');
 
 const BASE = process.env.APP_URL ?? 'http://localhost:8080';
 
+// Każdy zapis poza logowaniem jest blokowany, żeby odczyt nic nie zmienił na koncie.
+const readOnly = (context) => context.route('**/*', (route) => (
+    route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()
+));
+
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'pl-PL', reducedMotion: 'reduce', colorScheme: 'light' });
 await context.addCookies([{ name: 'theme', value: 'light', url: BASE }]);
+await readOnly(context);
 const page = await context.newPage();
 
 await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
-await page.fill('#login-login', 'admin');
-await page.fill('#login-password', 'admin');
+await page.fill('#login-login', 'hodowca');
+await page.fill('#login-password', 'hodowca');
 await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.press('#login-password', 'Enter')]);
 
 await page.goto(BASE + '/collection', { waitUntil: 'networkidle' });

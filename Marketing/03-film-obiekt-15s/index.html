@@ -7,9 +7,9 @@
 FILM 03 "OBIEKT" · 1920x1080 · 60 kl./s · 15,0 s · 120 BPM (takt = 0,5 s, 30 taktów)
 
 OBIEKT PRZEWODNI: terakotowy pasek wilgotności Zelkovy (18%) z karty „Wymaga zabiegu teraz” w Kolekcji.
-To jedyny terakotowy kształt w filmie; w każdej scenie zmienia rolę:
+W każdej scenie zmienia rolę:
   kreska przez pytanie -> pasek 18% -> pasek po kąpieli -> pole wyboru zadania -> linia skanera -> donica w Studio -> donica znaku.
-Terakota poza obiektem: tylko słowo kluczowe sceny (tak jak w aplikacji: „Zalecana kąpiel korzeniowa” z przyciskiem zabiegu, „Pilne”, na końcu „kiedy podlać”).
+Terakota poza obiektem: tylko tam, gdzie ma ją aplikacja („Zalecana kąpiel korzeniowa” z przyciskiem zabiegu, „Pilne” i mały pasek 18% w zadaniu), a na końcu „kiedy podlać”.
 
 SCENARIUSZ (takt po takcie; t = takt * 0,5 s)
 HAK
@@ -20,14 +20,15 @@ HAK
  3  1,5  Pasek kurczy się do 18% toru; z paska wysuwa się odpowiedź z aplikacji:
          „Wilgotność podłoża 18% (krytyczna), podlano: 3 dni temu”.
 KOLEKCJA (zapis kąpieli korzeni)
- 4  2,0  Uderzenie: kamera odjeżdża, wokół paska rozkłada się karta Zelkovy (zdjęcie, nazwa, zalecenie); z paska wysuwa się przycisk.
+ 4  2,0  Uderzenie: kamera odjeżdża, wokół paska rozkłada się karta Zelkovy (duże zdjęcie od krawędzi karty, nazwa, zalecenie); z paska wysuwa się przycisk.
  5  2,5  Wjeżdża kursor, kamera dojeżdża do paska i przycisku.
  6  3,0  Klik „Zapisz kąpiel korzeni”: pasek wypełnia tor, stary odczyt chowa się za maskę.
- 7  3,5  Rozwija się komunikat „Zarejestrowano podlanie: Zelkova.”.
+ 7  3,5  Pod kartą rozwija się komunikat „Zarejestrowano podlanie: Zelkova.”.
 HARMONOGRAM (odhaczenie zadania)
- 8  4,0  Uderzenie: karta składa się do paska, pasek ściąga się w pole wyboru; wokół niego rozkłada się zadanie „Podlanie: Zelkova (Wiąz japoński)”.
+ 8  4,0  Uderzenie: karta składa się do paska, pasek ściąga się w pole wyboru; wokół niego rozkłada się zadanie „Podlanie: Zelkova (Wiąz japoński)” ze zdjęciem;
+         nad nim „Wtorek, 22 grudnia, 3 zabiegi”, „Pilne: 2” i postęp „0 z 3”.
  9  4,5  Kursor jedzie do pola, kamera dojeżdża.
-10  5,0  Klik: pole wypełnia się, rośnie znak wykonania, tytuł zostaje przekreślony.
+10  5,0  Klik: pole wypełnia się, rośnie znak wykonania, tytuł zostaje przekreślony, postęp dnia rośnie do „1 z 3”, „Pilne: 1”.
 11  5,5  „Pilne” chowa się za maskę, kursor wyjeżdża po zdjęcie.
 KLINIKA (skaner zdjęcia)
 12  6,0  Uderzenie: pole rozciąga się w linię na górnej krawędzi strefy zdjęcia; rozkłada się „Skaner zdjęcia”.
@@ -40,7 +41,7 @@ STUDIO (styl formowania) i PUENTA
 18  9,0  Klik „Chokkan 直幹”: z donicy wyrasta prosty pień, obok „Pień prosty”.
 19  9,5  Kursor przechodzi na „Moyogi 模様木” (obramowanie pod kursorem).
 20 10,0  NAJMOCNIEJSZY TAKT: klik „Moyogi”, Chokkan chowa się w donicy, wyrasta drzewo faliste; kamera dojeżdża.
-21 10,5  Trójkąt korony z numerami i trzy cechy stylu.
+21 10,5  Trójkąt korony z numerami i podpisem, trzy cechy stylu i gatunki, które dobrze go znoszą.
 22 11,0  Uderzenie: panel rysunku ściąga się w kafelek znaku, rysunek od donicy w górę zamienia się w znak; kamera odjeżdża. Donica zostaje: obiekt jest częścią znaku.
 23 11,5  Zza korony wychodzi słońce, rozchodzą się promienie.
 PLANSZA KOŃCOWA
@@ -52,8 +53,8 @@ PLANSZA KOŃCOWA
 29 14,5  Klik: pod adresem rozwija się podkreślenie. Koniec 15,0.
 
 Kamera: jedna dla całego świata, ciągła (każda scena startuje od powiększenia poprzedniej), w spoczynku dojeżdża o ok. 4%.
-Dane: wszystkie liczby i teksty pochodzą ze stron konta demonstracyjnego (zrzuty tekstu w _shared/shots/text).
-Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers 4 --sub 5
+Dane: wszystkie liczby i teksty pochodzą ze stron konta demonstracyjnego z 22 grudnia (zrzuty tekstu w _shared/shots/text).
+Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers 3 --sub 5
 -->
 <link rel="stylesheet" href="../_shared/brand/tokens.css">
 <link rel="stylesheet" href="../../public/css/style.css">
@@ -85,10 +86,11 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
     #smear { position: absolute; z-index: 3; }
 
     /* Kolekcja */
-    #sK { width: 728px; }
+    #sK { width: 716px; }
     #kWrap { position: relative; }
     #kBg { position: absolute; inset: 0; background: var(--c-surface-lowest); border: 1px solid var(--c-divider); border-radius: var(--radius-lg); }
-    #kList { position: relative; background: none; border-color: transparent; }
+    #kList { position: relative; }
+    #kLi { background: none; border-color: transparent; }
     #kMeter .progress__bar { visibility: hidden; }
     #toast { position: absolute; z-index: 4; white-space: nowrap; }
 
@@ -96,11 +98,10 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
     #sH { width: 728px; }
     #sH .schedule-today { margin-top: 0; }
     #hCheck { visibility: hidden; }
-    #hTitleText { position: relative; display: inline-block; }
-    #hStrike { position: absolute; left: 0; top: 54%; height: 1.5px; width: 0; background: currentColor; }
+    #hTitleText { display: inline-block; }
 
     /* Klinika */
-    #sM { width: 580px; }
+    #sM { width: 548px; }
     #photo { position: absolute; z-index: 2; overflow: hidden; box-sizing: border-box; border: 2px solid var(--c-divider); border-radius: var(--radius-lg); background: var(--c-surface-container); }
     #photo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
     #mCap { position: absolute; margin: 0; white-space: nowrap; }
@@ -108,7 +109,7 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
     /* Studio */
     #sS { width: 1088px; }
     #sDetail { margin-top: 16px; }
-    #sDiagram { position: relative; width: 100%; aspect-ratio: 520 / 480; }
+    #sDiagram { width: 100%; aspect-ratio: 520 / 480; background: none; } /* tło rysunku to #tile */
     #sInfo { position: relative; }
     #sInfo .studio-detail__info { position: absolute; inset: 0; }
     #tile { position: absolute; z-index: 2; }
@@ -150,7 +151,7 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
                     <div id="kBg"></div>
                     <ol class="dash-due__list" id="kList">
                         <li class="dash-due__item dash-due__item--lead is-alert" id="kLi">
-                            <span class="dash-due__media" id="kMedia"><img src="../../public/images/zelkova-bare.jpg" alt="" width="640" height="480"></span>
+                            <span class="dash-due__media" id="kMedia"><img src="../../public/images/zelkova-grove.webp" alt="" width="640" height="480"></span>
                             <div class="dash-due__body">
                                 <h3 class="dash-due__name" id="kName"><span class="term">Zelkova <span lang="ja">欅</span></span></h3>
                                 <p class="dash-due__species" id="kSpecies">Wiąz japoński, <i>Zelkova serrata</i></p>
@@ -175,24 +176,32 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
                 <header class="schedule-section-head">
                     <div>
                         <h2 class="schedule-section-head__title" id="hH2">Zadania na dziś</h2>
-                        <p class="schedule-today__date" id="hDate">Czwartek, 12 listopada, 5 zabiegów</p>
+                        <p class="schedule-today__date" id="hDate">Wtorek, 22 grudnia, 3 zabiegi</p>
                     </div>
+                    <p class="schedule-today__urgent" id="hUrgentCount">Pilne: 2</p>
                 </header>
+                <div class="schedule-progress" id="hProgress">
+                    <div class="progress progress--thin"><span class="progress__bar progress__bar--green" id="hProgressBar"></span></div>
+                    <span class="schedule-progress__text" id="hProgressText">0 z 3</span>
+                </div>
                 <ul class="schedule-tasks">
                     <li class="schedule-task" id="hTask">
                         <div class="schedule-task__form">
                             <label class="schedule-task__hit"><input class="schedule-task__check" type="checkbox" id="hCheck" tabindex="-1" aria-label="Oznacz jako wykonane: Podlanie: Zelkova (Wiąz japoński)"></label>
+                            <span class="schedule-task__media" id="hMedia"><img src="../../public/images/zelkova-grove.webp" alt="" width="120" height="120"></span>
                             <div class="schedule-task__body">
                                 <p class="schedule-task__when" id="hWhen">
-                                    <span class="ms schedule-task__icon" aria-hidden="true">water_drop</span>
+                                    <span class="ms schedule-type schedule-type--water" aria-hidden="true">water_drop</span>
                                     <span>Nawadnianie, Przed 11:30</span>
                                     <strong class="schedule-task__urgent" id="hUrgent">Pilne</strong>
                                 </p>
-                                <h3 class="schedule-task__title" id="hTitle"><span id="hTitleText">Podlanie: Zelkova (Wiąz japoński)<span id="hStrike"></span></span></h3>
+                                <h3 class="schedule-task__title" id="hTitle"><span id="hTitleText">Podlanie: Zelkova (Wiąz japoński)</span></h3>
                                 <p class="schedule-task__text" id="hText">Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.</p>
                                 <p class="schedule-task__meta" id="hMeta">
                                     <span>Zelkova serrata #04 • 8 lat</span>
-                                    <span class="schedule-task__note">Wilgotność 18%</span>
+                                    <span class="schedule-task__note">Wilgotność 18%
+                                        <span class="progress progress--thin schedule-task__meter"><span class="progress__bar progress__bar--terra" style="--value: 18%"></span></span>
+                                    </span>
                                 </p>
                             </div>
                         </div>
@@ -208,11 +217,11 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
                 <div class="clinic-upload__zone" id="mZone">
                     <span class="ms clinic-upload__icon" id="mIcon" aria-hidden="true">add_photo_alternate</span>
                     <span class="clinic-upload__title" id="mZTitle">Wybierz zdjęcie albo upuść je tutaj</span>
-                    <span class="clinic-upload__text" id="mZText">Światło dzienne, ostre zbliżenie. Przy pytaniu o podlewanie złap w kadr liście lub igły razem z wierzchem podłoża. JPG, PNG lub WebP; duże zdjęcia zmniejszamy przed wysłaniem.</span>
+                    <span class="clinic-upload__text" id="mZText">JPG, PNG lub WebP. Duże zdjęcia zmniejszamy przed wysłaniem.</span>
                 </div>
             </div>
         </div>
-        <div id="photo"><img src="../../public/images/zelkova-bare.jpg" alt=""></div>
+        <div id="photo"><img src="../../public/images/zelkova-grove.webp" alt=""></div>
         <p class="clinic-preview__caption" id="mCap">Model przygląda się drzewku…</p>
 
         <!-- STUDIO: pięć stylów i opis stylu (public/views/studio.html.php) -->
@@ -227,7 +236,8 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
             <article class="studio-detail" id="sDetail">
                 <figure class="studio-detail__visual">
                     <label class="studio-detail__toggle" id="sToggle"><input type="checkbox" checked tabindex="-1"> Pokaż trójkąt korony i numery</label>
-                    <div id="sDiagram"></div>
+                    <div class="studio-detail__stage" id="sDiagram"></div>
+                    <figcaption class="studio-detail__caption" id="sCaption">Trójkąt korony: asymetryczny. Linia przerywana to pion nad nasadą, a numery odpowiadają opisom obok. Gałąź tylna (ura-eda) wychodzi do tyłu, za pniem.</figcaption>
                 </figure>
                 <div id="sInfo">
                     <div class="studio-detail__info">
@@ -244,6 +254,10 @@ Render: node Marketing/_shared/render.mjs Marketing/03-film-obiekt-15s --workers
                             <div class="studio-facts__row" id="imF2"><dt><span class="studio-facts__n" aria-hidden="true">2</span>Nasada korzeniowa (nebari)</dt><dd>Promieniste, na wszystkie strony</dd></div>
                             <div class="studio-facts__row" id="imF3"><dt><span class="studio-facts__n" aria-hidden="true">3</span>Gałąź dominująca (sashi-eda)</dt><dd>Na zewnątrz pierwszego łuku</dd></div>
                         </dl>
+                        <div class="studio-detail__block" id="imSpecies">
+                            <h4 class="studio-label">Gatunki, które dobrze go znoszą</h4>
+                            <ul class="studio-species"><li>Pinus densiflora (sosna)</li><li>Acer palmatum (klon)</li><li>Juniperus chinensis (jałowiec)</li></ul>
+                        </div>
                     </div>
                 </div>
             </article>
@@ -353,7 +367,8 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
     const meter = R.kMeter;
     const FILL18 = 0.18;
     const FILL88 = 0.88; // CollectionService::WATERED_MOISTURE: tyle pokazuje pasek po zapisaniu podlania
-    place($('toast'), R.kBtn.x + R.kBtn.w + 16, R.kBtn.y + (R.kBtn.h - $('toast').offsetHeight) / 2);
+    // Jak w aplikacji: komunikat w prawym dolnym rogu, tu tuż pod kartą.
+    place($('toast'), R.kWrap.x + R.kWrap.w - $('toast').offsetWidth, R.kWrap.y + R.kWrap.h + 16);
     R.toast = rect('toast');
 
     // Harmonogram: pole wyboru leży na lewym końcu paska.
@@ -432,9 +447,9 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
     const SHOT = {
         hook: at(meterCx, meterCy, 3.2),
         kWide: fit(R.kWrap.x, R.kH1.y, R.kWrap.x + R.kWrap.w, R.kWrap.y + R.kWrap.h, 220, 110),
-        kAct: at(meter.x + 108, meter.y - 44, 2.2),
-        hWide: fit(R.hTask.x, R.hH2.y, R.hTask.x + R.hTask.w, R.hTask.y + R.hTask.h, 230, 200),
-        hAct: at(check.x + 250, check.y + 46, 2.7),
+        kAct: fit(R.kWrap.x, R.kH2.y, R.kWrap.x + R.kWrap.w, R.toast.y + R.toast.h, 200, 76),
+        hWide: fit(R.hTask.x, R.hH2.y, R.hTask.x + R.hTask.w, R.hTask.y + R.hTask.h, 300, 200),
+        hAct: fit(R.hTask.x, R.hH2.y, R.hTask.x + R.hTask.w, R.hTask.y + R.hTask.h, 100, 100),
         mWide: fit(zone.x, R.mH2.y, zone.x + zone.w, zone.y + zone.h, 200, 160, 2.3),
         mAct: fit(frame.x, R.mH2.y - 2, frame.x + frame.w, R.mCap.y + R.mCap.h + 6, 100, 48),
         sWide: fit(R.sStyles.x, R.sStyles.y, R.sStyles.x + R.sStyles.w, pot.y + pot.h + 14, 190, 40),
@@ -533,8 +548,14 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
     };
 
     // ---------- Obiekt przewodni ----------
-    const TERRA = [0x94, 0x49, 0x29];
-    const POT = [0x8c, 0x5b, 0x40];
+    const token = (name) => {
+        world.style.color = `var(${name})`;
+        const rgb = getComputedStyle(world).color.match(/\d+/g).map(Number);
+        world.style.color = '';
+        return rgb;
+    };
+    const TERRA = token('--c-tertiary');
+    const POT = token('--c-pot');
     const mix = (a, b, p) => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: Math.max(0, lerp(a.w, b.w, p)), h: Math.max(0, lerp(a.h, b.h, p)) });
     const barRect = (fraction) => ({ x: meter.x, y: meter.y, w: meter.w * fraction, h: meter.h });
     const lineRect = (y) => ({ x: zone.x + LINE_INSET, y, w: zone.w - 2 * LINE_INSET, h: 3 });
@@ -590,8 +611,8 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
     const tileInset = { top: T.y - R.sDetail.y, left: T.x - R.sDetail.x, right: R.sDetail.x + R.sDetail.w - T.x - T.w, bottom: R.sDetail.y + R.sDetail.h - T.y - T.h };
     const titleInk = getComputedStyle(E.hTitle).color;
     const titleDone = getComputedStyle(E.hDate).color;
-    const TILE_FROM = [0xf5, 0xf3, 0xee];
-    const TILE_TO = [0xff, 0xff, 0xff];
+    const TILE_FROM = token('--c-surface-low');
+    const TILE_TO = token('--c-surface-lowest');
 
     window.seek = (t) => {
         const c = cam(t);
@@ -646,7 +667,7 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
         const kOut = easeInOutCubic(seg(t, 3.86, 4.06));
         unfold(E.kBg, Math.min(kIn, 1 - kOut), kOrigin.x, kOrigin.y);
         unfold(E.kLi, t < 1.2 ? 0 : 1 - kOut, kOrigin.x, kOrigin.y);
-        rise(E.kH1, t, 2.2, 3.84);
+        rise(E.kH1, t, 2.2, 2.7);
         rise(E.kH2, t, 2.26, 3.86);
         unfold(E.kMedia, easeOutExpo(seg(t, 2.08, 2.6)), E.kMedia._w, E.kMedia._h * 0.82, 8);
         rise(E.kName, t, 2.1);
@@ -668,13 +689,19 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
         unfold(E.hTask, Math.min(hIn, 1 - hOut), hOrigin.x, hOrigin.y);
         rise(E.hH2, t, 4.06, 5.84);
         rise(E.hDate, t, 4.12, 5.86);
+        rise(E.hUrgentCount, t, 4.12, 5.84);
+        rise(E.hProgress, t, 4.17, 5.86);
+        E.hUrgentCount.textContent = t >= 5.0 ? 'Pilne: 1' : 'Pilne: 2';
+        E.hProgressText.textContent = t >= 5.0 ? '1 z 3' : '0 z 3';
+        E.hProgressBar.style.setProperty('--value', `${easeOutCubic(seg(t, 5.0, 5.5)) * 33}%`);
+        unfold(E.hMedia, easeOutExpo(seg(t, 4.08, 4.5)), 0, E.hMedia._h / 2, 8);
         rise(E.hWhen, t, 4.1);
         rise(E.hTitle, t, 4.15);
         rise(E.hText, t, 4.21);
         rise(E.hMeta, t, 4.27);
         rise(E.hUrgent, t, 4.1, 5.5);
         E.hTitle.style.color = t >= 5.0 ? titleDone : titleInk;
-        E.hStrike.style.width = `${easeOutCubic(seg(t, 5.03, 5.32)) * 100}%`;
+        E.hTitleText.style.backgroundSize = `${easeOutCubic(seg(t, 5.03, 5.32)) * 100}% 1px`;
 
         // Klinika
         unfold(E.mZone, t < 7.45 ? easeOutExpo(seg(t, 6.02, 6.5)) : 0, LINE_INSET, 0);
@@ -744,6 +771,8 @@ window.COMP = { width: 1920, height: 1080, duration: 15, bpm: 120 };
         rise(E.imF1, t, 10.5, 11.0);
         rise(E.imF2, t, 10.56, 11.0);
         rise(E.imF3, t, 10.62, 11.0);
+        rise(E.imSpecies, t, 10.66, 11.0);
+        rise(E.sCaption, t, 10.56, 11.0);
 
         // Panel rysunku, który ściąga się w kafelek znaku.
         {
