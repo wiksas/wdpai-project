@@ -5,10 +5,10 @@ $pageStyles = ['clinic'];
 $pageScripts = ['clinic'];
 
 $clinicGuide = [
-    ['key' => 'pine', 'category' => 'conifer', 'image' => '/images/pine-needles-soil.jpg', 'romaji' => 'Kuromatsu', 'kanji' => '黒松'],
-    ['key' => 'maple', 'category' => 'deciduous', 'image' => '/images/garden-red-maple-lantern.jpg', 'romaji' => 'Momiji', 'kanji' => '紅葉'],
-    ['key' => 'juniper', 'category' => 'conifer', 'image' => '/images/bonsai-white-room.jpg', 'romaji' => 'Shimpaku', 'kanji' => '真柏'],
-    ['key' => 'elm', 'category' => 'deciduous', 'image' => '/images/bonsai-wooden-table.jpg', 'romaji' => '', 'kanji' => ''],
+    ['key' => 'pine', 'category' => 'conifer', 'image' => '/images/black-pine.webp', 'romaji' => 'Kuromatsu', 'kanji' => '黒松'],
+    ['key' => 'maple', 'category' => 'deciduous', 'image' => '/images/maple-roots.webp', 'romaji' => 'Momiji', 'kanji' => '紅葉'],
+    ['key' => 'juniper', 'category' => 'conifer', 'image' => '/images/style-moyogi.webp', 'romaji' => 'Shimpaku', 'kanji' => '真柏'],
+    ['key' => 'elm', 'category' => 'deciduous', 'image' => '/images/chinese-elm.webp', 'romaji' => '', 'kanji' => ''],
 ];
 $clinicFilters = $translator->group('clinic.guide.filters');
 $clinicProtocol = array_values($translator->group('clinic.protocol.steps'));

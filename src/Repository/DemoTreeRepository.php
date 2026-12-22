@@ -33,7 +33,7 @@ final class DemoTreeRepository
             'status' => 'ideal',
             'statusLabel' => 'Idealny',
             'lastWatering' => 'wczoraj, 07:15',
-            'image' => '/images/garden-pine-stand.jpg',
+            'image' => '/images/black-pine.webp',
             'inCollectionSince' => 2018,
             'alert' => null,
             'care' => null,
@@ -60,10 +60,7 @@ final class DemoTreeRepository
                     'type' => 'Prace wiosenne',
                     'title' => 'Mekiri (uszczyknięcie świeczek o 50%)',
                     'description' => 'Selektywne skrócenie pędów szczytowych w celu zbalansowania energii i stymulacji pąków śpiących. Widoczne zagęszczenie poduszek igłowych.',
-                    'images' => [
-                        ['src' => '/images/garden-pine-fence.jpg', 'label' => 'Przed zabiegiem', 'caption' => 'Świeczki wiosenne (100%)'],
-                        ['src' => '/images/garden-pine-stand.jpg', 'label' => 'Po zabiegu (Mekiri)', 'caption' => 'Skrócone pąki o 50%'],
-                    ],
+                    'images' => [],
                 ],
                 [
                     'date' => 'Październik 2023',
@@ -102,7 +99,7 @@ final class DemoTreeRepository
             'status' => 'attention',
             'statusLabel' => 'Wymaga działania',
             'lastWatering' => '48 godzin temu',
-            'image' => '/images/momiji-red-maple.jpg',
+            'image' => '/images/japanese-maple.webp',
             'inCollectionSince' => 2021,
             'alert' => [
                 'title' => 'Lekkie przesuszenie końcówek liści',
@@ -132,9 +129,7 @@ final class DemoTreeRepository
                     'type' => 'Defoliacja',
                     'title' => 'Częściowa defoliacja (Ha-kiri)',
                     'description' => 'Usunięcie największych liści z zewnętrznej partii korony w celu zmniejszenia blaszek i doświetlenia wnętrza.',
-                    'images' => [
-                        ['src' => '/images/garden-red-maple-lantern.jpg', 'label' => 'Po defoliacji', 'caption' => null],
-                    ],
+                    'images' => [],
                 ],
                 [
                     'date' => 'Marzec 2023',
@@ -164,7 +159,7 @@ final class DemoTreeRepository
             'status' => 'shaping',
             'statusLabel' => 'Formowanie',
             'lastWatering' => 'dzisiaj, 06:40',
-            'image' => '/images/shimpaku-cascade.jpg',
+            'image' => '/images/shimpaku-kengai.webp',
             'inCollectionSince' => 2015,
             'alert' => null,
             'care' => [
@@ -216,8 +211,8 @@ final class DemoTreeRepository
             'commonName' => 'Wiąz japoński',
             'category' => 'deciduous',
             'ageLabel' => '8 lat',
-            'style' => 'Hokidachi',
-            'styleDescription' => 'Miotlasty',
+            'style' => 'Yose-ue',
+            'styleDescription' => 'Las z kilku drzewek',
             'substrate' => 'Kiryu',
             'substrateMix' => '+ Akadama (50/50)',
             'pot' => 'Owalna',
@@ -227,7 +222,7 @@ final class DemoTreeRepository
             'status' => 'critical',
             'statusLabel' => 'Wymaga kąpieli',
             'lastWatering' => '3 dni temu',
-            'image' => '/images/zelkova-bare.jpg',
+            'image' => '/images/zelkova-grove.webp',
             'inCollectionSince' => 2022,
             'alert' => [
                 'title' => 'Zalecana kąpiel korzeniowa',
@@ -255,11 +250,9 @@ final class DemoTreeRepository
                 [
                     'date' => 'Luty 2024',
                     'type' => 'Cięcie',
-                    'title' => 'Cięcie strukturalne korony miotlastej',
-                    'description' => 'Skrócenie konarów do dwóch międzywęźli i wyrównanie sylwetki parasola.',
-                    'images' => [
-                        ['src' => '/images/zelkova-bare.jpg', 'label' => 'Sylwetka zimowa', 'caption' => null],
-                    ],
+                    'title' => 'Cięcie strukturalne całej grupy',
+                    'description' => 'Skrócenie konarów do dwóch międzywęźli i wyrównanie wspólnego zarysu koron.',
+                    'images' => [],
                 ],
             ],
         ],

@@ -65,6 +65,21 @@ $riskOptions = [
 ];
 $riskTexts = json_encode($translator->group('home.risk.script'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 $riskParts = ['species' => 12, 'substrate' => 14, 'watering' => 14, 'light' => 10];
+
+// Prawdziwe ekrany aplikacji z kolekcją przykładową: osobne pliki dla języka i motywu, CSS pokazuje ten z motywu na ekranie.
+$appShot = static function (string $name, string $alt, int $width, int $height) use ($lang): void {
+    foreach (['light', 'dark'] as $theme) {
+        printf(
+            '<img class="app-shot app-shot--%1$s" src="/images/app/%2$s-%3$s-%1$s.webp" alt="%4$s" width="%5$d" height="%6$d" loading="lazy">',
+            $theme,
+            $name,
+            $lang === 'en' ? 'en' : 'pl',
+            $alt,
+            $width,
+            $height,
+        );
+    }
+};
 ?>
 <section class="home-hero" aria-labelledby="home-hero-title">
     <div class="home-hero__content">
@@ -90,8 +105,30 @@ $riskParts = ['species' => 12, 'substrate' => 14, 'watering' => 14, 'light' => 1
         </nav>
     </div>
 
-    <figure class="home-hero__media">
-        <img src="/images/garden-pine-stand.jpg" alt="<?= $t('home.hero.imageAlt') ?>" width="512" height="279" fetchpriority="high">
+    <div class="home-hero__stage">
+        <figure class="home-hero__media">
+            <img src="/images/juniper-hero.webp" srcset="/images/juniper-hero-640.webp 640w, /images/juniper-hero.webp 1200w" sizes="(max-width: 1024px) 92vw, 590px" alt="<?= $t('home.hero.imageAlt') ?>" width="1200" height="1200" fetchpriority="high">
+        </figure>
+        <div class="home-hero__phone"><?php $appShot('schedule', $t('home.inside.scheduleAlt'), 780, 1480); ?></div>
+    </div>
+</section>
+
+<section class="home-section home-inside" id="aplikacja" aria-labelledby="home-inside-title">
+    <div class="home-inside__text">
+        <h2 class="home-section__title" id="home-inside-title"><?= $t('home.inside.title') ?></h2>
+        <p class="home-section__lead"><?= $t('home.inside.lead') ?></p>
+        <dl class="home-inside__points">
+            <?php foreach (['water', 'week', 'photo'] as $point): ?>
+                <div>
+                    <dt><?= $t('home.inside.points.' . $point . '.title') ?></dt>
+                    <dd><?= $t('home.inside.points.' . $point . '.text') ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    </div>
+    <figure class="home-inside__screen">
+        <?php $appShot('collection', $t('home.inside.collectionAlt'), 1800, 1260); ?>
+        <figcaption><?= $t('home.inside.caption') ?></figcaption>
     </figure>
 </section>
 
@@ -182,7 +219,7 @@ $riskParts = ['species' => 12, 'substrate' => 14, 'watering' => 14, 'light' => 1
 
     <article class="home-cause-lead">
         <figure class="home-cause-lead__media">
-            <img src="/images/pine-pot-closeup.jpg" alt="<?= $t('home.causes.overwatering.imageAlt') ?>" width="512" height="279" loading="lazy">
+            <img src="/images/maple-roots.webp" alt="<?= $t('home.causes.overwatering.imageAlt') ?>" width="1280" height="853" loading="lazy">
         </figure>
         <div class="home-cause-lead__body">
             <p class="home-cause-lead__kicker"><?= $t('home.causes.overwatering.kicker') ?></p>
@@ -232,10 +269,10 @@ $riskParts = ['species' => 12, 'substrate' => 14, 'watering' => 14, 'light' => 1
     </header>
 
     <div class="home-styles__grid">
-        <?php foreach (['moyogi' => ['Moyogi', '模様木'], 'chokkan' => ['Chokkan', '直幹'], 'kengai' => ['Kengai', '懸崖']] as $style => [$romaji, $kanji]): ?>
+        <?php foreach (['moyogi' => ['Moyogi', '模様木', 1280, 854], 'chokkan' => ['Chokkan', '直幹', 900, 1282], 'kengai' => ['Kengai', '懸崖', 900, 933]] as $style => [$romaji, $kanji, $width, $height]): ?>
             <article class="home-style<?= $style === 'moyogi' ? ' home-style--lead' : '' ?>">
                 <div class="home-style__media">
-                    <img src="/images/style-<?= $style ?>.jpg" alt="<?= $t('home.styles.' . $style . '.imageAlt') ?>" width="512" height="279" loading="lazy">
+                    <img src="/images/style-<?= $style ?>.webp" alt="<?= $t('home.styles.' . $style . '.imageAlt') ?>" width="<?= $width ?>" height="<?= $height ?>" loading="lazy">
                 </div>
                 <div class="home-style__body">
                     <p class="home-style__name"><span class="term"><?= $romaji ?> <span lang="ja"><?= $kanji ?></span></span></p>

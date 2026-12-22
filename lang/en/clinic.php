@@ -99,25 +99,25 @@ return [
         'filters' => ['all' => 'All', 'conifer' => 'Conifers', 'deciduous' => 'Deciduous'],
         'items' => [
             'pine' => [
-                'alt' => 'Close-up of pine needles above mineral soil',
+                'alt' => 'Black pine bonsai in a shallow pot',
                 'species' => 'Japanese black pine',
                 'problem' => 'Yellowing needles',
                 'text' => 'In autumn a pine drops its 2-3-year-old needles from the inside of the crown, and that is normal. Yellowing fresh tips point to chlorosis or drought instead: check the root ball moisture and the soil pH.',
             ],
             'maple' => [
-                'alt' => 'Japanese maple with red leaves in a garden with a stone lantern',
+                'alt' => 'Green leaves and trunk base of a potted Japanese maple',
                 'species' => 'Japanese maple',
                 'problem' => 'Leaf edges drying out',
                 'text' => 'Wind and harsh afternoon sun scorch the thin maple leaves. In summer keep the tree in partial shade, shelter it from wind and water in the morning, not in full sun.',
             ],
             'juniper' => [
-                'alt' => 'Juniper with pale jin deadwood on a white background',
+                'alt' => 'Juniper with pale deadwood against a white wall',
                 'species' => 'Chinese juniper',
                 'problem' => 'Spider mites',
                 'text' => 'A greyish film and fine webbing between the scales usually mean spider mites. Shake a branch over a sheet of white paper, rinse the crown with a jet of water and repeat a neem oil spray after 7 days.',
             ],
             'elm' => [
-                'alt' => 'Chinese elm on a wooden table by a window',
+                'alt' => 'Group of Chinese elms in a shallow pot',
                 'species' => 'Chinese elm',
                 'problem' => 'Rotting roots',
                 'text' => 'Elms do badly in constantly wet, compacted soil. Cut away black, spongy roots when repotting and switch to a coarse mix (akadama with kiryu).',

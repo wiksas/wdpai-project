@@ -46,6 +46,8 @@ return [
             'styles' => 'Styling forms',
             'faq' => 'Questions about the app and care',
             'bottom' => 'Educational project: the specimens in the collection are demo data.',
+            'photos' => 'Photo credits',
+            'photosLead' => 'Photos from Wikimedia Commons, cropped and resized. Each link leads to the original.',
         ],
         'authPanel' => [
             'imageAlt' => 'Ink drawing: a bonsai pine in a shallow pot on handmade paper',
@@ -253,7 +255,19 @@ return [
             'lead' => 'KOMOREBI is a bonsai keeper\'s journal. You add a tree with one form: species, style, age, pot and a photo. The schedule plans watering, misting and feeding over the coming days, and when the leaves wilt you upload a photo in the Clinic and get the likely cause with rescue steps.',
             'openCollection' => 'Open collection',
             'checkRisk' => 'Check the risk',
-            'imageAlt' => 'Japanese black pine bonsai in a shallow pot on a wooden stand in a Japanese garden',
+            'imageAlt' => 'Old juniper bonsai with a twisted trunk against a pale wall',
+        ],
+        'inside' => [
+            'title' => 'See at once which tree is waiting',
+            'lead' => 'The collection puts the trees that need something today at the top. You log the care with one click.',
+            'points' => [
+                'water' => ['title' => 'Who needs water', 'text' => 'Soil moisture for every tree and the date it was last watered.'],
+                'week' => ['title' => 'What is due this week', 'text' => 'Watering, misting, feeding and wire checks laid out by day.'],
+                'photo' => ['title' => 'What is wrong with it', 'text' => 'A photo of the leaves in the Clinic gives the likely cause and rescue steps.'],
+            ],
+            'caption' => 'This is the account after the first login: four sample trees are waiting for you to try out.',
+            'collectionAlt' => 'Collection screen: trees to water at the top, upcoming care next to them',
+            'scheduleAlt' => 'Schedule on a phone: the week and today\'s tasks',
         ],
         'tools' => [
             'navLabel' => 'App tools',
@@ -351,7 +365,7 @@ return [
             'lead' => 'A tree rarely dies overnight. Usually one of four care mistakes is behind it, and each leaves different traces.',
             'symptom' => 'Symptom',
             'overwatering' => [
-                'imageAlt' => 'Browning pine needles above wet soil in a clay pot',
+                'imageAlt' => 'Trunk base and roots of a maple in a shallow pot of soil',
                 'kicker' => 'The mistake that is hardest to notice',
                 'title' => 'Overwatering and root rot',
                 'text' => 'Roots in a shallow pot need oxygen as much as water. Water standing in the drip tray suffocates the fine root hairs, which start to rot, and the leaves and needles turn brown despite the wet soil.',

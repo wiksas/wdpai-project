@@ -35,7 +35,7 @@ Aktualnie aplikacja obsluguje:
 ├── public/                    # jedyny publicznie dostepny katalog
 │   ├── css/style.css          # globalne style: tokeny, komponenty, powloka aplikacji
 │   ├── css/pages/             # style pojedynczych stron (selektory z prefiksem strony, np. `.home-`)
-│   ├── images/                # zdjecia z projektu Figma
+│   ├── images/                # zdjecia WebP (autorzy w stopce, zasady w DESIGN.md), app/ to ekrany aplikacji na strone glowna
 │   ├── js/                    # czysty JavaScript: app.js (wspolny) + skrypty stron
 │   ├── index.php              # front controller i definicje tras
 │   └── views/                 # szablony HTML renderowane przez kontrolery

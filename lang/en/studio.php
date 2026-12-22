@@ -91,7 +91,7 @@ return [
                 'text' => 'Removing the leaves in early summer triggers a second flush with smaller leaves. Only for healthy, vigorous deciduous trees.',
             ],
             [
-                'alt' => 'Juniper with carved deadwood at the top',
+                'alt' => 'Bonsai with pale exposed deadwood on the trunk',
                 'title' => 'Jin and shari',
                 'text' => 'Instead of cutting off an unwanted limb, you can turn it into deadwood: strip the bark and protect the wood with lime sulphur.',
             ],

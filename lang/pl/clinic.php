@@ -100,25 +100,25 @@ return [
         'filters' => ['all' => 'Wszystkie', 'conifer' => 'Iglaste', 'deciduous' => 'Liściaste'],
         'items' => [
             'pine' => [
-                'alt' => 'Zbliżenie igieł sosny nad mineralnym podłożem',
+                'alt' => 'Sosna czarna bonsai w płaskiej donicy',
                 'species' => 'Sosna czarna',
                 'problem' => 'Żółknące igły',
                 'text' => 'Jesienią sosna zrzuca 2–3-letnie igły z wnętrza korony i to jest normalne. Żółknące świeże wierzchołki wskazują raczej na chlorozę albo przesuszenie: sprawdź wilgotność bryły i odczyn podłoża.',
             ],
             'maple' => [
-                'alt' => 'Klon palmowy z czerwonymi liśćmi w ogrodzie z kamienną latarnią',
+                'alt' => 'Zielone liście i nasada pnia klonu palmowego w donicy',
                 'species' => 'Klon palmowy',
                 'problem' => 'Zasychające brzegi liści',
                 'text' => 'Wiatr i ostre popołudniowe słońce przypalają cienkie liście klonu. Latem ustaw drzewko w półcieniu, osłoń je od wiatru i podlewaj rano, nie w pełnym słońcu.',
             ],
             'juniper' => [
-                'alt' => 'Jałowiec z jasnym drewnem jin na białym tle',
+                'alt' => 'Jałowiec z jasnym martwym drewnem na tle białej ściany',
                 'species' => 'Jałowiec chiński',
                 'problem' => 'Przędziorki',
                 'text' => 'Szarawy nalot i delikatna pajęczynka między łuskami to zwykle przędziorki. Potrząśnij gałązką nad białą kartką, spłucz koronę strumieniem wody i powtórz oprysk olejkiem neem po 7 dniach.',
             ],
             'elm' => [
-                'alt' => 'Wiąz drobnolistny na drewnianym stole przy oknie',
+                'alt' => 'Grupa wiązów drobnolistnych w płaskiej donicy',
                 'species' => 'Wiąz drobnolistny',
                 'problem' => 'Gnijące korzenie',
                 'text' => 'Wiąz źle znosi stale mokre, zbite podłoże. Czarne, gąbczaste korzenie usuń przy przesadzaniu, a podłoże wymień na gruboziarniste (akadama z kiryu).',

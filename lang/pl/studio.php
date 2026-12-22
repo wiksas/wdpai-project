@@ -91,7 +91,7 @@ return [
                 'text' => 'Usunięcie liści na początku lata pobudza drugi przyrost z drobniejszymi liśćmi. Tylko dla zdrowych, silnych drzew liściastych.',
             ],
             [
-                'alt' => 'Jałowiec z wyrzeźbionym martwym drewnem na szczycie',
+                'alt' => 'Bonsai z odsłoniętym, jasnym martwym drewnem na pniu',
                 'title' => 'Jin i shari',
                 'text' => 'Zbędny konar można zamiast odcinać zamienić w martwe drewno: zdjąć korę i zabezpieczyć drewno wapnem siarkowym.',
             ],

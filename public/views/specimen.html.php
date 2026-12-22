@@ -33,6 +33,7 @@ $termKanji = [
     'Chokkan' => '直幹',
     'Kengai' => '懸崖',
     'Hokidachi' => '箒立ち',
+    'Yose-ue' => '寄せ植え',
     'Shakan' => '斜幹',
     'Fukinagashi' => '吹流し',
     'Akadama' => '赤玉',

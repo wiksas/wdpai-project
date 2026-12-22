@@ -90,6 +90,47 @@
     margin-top: 32px;
 }
 
+/* Zdjęcie mówi „o czym”, telefon z prawdziwym ekranem mówi „co dostajesz”. */
+.home-hero__stage {
+    position: relative;
+}
+
+.home-hero__phone {
+    position: absolute;
+    bottom: -28px;
+    left: -56px;
+    width: 184px;
+    overflow: clip;
+    background-color: var(--c-surface);
+    border: 5px solid var(--c-band-raised);
+    border-radius: 26px;
+    box-shadow: var(--shadow-lg);
+}
+
+/* Dwa pliki na ekran: widać ten, który pasuje do motywu; ukrytego (`loading="lazy"`) przeglądarka nie pobiera. */
+.app-shot {
+    width: 100%;
+}
+
+.app-shot--dark,
+:root[data-theme="dark"] .app-shot--light {
+    display: none;
+}
+
+:root[data-theme="dark"] .app-shot--dark {
+    display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .app-shot--light {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .app-shot--dark {
+        display: block;
+    }
+}
+
 .home-hero__media {
     overflow: clip;
     aspect-ratio: 1;
@@ -479,6 +520,64 @@
     }
 }
 
+/* 2b. Aplikacja od środka */
+.home-inside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    align-items: center;
+    gap: 64px;
+    scroll-margin-top: 96px;
+}
+
+.home-inside__points {
+    margin-top: 28px;
+}
+
+.home-inside__points > div {
+    padding-block: 16px;
+    border-top: 1px solid var(--c-divider);
+}
+
+.home-inside__points dt {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: var(--c-primary);
+}
+
+.home-inside__points dd {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+.home-inside__screen img {
+    height: auto;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: var(--radius-lg);
+}
+
+.home-inside__screen figcaption {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--c-on-surface-variant);
+}
+
+@media (max-width: 1024px) {
+    .home-inside {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+
+    .home-hero__phone {
+        bottom: -20px;
+        left: 16px;
+        width: clamp(120px, 34vw, 180px);
+        border-width: 4px;
+        border-radius: 20px;
+    }
+}
+
 /* 3. Przyczyny */
 /* Hierarchia: przelanie dostaje zdjęcie i pełną szerokość, pozostałe trzy to lista do przejrzenia. */
 .home-cause-lead {
@@ -490,7 +589,7 @@
 
 .home-cause-lead__media {
     overflow: clip;
-    aspect-ratio: 512 / 279;
+    aspect-ratio: 3 / 2;
     border-radius: var(--radius-lg);
     background-color: var(--c-surface-container);
 }
@@ -712,7 +811,7 @@
 }
 
 .home-style--lead .home-style__media {
-    aspect-ratio: 512 / 279;
+    aspect-ratio: 3 / 2;
 }
 
 .home-style__media img {
@@ -1057,10 +1156,9 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .home-style__media,
-    .home-style--lead .home-style__media {
+    .home-style__media {
         min-height: 0;
-        aspect-ratio: 512 / 279;
+        aspect-ratio: 4 / 5;
     }
 
     .home-style__body,
@@ -1132,6 +1230,8 @@
         }
 
         .home-section__head,
+        .home-inside__text,
+        .home-inside__screen,
         .home-risk__panel,
         .home-cause-lead,
         .home-cause,
@@ -1246,7 +1346,7 @@
         /* Tylko w układzie dwóch kolumn: w jednej kolumnie tekst i zdjęcie wjeżdżałyby na siebie. */
         @media (min-width: 1025px) {
             .home-hero__content,
-            .home-hero__media {
+            .home-hero__stage {
                 --sd-y0: 0px;
                 --sd-y1: 32px;
                 animation: var(--sd-layer);
@@ -1254,7 +1354,7 @@
                 animation-range: 0 800px;
             }
 
-            .home-hero__media {
+            .home-hero__stage {
                 --sd-y1: 72px;
             }
         }

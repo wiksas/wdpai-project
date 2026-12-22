@@ -35,7 +35,7 @@ final class Tree
         return $styles;
     }
 
-    private const DEFAULT_IMAGE = '/images/bonsai-thumb.jpg';
+    private const DEFAULT_IMAGE = '/images/tree-default.webp';
 
     public function __construct(
         public readonly ?int $id,

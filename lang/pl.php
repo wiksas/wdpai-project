@@ -48,6 +48,8 @@ return [
             'styles' => 'Style formowania',
             'faq' => 'Pytania o aplikację i pielęgnację',
             'bottom' => 'Projekt edukacyjny: okazy w kolekcji to dane demonstracyjne.',
+            'photos' => 'Autorzy zdjęć',
+            'photosLead' => 'Zdjęcia z Wikimedia Commons, przycięte i zmniejszone. Każdy odnośnik prowadzi do oryginału.',
         ],
         'authPanel' => [
             'imageAlt' => 'Rysunek tuszem: sosna bonsai w płaskiej donicy na czerpanym papierze',
@@ -256,7 +258,19 @@ return [
             'lead' => 'KOMOREBI to dziennik opiekuna bonsai. Drzewko dodajesz jednym formularzem: gatunek, styl, wiek, donica i zdjęcie. Harmonogram rozpisuje podlewanie, zraszanie i nawożenie na kolejne dni, a gdy liście więdną, wgrywasz zdjęcie w Klinice i dostajesz prawdopodobną przyczynę z krokami ratunku.',
             'openCollection' => 'Otwórz kolekcję',
             'checkRisk' => 'Sprawdź ryzyko',
-            'imageAlt' => 'Sosna czarna bonsai w płytkiej donicy na drewnianym podeście w japońskim ogrodzie',
+            'imageAlt' => 'Stary jałowiec bonsai o skręconym pniu na tle jasnej ściany',
+        ],
+        'inside' => [
+            'title' => 'Od razu widzisz, które drzewko czeka',
+            'lead' => 'Kolekcja stawia na górze okazy, które dziś czegoś potrzebują. Zabieg zapisujesz jednym kliknięciem.',
+            'points' => [
+                'water' => ['title' => 'Kogo podlać', 'text' => 'Wilgotność podłoża każdego drzewka i data ostatniego podlewania.'],
+                'week' => ['title' => 'Co w tym tygodniu', 'text' => 'Podlewanie, zraszanie, nawożenie i kontrola drutu rozpisane na dni.'],
+                'photo' => ['title' => 'Co mu dolega', 'text' => 'Zdjęcie liści w Klinice daje prawdopodobną przyczynę i kroki ratunku.'],
+            ],
+            'caption' => 'Tak wygląda konto po pierwszym zalogowaniu: cztery przykładowe drzewka czekają, żeby je wypróbować.',
+            'collectionAlt' => 'Ekran kolekcji: na górze drzewka do podlania, obok najbliższe zabiegi',
+            'scheduleAlt' => 'Harmonogram na telefonie: tydzień i zadania na dziś',
         ],
         'tools' => [
             'navLabel' => 'Narzędzia aplikacji',
@@ -355,7 +369,7 @@ return [
             'lead' => 'Drzewko rzadko ginie z dnia na dzień. Zwykle stoi za tym jeden z czterech błędów w pielęgnacji, a każdy zostawia inne ślady.',
             'symptom' => 'Objaw',
             'overwatering' => [
-                'imageAlt' => 'Brązowiejące igły sosny nad mokrym podłożem w glinianej donicy',
+                'imageAlt' => 'Nasada pnia i korzenie klonu w płytkiej donicy z podłożem',
                 'kicker' => 'Błąd, który najtrudniej zauważyć',
                 'title' => 'Przelanie i gnicie korzeni',
                 'text' => 'Korzenie w płytkiej donicy potrzebują tlenu tak samo jak wody. Woda stojąca w podstawce dusi drobne korzenie włośnikowe, które zaczynają gnić, a liście i igły brązowieją mimo mokrego podłoża.',

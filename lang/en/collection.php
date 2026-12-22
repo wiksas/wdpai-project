@@ -438,10 +438,6 @@ return [
                     'type' => 'Spring work',
                     'title' => 'Mekiri (candles pinched by 50%)',
                     'description' => 'Selective shortening of the top shoots to balance energy and wake dormant buds. Needle pads are visibly denser.',
-                    'images' => [
-                        ['label' => 'Before', 'caption' => 'Spring candles (100%)'],
-                        ['label' => 'After (Mekiri)', 'caption' => 'Buds shortened by 50%'],
-                    ],
                 ],
                 [
                     'date' => 'October 2023',
@@ -494,9 +490,6 @@ return [
                     'type' => 'Defoliation',
                     'title' => 'Partial defoliation (Ha-kiri)',
                     'description' => 'The largest leaves removed from the outer canopy to reduce leaf size and let light into the interior.',
-                    'images' => [
-                        ['label' => 'After defoliation'],
-                    ],
                 ],
                 [
                     'date' => 'March 2023',
@@ -557,7 +550,7 @@ return [
         4 => [
             'commonName' => 'Japanese zelkova',
             'ageLabel' => '8 years',
-            'styleDescription' => 'Broom',
+            'styleDescription' => 'Forest of several trees',
             'pot' => 'Oval',
             'potDescription' => 'Shallow unglazed pot',
             'moistureLabel' => 'Critical',
@@ -586,11 +579,8 @@ return [
                 [
                     'date' => 'February 2024',
                     'type' => 'Pruning',
-                    'title' => 'Structural pruning of the broom canopy',
-                    'description' => 'Branches cut back to two internodes and the umbrella outline evened out.',
-                    'images' => [
-                        ['label' => 'Winter silhouette'],
-                    ],
+                    'title' => 'Structural pruning of the whole group',
+                    'description' => 'Branches cut back to two internodes and the shared canopy outline evened out.',
                 ],
             ],
         ],

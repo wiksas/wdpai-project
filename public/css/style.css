@@ -1304,8 +1304,40 @@ input[type="range"],
     text-underline-offset: 4px;
 }
 
-.site-footer__bottom {
+.site-footer__photos {
     margin-top: 3rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--c-on-surface-variant);
+}
+
+.site-footer__photos summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--c-outline-variant);
+    text-underline-offset: 4px;
+}
+
+.site-footer__photos ul {
+    columns: 2 360px;
+    column-gap: 3rem;
+    margin-top: 0.5rem;
+}
+
+.site-footer__photos li {
+    padding-block: 2px;
+    break-inside: avoid;
+}
+
+.site-footer__photos a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.site-footer__bottom {
+    margin-top: 1rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--c-divider);
     font-size: 13px;

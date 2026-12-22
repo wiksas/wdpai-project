@@ -22,7 +22,8 @@ $season = $calendar['season'];
 $monthLabel = $lang === 'pl' ? mb_strtolower($monthName) : $monthName;
 
 $techniques = [];
-foreach (['/images/wiring-copper-branch-2.jpg', '/images/bonsai-table-scissors.jpg', '/images/bonsai-jin-portrait.jpg'] as $index => $image) {
+// Klucz to pozycja tekstu w katalogu; pierwsze na liście jest duże, więc ma zdjęcie w najwyższej rozdzielczości.
+foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-2.jpg', 1 => '/images/bonsai-table-scissors.jpg'] as $index => $image) {
     $techniques[] = ['image' => $image] + $translator->group('studio.cases.items.' . $index);
 }
 ?>
