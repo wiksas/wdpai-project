@@ -35,6 +35,16 @@ final class FakeStatement extends PDOStatement
         return true;
     }
 
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->result;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return (array) $this->result;
+    }
+
     public function fetchColumn(int $column = 0): mixed
     {
         return $this->result;

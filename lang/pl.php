@@ -211,6 +211,7 @@ return [
         'resendFailed' => 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę.',
         'resendDone' => 'Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Kolejny można wysłać po minucie.',
         'confirmed' => 'Adres e-mail potwierdzony. Zaloguj się, aby zacząć.',
+        'alreadyConfirmed' => 'Ten adres jest już potwierdzony. Zaloguj się.',
         'sent' => [
             'title' => 'Sprawdź skrzynkę',
             'lead' => 'Wysłaliśmy link aktywacyjny na {email}. Otwórz wiadomość i kliknij {action}, a potem zaloguj się.',
@@ -232,7 +233,7 @@ return [
         ],
         'invalid' => [
             'title' => 'Link nie działa',
-            'lead' => 'Ten link jest nieprawidłowy albo został już użyty. Jeśli adres jest już potwierdzony, po prostu {login}. W innym wypadku wyślij nowy link.',
+            'lead' => 'Ten link jest nieprawidłowy albo nieaktualny. Jeśli adres jest już potwierdzony, po prostu {login}. W innym wypadku wyślij nowy link.',
             'loginLink' => 'zaloguj się',
         ],
         'devMail' => 'Środowisko deweloperskie: wiadomości nie wychodzą na zewnątrz, tylko trafiają do skrzynki testowej {mailpit}.',

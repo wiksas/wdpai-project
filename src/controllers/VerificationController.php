@@ -57,9 +57,10 @@ class VerificationController extends AppController
         $result = $this->emailVerification()->verify($token);
         $user = $result['user'];
 
-        if ($result['status'] === EmailVerification::STATUS_VERIFIED && $user !== null) {
+        $confirmed = $result['status'] === EmailVerification::STATUS_VERIFIED;
+        if (($confirmed || $result['status'] === EmailVerification::STATUS_ALREADY) && $user !== null) {
             $this->session()->forget(self::PENDING_EMAIL);
-            $this->flash('success', $this->t('verify.confirmed'));
+            $this->flash($confirmed ? 'success' : 'info', $this->t($confirmed ? 'verify.confirmed' : 'verify.alreadyConfirmed'));
             $this->redirect('/login?login=' . rawurlencode($user->login));
         }
 

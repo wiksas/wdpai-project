@@ -95,17 +95,18 @@ Wyjątki:
 | Aktor | Gość (właściciel skrzynki) |
 | Historyjki | US-02 |
 | Warunki początkowe | Konto niepotwierdzone, wiadomość z linkiem w skrzynce. |
-| Warunki końcowe | Adres potwierdzony (`email_verified_at`), linki konta usunięte. |
+| Warunki końcowe | Adres potwierdzony (`email_verified_at`). |
 
 Przebieg główny:
 1. Użytkownik otwiera wiadomość i klika „Potwierdź adres e-mail”.
 2. System liczy skrót SHA-256 tokenu z adresu i znajduje pasujący link.
 3. System sprawdza, że link nie wygasł.
-4. System oznacza adres jako potwierdzony i usuwa linki konta.
+4. System oznacza adres jako potwierdzony.
 5. System przekierowuje na `/login?login=…` z komunikatem „Adres e-mail potwierdzony”.
 
 Scenariusze alternatywne:
-- 2a. Token w złym formacie, nieznany albo już użyty: strona „Link nie działa” (404) z formularzem ponownej wysyłki.
+- 2a. Token w złym formacie, nieznany albo zastąpiony nowszym: strona „Link nie działa” (404) z formularzem ponownej wysyłki.
+- 2b. Adres jest już potwierdzony (drugie kliknięcie): przekierowanie na logowanie z komunikatem „Ten adres jest już potwierdzony”.
 - 3a. Link wygasł (ponad 24 h): strona „Link wygasł” (410) z przyciskiem wysłania nowego linku na adres konta (UC-03).
 
 ## UC-03 Ponowna wysyłka linku aktywacyjnego

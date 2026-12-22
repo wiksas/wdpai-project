@@ -24,7 +24,8 @@ final class EmailTemplateTest extends TestCase
         $mail = EmailTemplate::verification('Jan', 'jan.k', $link);
 
         $this->assertStringContains($link, $mail['text']);
-        $this->assertStringContains('href="' . $link . '"', $mail['html']);
+        // Odstępy przycisku należą do linku: inaczej klika się tylko sam napis.
+        $this->assertStringContains('href="' . $link . '" style="display:inline-block;padding:', $mail['html']);
         $this->assertStringContains('jan.k', $mail['html']);
     }
 

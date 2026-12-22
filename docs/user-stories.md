@@ -29,9 +29,9 @@ Jako gość chcę potwierdzić adres e-mail linkiem z wiadomości, aby aktywowa�
 
 Kryteria akceptacji:
 - Po rejestracji na podany adres przychodzi wiadomość z linkiem aktywacyjnym.
-- Link działa 24 godziny i tylko raz.
+- Link działa 24 godziny i potwierdza adres raz; kolejne kliknięcie tylko prowadzi do logowania.
 - Po kliknięciu gość trafia na logowanie z wpisanym loginem.
-- Wygasły link pokazuje „Link wygasł” i przycisk wysłania nowego, a zużyty lub błędny „Link nie działa”.
+- Wygasły link pokazuje „Link wygasł” i przycisk wysłania nowego, a błędny lub zastąpiony nowszym „Link nie działa”.
 
 Wymagania: FR-04.
 

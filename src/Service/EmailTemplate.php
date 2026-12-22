@@ -159,9 +159,9 @@ final class EmailTemplate
 
     private static function button(string $label, string $url, string $color): string
     {
-        // Tło na komórce, bo Outlook pomija odstępy wewnętrzne linku.
-        return '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="' . $color . '" style="padding:14px 28px;border-radius:2px;">'
-            . '<a href="' . self::e($url) . '" style="font-family:' . self::SANS . ';font-size:16px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;">' . self::e($label) . '</a>'
+        // Odstępy ma link, żeby klikał się cały przycisk; Outlook je pomija, więc dla niego powtarza je komórka (mso-padding-alt).
+        return '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="' . $color . '" style="border-radius:2px;mso-padding-alt:14px 28px;">'
+            . '<a href="' . self::e($url) . '" style="display:inline-block;padding:14px 28px;font-family:' . self::SANS . ';font-size:16px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;">' . self::e($label) . '</a>'
             . '</td></tr></table>';
     }
 

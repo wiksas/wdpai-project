@@ -106,8 +106,8 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** logowanie `nieistnieje`/`x` i `hodowca`/`x`: identyczny komunikat i zbliżony czas (`curl -w '%{time_total}'`).
 
 ### 21. Jednorazowe tokeny e-mail (SHA-256)
-- **Kod:** `EmailVerification::send()` (32 losowe bajty, w bazie `hash('sha256', $token)`, `src/Service/EmailVerification.php` l. 40), `verify()` szuka po skrócie (l. 71), token ważny 24 h i usuwany po użyciu; tabela `email_verifications.token_hash` (`docker/db/03-email-verification.sql` l. 22).
-- **Pokaz:** zarejestruj konto, otwórz link z Mailpit (`http://localhost:8025`), otwórz go drugi raz: strona „Link nie działa”. W bazie `select token_hash from email_verifications` widać tylko 64-znakowe skróty.
+- **Kod:** `EmailVerification::send()` (32 losowe bajty, w bazie `hash('sha256', $token)`, `src/Service/EmailVerification.php` l. 42), `verify()` szuka po skrócie (l. 73), token ważny 24 h i potwierdza adres tylko raz (l. 79-82), nie loguje; tabela `email_verifications.token_hash` (`docker/db/03-email-verification.sql` l. 22).
+- **Pokaz:** zarejestruj konto, otwórz link z Mailpit (`http://localhost:8025`), otwórz go drugi raz: komunikat „Ten adres jest już potwierdzony”, nic się nie zmienia. W bazie `select token_hash from email_verifications` widać tylko 64-znakowe skróty.
 
 ### 22. Tokeny urządzeń jako skrót
 - **Kod:** `SensorRepository` zapisuje i porównuje `hash('sha256', $token)` (l. 104, 149), kolumna `sensors.token_hash` (`docker/db/05-sensors.sql` l. 9); token `kmr_…` widać tylko raz po wystawieniu.

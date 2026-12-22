@@ -10,11 +10,13 @@ use App\Repository\UserRepository;
 
 /**
  * Potwierdzanie adresu e-mail: token (32 bajty) trafia do linku, w bazie leży tylko jego skrót SHA-256.
- * Link jest jednorazowy i ważny 24 godziny; ponowna wysyłka unieważnia poprzedni i jest możliwa raz na minutę.
+ * Link jest ważny 24 godziny i potwierdza adres raz: kolejne kliknięcie tylko prowadzi do logowania.
+ * Ponowna wysyłka unieważnia poprzedni link i jest możliwa raz na minutę.
  */
 final class EmailVerification
 {
     public const STATUS_VERIFIED = 'verified';
+    public const STATUS_ALREADY = 'already';
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_INVALID = 'invalid';
 
@@ -74,12 +76,16 @@ final class EmailVerification
             return ['status' => self::STATUS_INVALID, 'user' => null];
         }
 
+        // Token zostaje do wygaśnięcia (usuwa go CRON), żeby drugie kliknięcie w e-mailu nie pokazało błędu.
+        if ($user->verified) {
+            return ['status' => self::STATUS_ALREADY, 'user' => $user];
+        }
+
         if ($record['expired']) {
             return ['status' => self::STATUS_EXPIRED, 'user' => $user];
         }
 
         $this->users->markEmailVerified($user->id);
-        $this->tokens->deleteForUser($user->id);
 
         return ['status' => self::STATUS_VERIFIED, 'user' => $user];
     }

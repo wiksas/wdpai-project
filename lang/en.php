@@ -208,6 +208,7 @@ return [
         'resendFailed' => 'The message could not be sent. Please try again in a moment.',
         'resendDone' => 'If the account is waiting for confirmation, we have sent a new link. You can request another one after a minute.',
         'confirmed' => 'Email address confirmed. Log in to get started.',
+        'alreadyConfirmed' => 'This address is already confirmed. Log in.',
         'sent' => [
             'title' => 'Check your inbox',
             'lead' => 'We sent an activation link to {email}. Open the message and click {action}, then log in.',
@@ -229,7 +230,7 @@ return [
         ],
         'invalid' => [
             'title' => 'The link does not work',
-            'lead' => 'This link is invalid or has already been used. If your address is already confirmed, simply {login}. Otherwise send a new link.',
+            'lead' => 'This link is invalid or no longer active. If your address is already confirmed, simply {login}. Otherwise send a new link.',
             'loginLink' => 'log in',
         ],
         'devMail' => 'Development environment: messages do not leave the server, they land in the {mailpit} test inbox.',

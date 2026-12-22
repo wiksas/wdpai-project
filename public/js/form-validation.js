@@ -376,7 +376,9 @@
         markSending(form, true);
         const submitter = event.submitter;
         const snapshot = controls.map(valueKey);
-        Promise.all(results.map(async ({ control, message }) => ({ control, message: await message }))).then((settled) => {
+        Promise.all(results.map(async ({ control, message }) => ({ control, message: await message }))).then(async (settled) => {
+            // Wyniki z pamięci są gotowe jeszcze w trakcie tego zdarzenia `submit`, a wtedy przeglądarka pomija requestSubmit().
+            await new Promise((resolve) => { setTimeout(resolve); });
             pending.delete(form);
             const unchanged = controls.every((control, index) => valueKey(control) === snapshot[index]);
             if (finish(form, settled) && unchanged) {
@@ -406,6 +408,14 @@
         ? [...field.closest(FORM).querySelectorAll('[data-match]')].filter((other) => other.dataset.match === `#${field.id}`)
         : []);
 
+    // Błąd pokazany między wciśnięciem a puszczeniem przycisku odsuwa go spod kursora i kliknięcie przepada.
+    // Opuszczanego pola nie trzeba wtedy sprawdzać: wysłanie i tak sprawdza wszystkie.
+    let pressingSubmit = false;
+    doc.addEventListener('pointerdown', (event) => {
+        pressingSubmit = event.target.closest?.(`${FORM} [type="submit"]`) != null;
+    }, true);
+    doc.addEventListener('click', () => { pressingSubmit = false; }, true);
+
     // Listenery na dokumencie działają po app.js (ładowanym wcześniej), który przy wpisywaniu chowa błędy serwera.
     doc.addEventListener('input', (event) => {
         const field = fieldFrom(event.target);
@@ -426,14 +436,14 @@
 
     doc.addEventListener('change', (event) => {
         const field = fieldFrom(event.target);
-        if (field) {
+        if (field && !pressingSubmit) {
             run(controlOf(field));
         }
     });
 
     doc.addEventListener('focusout', (event) => {
         const field = fieldFrom(event.target);
-        if (!field || field.type === 'checkbox' || field.type === 'radio' || field.type === 'file') {
+        if (!field || pressingSubmit || field.type === 'checkbox' || field.type === 'radio' || field.type === 'file') {
             return;
         }
 

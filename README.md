@@ -233,7 +233,7 @@ Karta 5x5 z laboratorium 12: zaznaczone 25 z 25 pól. Pełne dowody (pliki, lini
 | Brak sekretów w repozytorium | `.env` ignorowany, w repo tylko `.env.example` | `.gitignore`, `.env.example` |
 | Błędy bez szczegółów | `display_errors = Off`, wyjątek do logu, użytkownik widzi stronę 500/503 | `docker/php/security.ini`, `public/index.php` (`catch`) |
 | Ochrona przed enumeracją kont | jeden komunikat logowania, `password_verify` na atrapie, ta sama odpowiedź ponownej wysyłki linku | `AuthService::attempt()` (`DUMMY_HASH`), `VerificationController::resend()` |
-| Jednorazowe tokeny e-mail | 32 losowe bajty, w bazie SHA-256, 24 h, usuwane po użyciu | `src/Service/EmailVerification.php`, `docker/db/03-email-verification.sql` |
+| Jednorazowe tokeny e-mail | 32 losowe bajty, w bazie SHA-256, 24 h, potwierdzają adres tylko raz | `src/Service/EmailVerification.php`, `docker/db/03-email-verification.sql` |
 | Tokeny urządzeń jako skrót | token czujnika widoczny raz, w bazie SHA-256 | `src/Repository/SensorRepository.php`, `docker/db/05-sensors.sql` |
 | Transakcje i blokady wierszy | `beginTransaction()` + `SELECT … FOR UPDATE` | `UserStateRepository`, `AdminRepository::mutate()`, `TreeRepository` |
 | Dziennik zmian administratora | wpis w `admin_actions` w tej samej transakcji co zmiana | `docker/db/08-admin-audit.sql`, `AdminRepository` |
@@ -319,7 +319,7 @@ Adres z Tailscale (`100.x.x.x`) działa także poza domem i tylko dla urządzeń
 
 ## Poczta i potwierdzanie konta
 
-Po rejestracji konto jest nieaktywne, dopóki użytkownik nie kliknie linku z e-maila; logowanie przed potwierdzeniem pokazuje komunikat i przycisk ponownej wysyłki. Link działa 24 godziny i jest jednorazowy, a w bazie (`email_verifications`) leży tylko skrót SHA-256 tokenu. Ponowna wysyłka unieważnia poprzedni link i nie zdradza, czy konto istnieje.
+Po rejestracji konto jest nieaktywne, dopóki użytkownik nie kliknie linku z e-maila; logowanie przed potwierdzeniem pokazuje komunikat i przycisk ponownej wysyłki. Link działa 24 godziny i potwierdza adres raz (kolejne kliknięcie tylko prowadzi do logowania), a w bazie (`email_verifications`) leży tylko skrót SHA-256 tokenu. Ponowna wysyłka unieważnia poprzedni link i nie zdradza, czy konto istnieje.
 
 Wiadomości przychodzą po polsku albo po angielsku, w języku zapisanym na koncie (`users.language`). Ustawia go rejestracja, przełącznik języka i logowanie w przeglądarce, w której język był wybrany. Teksty są w `lang/pl/email.php` i `lang/en/email.php`.
 
