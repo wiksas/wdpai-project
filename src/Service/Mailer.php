@@ -33,9 +33,10 @@ final class Mailer
     /**
      * Wysyła wiadomość z wersją tekstową i HTML (multipart/alternative).
      *
+     * @param array<string, string> $images obrazy PNG osadzone w HTML: identyfikator `cid:` => ścieżka pliku
      * @throws MailerException gdy serwer nie odpowiada albo odrzuci wiadomość
      */
-    public function send(string $to, string $subject, string $text, string $html): void
+    public function send(string $to, string $subject, string $text, string $html, array $images = []): void
     {
         // Adres i temat trafiają do nagłówków: znak nowej linii pozwoliłby dopisać własne nagłówki.
         if (preg_match('/[\r\n]/', $to . $subject) === 1 || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
@@ -55,16 +56,20 @@ final class Mailer
             $this->command($socket, 'MAIL FROM:<' . $this->fromAddress . '>', 250);
             $this->command($socket, 'RCPT TO:<' . $to . '>', 250, 251);
             $this->command($socket, 'DATA', 354);
-            $this->command($socket, $this->message($to, $subject, $text, $html) . "\r\n.", 250);
+            $this->command($socket, $this->message($to, $subject, $text, $html, $images) . "\r\n.", 250);
             $this->command($socket, 'QUIT', 221);
         } finally {
             fclose($socket);
         }
     }
 
-    private function message(string $to, string $subject, string $text, string $html): string
+    /**
+     * @param array<string, string> $images
+     */
+    private function message(string $to, string $subject, string $text, string $html, array $images): string
     {
         $boundary = 'komorebi-' . bin2hex(random_bytes(12));
+        $related = $boundary . '-related';
         $domain = substr(strrchr($this->fromAddress, '@') ?: '@komorebi.local', 1);
 
         $headers = [
@@ -77,15 +82,24 @@ final class Mailer
             'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
         ];
 
-        $part = static fn (string $type, string $body): string => '--' . $boundary . "\r\n"
-            . 'Content-Type: ' . $type . '; charset=UTF-8' . "\r\n"
+        $part = static fn (string $delimiter, string $headers, string $body): string => '--' . $delimiter . "\r\n"
+            . 'Content-Type: ' . $headers . "\r\n"
             . 'Content-Transfer-Encoding: base64' . "\r\n\r\n"
             . rtrim(chunk_split(base64_encode($body), 76, "\r\n")) . "\r\n";
 
+        $imageParts = '';
+        foreach ($images as $id => $path) {
+            $imageParts .= $part($related, "image/png\r\nContent-ID: <{$id}>\r\nContent-Disposition: inline; filename=\"{$id}.png\"", (string) file_get_contents($path));
+        }
+
         // Treść jest w base64, więc żadna linia nie zaczyna się kropką (nie trzeba „dot-stuffingu”).
         return implode("\r\n", $headers) . "\r\n\r\n"
-            . $part('text/plain', $text)
-            . $part('text/html', $html)
+            . $part($boundary, 'text/plain; charset=UTF-8', $text)
+            . '--' . $boundary . "\r\n"
+            . 'Content-Type: multipart/related; boundary="' . $related . '"' . "\r\n\r\n"
+            . $part($related, 'text/html; charset=UTF-8', $html)
+            . $imageParts
+            . '--' . $related . "--\r\n"
             . '--' . $boundary . '--';
     }
 

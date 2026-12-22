@@ -40,13 +40,15 @@ final class EmailVerification
         $this->tokens->replace($user->id, hash('sha256', $token), self::TTL_SECONDS);
 
         $link = rtrim($this->appUrl, '/') . '/verify-email?token=' . $token;
+        $message = EmailTemplate::verification($user->name, $user->login, $link);
 
         try {
             $this->mailer->send(
                 $user->email,
                 'Potwierdź adres e-mail w KOMOREBI',
-                $this->textBody($user->name, $user->login, $link),
-                $this->htmlBody($user->name, $user->login, $link),
+                $message['text'],
+                $message['html'],
+                EmailTemplate::INLINE_IMAGES,
             );
         } catch (MailerException $exception) {
             // Link, który nie dotarł, nie powinien blokować ponownej wysyłki limitem czasu.
@@ -101,36 +103,5 @@ final class EmailVerification
         }
 
         $this->send($user);
-    }
-
-    private function textBody(string $name, string $login, string $link): string
-    {
-        return "Cześć {$name},\n\n"
-            . "dziękujemy za założenie konta w KOMOREBI (login: {$login}).\n"
-            . "Aby je aktywować, otwórz link poniżej:\n\n"
-            . "{$link}\n\n"
-            . "Link działa 24 godziny i można go użyć raz.\n"
-            . "Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.\n\n"
-            . "KOMOREBI, dziennik opiekuna bonsai\n";
-    }
-
-    private function htmlBody(string $name, string $login, string $link): string
-    {
-        $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-
-        // Klienty poczty nie znają zmiennych CSS, więc kolory palety są tu wpisane wprost (inline).
-        return '<!DOCTYPE html><html lang="pl"><body style="margin:0;padding:24px;background:#fbf9f4;font-family:Georgia,serif;color:#1b1c19;">'
-            . '<table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e4e2dd;border-radius:12px;">'
-            . '<tr><td style="padding:32px;">'
-            . '<p style="margin:0 0 4px;font-size:22px;color:#072417;">KOMOREBI</p>'
-            . '<p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:13px;color:#424843;">Dziennik opiekuna bonsai</p>'
-            . '<p style="margin:0 0 12px;font-size:18px;">Cześć ' . $e($name) . ',</p>'
-            . '<p style="margin:0 0 20px;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1b1c19;">'
-            . 'dziękujemy za założenie konta (login: <strong>' . $e($login) . '</strong>). Potwierdź adres e-mail, aby się zalogować.</p>'
-            . '<p style="margin:0 0 24px;"><a href="' . $e($link) . '" style="display:inline-block;padding:12px 24px;background:#072417;color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;text-decoration:none;border-radius:2px;">Potwierdź adres e-mail</a></p>'
-            . '<p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#424843;">Link działa 24 godziny i można go użyć raz. Jeśli przycisk nie działa, skopiuj adres:</p>'
-            . '<p style="margin:0 0 20px;font-family:Arial,sans-serif;font-size:12px;word-break:break-all;"><a href="' . $e($link) . '" style="color:#486554;">' . $e($link) . '</a></p>'
-            . '<p style="margin:0;font-family:Arial,sans-serif;font-size:13px;color:#424843;">Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.</p>'
-            . '</td></tr></table></body></html>';
     }
 }

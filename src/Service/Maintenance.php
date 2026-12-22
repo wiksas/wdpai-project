@@ -86,7 +86,8 @@ final class Maintenance
             }
 
             try {
-                $this->mailer->send($user['email'], 'Drzewka czekają na podlanie | KOMOREBI', ...$this->message($user['name'], $thirsty));
+                $message = EmailTemplate::watering($user['name'], $thirsty, $this->appUrl);
+                $this->mailer->send($user['email'], 'Drzewka czekają na podlanie | KOMOREBI', $message['text'], $message['html'], EmailTemplate::INLINE_IMAGES);
                 $sent++;
             } catch (MailerException $exception) {
                 $this->repository->forgetReminder($user['id'], $today);
@@ -96,24 +97,5 @@ final class Maintenance
         }
 
         return [sprintf('przypomnienia: %d wysłanych, %d nieudanych', $sent, $failed), $failed === 0];
-    }
-
-    /**
-     * @param list<array<string, mixed>> $trees
-     * @return array{0: string, 1: string} treść tekstowa i HTML
-     */
-    private function message(string $name, array $trees): array
-    {
-        $lines = array_map(static fn (array $tree): string => (string) $tree['name'] . ': ' . (string) $tree['statusLabel'], $trees);
-        $url = $this->appUrl . '/collection';
-        $text = "Cześć {$name},\n\nte drzewka czekają dziś na podlanie:\n- " . implode("\n- ", $lines)
-            . "\n\nZapisz podlanie w kolekcji: {$url}\n\nKOMOREBI";
-
-        $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-        $items = implode('', array_map(static fn (string $line): string => '<li>' . $e($line) . '</li>', $lines));
-        $html = '<p>Cześć ' . $e($name) . ',</p><p>te drzewka czekają dziś na podlanie:</p><ul>' . $items . '</ul>'
-            . '<p><a href="' . $e($url) . '">Zapisz podlanie w kolekcji</a></p><p>KOMOREBI</p>';
-
-        return [$text, $html];
     }
 }
