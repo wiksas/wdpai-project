@@ -88,7 +88,7 @@
 }
 
 .clinic-patient:hover {
-    background-color: var(--c-surface-low);
+    background-color: var(--c-surface-high);
 }
 
 .clinic-patient:active {
@@ -342,7 +342,7 @@
 }
 
 .clinic-part:hover {
-    background-color: var(--c-surface-low);
+    background-color: var(--c-surface-container);
 }
 
 .clinic-part:has(:checked) {
@@ -1123,7 +1123,7 @@
 }
 
 .clinic-chat__send:hover {
-    background-color: var(--c-primary-container);
+    background-color: var(--c-primary-hover);
 }
 
 /* Protokół ratunkowy: ciemny pas w obu motywach */
@@ -1718,7 +1718,7 @@
 }
 
 .clinic-zoom__btn:hover {
-    background-color: var(--c-surface-low);
+    background-color: var(--c-surface-container);
 }
 
 .clinic-zoom__level {

@@ -50,6 +50,7 @@ h2 { margin-top: 4px; font-size: 48px; letter-spacing: -0.015em; }
 .roles strong { display: block; font-family: var(--font-serif); font-size: 21px; font-weight: 400; color: var(--c-primary); }
 .roles .pct { width: 118px; font-family: var(--font-serif); font-size: 30px; color: var(--c-primary); font-variant-numeric: tabular-nums; }
 .sw { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sw small { display: block; font-size: 14px; line-height: 1.3; }
 .sw i { width: 46px; height: 46px; border-radius: 8px; border: 1px solid var(--c-outline-variant); }
 
 /* 3. Typografia */
@@ -126,24 +127,24 @@ h2 { margin-top: 4px; font-size: 48px; letter-spacing: -0.015em; }
 <section class="sheet">
     <p class="kicker">Kolory</p>
     <h2>Dużo papieru, trochę tuszu, kropla terakoty</h2>
-    <div class="bar" role="img" aria-label="Papier 91,2%, tusz 5,9%, niebo i rysunki 1,9%, mech 0,5%, tekst i linie 0,3%, terakota 0,3%">
-        <i style="width:91.1%;background:var(--c-surface)"></i><i style="width:5.9%;background:var(--c-primary)"></i><i style="width:1.9%;background:var(--c-sky)"></i><i style="width:.5%;background:var(--c-secondary)"></i><i style="width:.3%;background:var(--c-on-surface-variant)"></i><i style="width:.3%;background:var(--c-tertiary)"></i>
+    <div class="bar" role="img" aria-label="Papier 91,0%, tusz 5,7%, niebo i rysunki 2,2%, mech 0,5%, tekst i linie 0,3%, terakota 0,3%">
+        <i style="width:91%;background:var(--c-surface)"></i><i style="width:5.7%;background:var(--c-primary)"></i><i style="width:2.2%;background:var(--c-sky)"></i><i style="width:.5%;background:var(--c-secondary)"></i><i style="width:.3%;background:var(--c-on-surface-variant)"></i><i style="width:.3%;background:var(--c-tertiary)"></i>
     </div>
-    <svg class="zoom" viewBox="0 0 1424 34" aria-hidden="true"><path d="M1298 0H1424V34H0Z"/></svg>
-    <div class="bar bar--zoom" role="img" aria-label="Same kolory, bez papieru: tusz 67%, niebo i rysunki 21%, mech 5,6%, tekst i linie 3,5%, terakota 2,9%">
-        <i style="width:67%;background:var(--c-primary)"></i><i style="width:21%;background:var(--c-sky)"></i><i style="width:5.6%;background:var(--c-secondary)"></i><i style="width:3.5%;background:var(--c-on-surface-variant)"></i><i style="width:2.9%;background:var(--c-tertiary)"></i>
+    <svg class="zoom" viewBox="0 0 1424 34" aria-hidden="true"><path d="M1295 0H1424V34H0Z"/></svg>
+    <div class="bar bar--zoom" role="img" aria-label="Same kolory, bez papieru: tusz 63%, niebo i rysunki 25%, mech 5,7%, tekst i linie 3,1%, terakota 3,5%">
+        <i style="width:63.1%;background:var(--c-primary)"></i><i style="width:24.6%;background:var(--c-sky)"></i><i style="width:5.7%;background:var(--c-secondary)"></i><i style="width:3.1%;background:var(--c-on-surface-variant)"></i><i style="width:3.5%;background:var(--c-tertiary)"></i>
     </div>
-    <p class="barnote note"><span>Góra: cały ekran. Dół: ta sama część bez papieru, w powiększeniu.</span><span>Zmierzone na 6 ekranach, komputer i telefon, bez zdjęć i krawędzi liter. W ciemnym motywie te same proporcje.</span></p>
+    <p class="barnote note"><span>Góra: cały ekran. Dół: ta sama część bez papieru, w powiększeniu.</span><span>Zmierzone w dzień na 6 ekranach, komputer i telefon, bez zdjęć i krawędzi liter. W nocy tło razem z pasami sekcji zajmuje 96%.</span></p>
 
     <table class="roles">
         <thead><tr><th>Udział</th><th>Rola</th><th>Dzień</th><th>Noc</th><th>Gdzie i dlaczego</th></tr></thead>
         <tbody>
-            <tr><td class="pct">91,2%</td><td><strong>Papier washi</strong></td><td><span class="sw"><i style="background:#fbf9f4"></i>#FBF9F4</span></td><td><span class="sw"><i style="background:#121713"></i>#121713</span></td><td>Tło, karty i pola w siedmiu bliskich odcieniach. Ciepły papier zamiast sterylnej bieli, w nocy wieczorny ogród zamiast czerni.</td></tr>
-            <tr><td class="pct">5,9%</td><td><strong>Tusz</strong></td><td><span class="sw"><i style="background:#072417"></i>#072417</span></td><td><span class="sw"><i style="background:#b3d1bf"></i>#B3D1BF</span></td><td>Nagłówki, główny przycisk, wybrany dzień i ciemne pasy sekcji. Kolor igieł sosny.</td></tr>
-            <tr><td class="pct">1,9%</td><td><strong>Niebo i rysunki</strong></td><td><span class="sw"><i style="background:#e6efe4"></i>#E6EFE4</span></td><td><span class="sw"><i style="background:#1d2c33"></i>#1D2C33</span></td><td>Niebo pory roku w harmonogramie, a na nim igły, kora, donica i słońce. Te same barwy ma znak marki i rysunki w Studiu.</td></tr>
-            <tr><td class="pct">0,5%</td><td><strong>Mech</strong></td><td><span class="sw"><i style="background:#486554"></i>#486554</span></td><td><span class="sw"><i style="background:#a6c8b3"></i>#A6C8B3</span></td><td>Podpisy nad tytułami, zdrowe drzewko, zaznaczona pozycja w menu.</td></tr>
-            <tr><td class="pct">0,3%</td><td><strong>Tekst i linie</strong></td><td><span class="sw"><i style="background:#424843"></i>#424843</span></td><td><span class="sw"><i style="background:#c1c8c0"></i>#C1C8C0</span></td><td>Opisy, obramowania pól, dodatkowe informacje.</td></tr>
-            <tr><td class="pct">0,3%</td><td><strong>Terakota</strong></td><td><span class="sw"><i style="background:#944929"></i>#944929</span></td><td><span class="sw"><i style="background:#f2a886"></i>#F2A886</span></td><td>Jedyny akcent: podlewanie, ostrzeżenie, stan pilny. Działa, bo jest rzadki.</td></tr>
+            <tr><td class="pct">91,0%</td><td><strong>Papier washi</strong></td><td><span class="sw"><i style="background:var(--p-paper)"></i><span>#FBF9F4</span></span></td><td><span class="sw"><i style="background:var(--p-ink)"></i><span>#072417<small>tusz dnia</small></span></span></td><td>Tło, karty i pola w siedmiu bliskich odcieniach. Ciepły papier zamiast sterylnej bieli, a w nocy tłem jest ten sam tusz.</td></tr>
+            <tr><td class="pct">5,7%</td><td><strong>Tusz</strong></td><td><span class="sw"><i style="background:var(--p-ink)"></i><span>#072417<small>w nocy tło</small></span></span></td><td><span class="sw"><i style="background:var(--p-mist)"></i><span>#B3D1BF</span></span></td><td>Nagłówki, główny przycisk, wybrany dzień i ciemne pasy sekcji. Kolor igieł sosny.</td></tr>
+            <tr><td class="pct">2,2%</td><td><strong>Niebo i rysunki</strong></td><td><span class="sw"><i style="background:var(--c-sky)"></i><span>#E6EFE4</span></span></td><td><span class="sw"><i style="color-scheme:dark;background:var(--c-sky)"></i><span>#143439</span></span></td><td>Niebo pory roku w harmonogramie, a na nim igły, kora, donica i słońce. Te same barwy ma znak marki i rysunki w Studiu.</td></tr>
+            <tr><td class="pct">0,5%</td><td><strong>Mech</strong></td><td><span class="sw"><i style="background:var(--p-moss)"></i><span>#486554</span></span></td><td><span class="sw"><i style="background:var(--p-sage)"></i><span>#A6C8B3</span></span></td><td>Podpisy nad tytułami, zdrowe drzewko, zaznaczona pozycja w menu.</td></tr>
+            <tr><td class="pct">0,3%</td><td><strong>Tekst i linie</strong></td><td><span class="sw"><i style="background:var(--p-graphite)"></i><span>#424843</span></span></td><td><span class="sw"><i style="background:var(--p-lichen)"></i><span>#C2C8C1</span></span></td><td>Opisy, obramowania pól, dodatkowe informacje.</td></tr>
+            <tr><td class="pct">0,3%</td><td><strong>Terakota</strong></td><td><span class="sw"><i style="background:var(--p-clay)"></i><span>#944929</span></span></td><td><span class="sw"><i style="background:var(--p-clay-light)"></i><span>#F2A886</span></span></td><td>Jedyny akcent: podlewanie, ostrzeżenie, stan pilny. Działa, bo jest rzadki.</td></tr>
         </tbody>
     </table>
 </section>
