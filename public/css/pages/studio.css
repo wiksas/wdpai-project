@@ -200,6 +200,7 @@
 
 .workshop-stage__marks {
     position: absolute;
+    isolation: isolate;
     inset: 0;
     overflow: clip;
     pointer-events: none;

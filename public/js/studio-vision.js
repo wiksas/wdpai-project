@@ -78,7 +78,7 @@
     }
 
     /** Usuwa pojedyncze piksele i domyka dziury: piksel przyjmuje wartość większości z otoczenia 3 × 3. */
-    function smooth(mask, w, h) {
+    function smooth(mask, w, h, least = 5) {
         const out = new Uint8Array(mask.length);
         for (let y = 1; y < h - 1; y++) {
             for (let x = 1; x < w - 1; x++) {
@@ -88,7 +88,7 @@
                         n += mask[(y + dy) * w + x + dx];
                     }
                 }
-                out[y * w + x] = n >= 5 ? 1 : 0;
+                out[y * w + x] = n >= least ? 1 : 0;
             }
         }
 
@@ -178,9 +178,9 @@
     const isAutumn = (c) => c[0] > 90 && c[0] > c[2] * 1.6 && Math.max(...c) - Math.min(...c) > 70;
 
     /** Zmniejszona kopia zdjęcia jako dostęp do pikseli. */
-    function pixels(image) {
-        const w = WIDTH;
-        const h = Math.round((WIDTH * image.naturalHeight) / image.naturalWidth);
+    function pixels(image, width = WIDTH) {
+        const w = Math.min(width, image.naturalWidth);
+        const h = Math.round((w * image.naturalHeight) / image.naturalWidth);
         const canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
@@ -232,10 +232,8 @@
         };
     }
 
-    function analyze(image) {
-        const { w, h, at } = pixels(image);
-        const spare = fallback(image.naturalWidth / image.naturalHeight);
-
+    /** Tło zdjęcia: `far(kolor, indeks)` to odległość piksela od tła, `sides` to kolory lewego i prawego brzegu w każdym wierszu. */
+    function backdrop(w, h, at) {
         // Tło: kolor lewego i prawego brzegu zdjęcia na tej samej wysokości (ściana u góry, blat na dole), z przejściem między nimi.
         const margin = Math.max(3, Math.round(w * 0.04));
         const sideColor = (y, from) => {
@@ -255,12 +253,21 @@
             const scale = lum(b) > 90 && ratio < 1 && ratio > 0.52 ? ratio : 1;
             return Math.hypot(c[0] - b[0] * scale, c[1] - b[1] * scale, c[2] - b[2] * scale) * (scale === 1 ? 1 : 1.7);
         };
+
         const far = (c, i) => {
             const [left, right] = sides[Math.floor(i / w)];
             const k = (i % w) / w;
             return Math.min(gap(c, left), gap(c, right), gap(c, left.map((value, axis) => value + (right[axis] - value) * k)));
         };
 
+        return { far, sides };
+    }
+
+    function analyze(image) {
+        const { w, h, at } = pixels(image);
+        const spare = fallback(image.naturalWidth / image.naturalHeight);
+
+        const { far, sides } = backdrop(w, h, at);
         const size = w * h;
         const front = new Uint8Array(size);
         const green = new Uint8Array(size);
@@ -296,6 +303,10 @@
         // Pod donicą bywa stolik, równie szeroki: liczy się pierwszy wyraźny skok od góry.
         const highest = Math.max(0, ...steps.map((item) => item.jump));
         let rim = steps.find((item) => item.jump >= highest * 0.42)?.y ?? -1;
+        // Zdjęcie z góry: najpierw widać ziemię, a dopiero niżej, jeszcze szerzej, przednią krawędź donicy. Donica zwęża się ku dołowi, ziemia nie.
+        const across = rim > 0 ? length(Math.min(h - 1, rim + 4)) : 0;
+        const lower = steps.find((item) => item.y > rim + 4 && item.y - rim < across * 0.24 && length(item.y - 2) >= across * 0.92 && length(Math.min(h - 1, item.y + 3)) > across * 1.08);
+        rim = rim > 0 && lower ? lower.y : rim;
         const pot = { ...spare.pot };
         const moss = flatEdge(leaf, w, h);
         if (moss && (rim < 0 || moss.y < rim - h * 0.03)) {
@@ -456,21 +467,27 @@
         return trunk[i].map((value, axis) => value + (trunk[i + 1][axis] - value) * (t - i));
     }
 
+    /** Przejście ze zdjęcia na model: nasada pnia (bx, by), skala i połowa szerokości korony. */
+    function frame(guess, aspect) {
+        const [bx, by] = guess.trunk[0];
+        const topY = Math.max(...guess.pads.map((pad) => by - pad.y + pad.ry), by - guess.trunk.at(-1)[1]);
+        const lowY = Math.min(...guess.pads.map((pad) => by - pad.y - pad.ry), 0);
+        const left = Math.min(...guess.pads.map((pad) => (pad.x - pad.rx - bx) * aspect));
+        const right = Math.max(...guess.pads.map((pad) => (pad.x + pad.rx - bx) * aspect));
+        const unit = 1 / Math.max(topY, (topY - lowY) * 0.8, (right - left) * 0.75, 0.05);
+
+        return { bx, by, unit, half: ((right - left) * unit) / 2 };
+    }
+
     /**
      * Model w jednostkach drzewka: 1 = większy z wymiarów (wysokość nad ziemią, 3/4 rozpiętości), środek nasady w (0, 0, 0), oś y w górę.
      * Głębi nie widać na jednym zdjęciu: gałęzie blisko osi pnia idą na zmianę do tyłu i do przodu.
      */
     function toModel(guess, image, leaf) {
         const aspect = image.naturalWidth / image.naturalHeight;
-        const [bx, by] = guess.trunk[0];
+        const { bx, by, unit, half } = frame(guess, aspect);
         const px = (x) => (x - bx) * aspect;
         const py = (y) => by - y;
-        const topY = Math.max(...guess.pads.map((pad) => py(pad.y) + pad.ry), py(guess.trunk.at(-1)[1]));
-        const lowY = Math.min(...guess.pads.map((pad) => py(pad.y) - pad.ry), 0);
-        const left = Math.min(...guess.pads.map((pad) => px(pad.x) - pad.rx * aspect));
-        const right = Math.max(...guess.pads.map((pad) => px(pad.x) + pad.rx * aspect));
-        const unit = 1 / Math.max(topY, (topY - lowY) * 0.8, (right - left) * 0.75, 0.05);
-        const half = ((right - left) * unit) / 2;
 
         const last = guess.trunk.length - 1;
         const trunk = guess.trunk.map(([x, y], i) => [px(x) * unit, py(y) * unit, i === 0 || i === last ? 0 : Math.sin(i * 2.1) * 0.02]);
@@ -521,5 +538,5 @@
         };
     }
 
-    window.KomorebiStudio = { ...window.KomorebiStudio, vision: { loadImage, analyze, fallback, toModel, alongTrunk, clamp } };
+    window.KomorebiStudio = { ...window.KomorebiStudio, vision: { loadImage, analyze, fallback, toModel, alongTrunk, clamp, pixels, backdrop, frame, isGreen, isAutumn, percentile, smooth, lum } };
 })();

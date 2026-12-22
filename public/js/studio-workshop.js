@@ -1,7 +1,7 @@
 /**
  * Studio formowania: warsztat. Buduje model z wybranego zdjęcia, pozwala poprawić rozpoznane punkty i formować drzewko
  * (przeciąganie gałęzi i pnia, nożyce, suwaki), pokazuje wskazówki, składa plan i zapisuje model na koncie.
- * Wymaga app.js, studio-vision.js, studio-scene.js i studio-tips.js.
+ * Wymaga app.js, studio-vision.js, studio-scene.js, studio-skin.js i studio-tips.js.
  */
 (() => {
     'use strict';
@@ -13,7 +13,7 @@
         return;
     }
 
-    const { vision, scene: scenes, tips: T } = window.KomorebiStudio;
+    const { vision, scene: scenes, skin, tips: T } = window.KomorebiStudio;
     const { clamp } = vision;
     const $ = (selector, root = workshop) => root.querySelector(selector);
     const $$ = (selector, root = workshop) => [...root.querySelectorAll(selector)];
@@ -765,6 +765,7 @@
         selected = 0;
         scene.select(0);
         scene.frameModel(base);
+        scene.dress(image ? skin.build(image, sketch, base) : null, base);
         Object.assign(scene.camera, { yaw: silent || K.reduceMotion ? 0 : -0.7, pitch: 0.1, zoom: 1 });
         buildMarks();
         paint(now);
@@ -833,10 +834,12 @@
         photo = data.saved.photo;
         markPhoto();
         sketch = data.saved.sketch;
+        // Wygląd modelu pochodzi ze zdjęcia; bez niego zostają kolory zapisane w modelu.
+        image = await vision.loadImage(photo).catch(() => null);
+        await K.sleep(30);
         const changed = JSON.stringify(data.saved.now) !== JSON.stringify(data.saved.base);
         start(data.saved.base, changed ? data.saved.now : null);
         status.textContent = t('restored');
-        image = await vision.loadImage(photo).catch(() => null);
         $('[data-fit]').disabled = image === null;
     }
 

@@ -56,7 +56,7 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 ## Studio
 
 - Najpierw warsztat, potem wiedza: model wlasnego drzewka jest pod naglowkiem, a style, kalendarz i drut nizej. Powod: sama lektura byla poradnikiem, nie studiem.
-- Model stoi na tle nieba (`--c-sky`) bez ramek i siatki 3D, a kolory lisci, kory i donicy pochodza ze zdjecia, nie z palety: hodowca ma rozpoznac swoje drzewko. Male zdjecie zostaje w rogu do porownania.
+- Model stoi na tle nieba (`--c-sky`) bez ramek i siatki 3D, a liscie, kora i donica to wycinki zdjecia, nie rysunek i nie paleta: hodowca ma rozpoznac swoje drzewko. Ziemia to osobne ziarna podloza i mech w proporcji i kolorze ze zdjecia. Male zdjecie zostaje w rogu do porownania.
 - Zmiany wygladaja jak w pracowni: wygieta galaz dostaje miedziany drut, usunieta zostawia jasny sek, jin zostaje bez kory. Dlatego nie trzeba dymkow z potwierdzeniem.
 - Punkty na pniu sa w kolorze slonca (`--c-sun`), zeby odroznic je od numerow galezi. Panel obok to jedna kolumna przedzielona liniami.
 - Na telefonie model jest przyklejony u gory, a suwaki przewijaja sie pod nim.
