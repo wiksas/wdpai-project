@@ -339,6 +339,7 @@
     }
 
     .admin-row__who,
+    .admin-row__last-login,
     .admin-row__actions {
         grid-column: 1 / -1;
     }
@@ -354,10 +355,6 @@
         margin-bottom: 0.125rem;
         font-size: 12px;
         color: var(--c-on-surface-variant);
-    }
-
-    .admin-row td[data-label="Ostatnie logowanie"] {
-        grid-column: 1 / -1;
     }
 
     .admin-log__item {

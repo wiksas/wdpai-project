@@ -78,7 +78,7 @@ class ClinicController extends AppController
         $this->requireCsrf();
 
         try {
-            $path = (new MediaStorage())->validateUpload($_FILES['photo'] ?? []);
+            $path = (new MediaStorage($this->translator()))->validateUpload($_FILES['photo'] ?? []);
         } catch (\InvalidArgumentException $exception) {
             $this->respond($exception->getMessage(), '/clinic', [], false, 422);
         }
@@ -101,7 +101,7 @@ class ClinicController extends AppController
         $user = $this->requireLogin();
         $this->requireCsrf();
 
-        $storage = new MediaStorage();
+        $storage = new MediaStorage($this->translator());
         try {
             $file = $storage->store($user['id'], $_FILES['photo'] ?? []);
         } catch (\InvalidArgumentException $exception) {

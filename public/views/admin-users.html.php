@@ -93,7 +93,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                         <td data-label="<?= $t('admin.table.role') ?>"><span data-admin-role><?= $e($account['roleLabel']) ?></span></td>
                         <td data-label="<?= $t('admin.table.status') ?>"><span class="badge <?= $statusBadges[$account['status']] ?>" data-admin-status><?= $e($account['statusLabel']) ?></span></td>
                         <td data-label="<?= $t('admin.table.trees') ?>"><?= (int) $account['trees'] ?></td>
-                        <td data-label="<?= $t('admin.table.lastLogin') ?>"><?= $e($account['lastLogin']) ?></td>
+                        <td class="admin-row__last-login" data-label="<?= $t('admin.table.lastLogin') ?>"><?= $e($account['lastLogin']) ?></td>
                         <td class="admin-row__actions">
                             <?php if ($self): ?>
                                 <p class="admin-row__reason" id="<?= $e($reasonId) ?>"><?= $t('admin.table.selfReason') ?></p>
