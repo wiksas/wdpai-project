@@ -1,5 +1,5 @@
 /**
- * Studio formowania: przełączanie stylów i gatunków bez przeładowania, kalkulator drutu,
+ * Studio formowania: zmiana stylu i gatunku bez przeładowania, kalkulator drutu,
  * wzorzec kąta owijania i próbne cięcie. Wymaga app.js (`window.Komorebi`).
  * Bez JS linki stylów/gatunków działają jako zwykłe `?style=…&species=…`.
  */
@@ -14,53 +14,73 @@
     const doc = document;
     const $ = (selector, root = doc) => root.querySelector(selector);
     const $$ = (selector, root = doc) => [...root.querySelectorAll(selector)];
-    const pct = (value, min, max) => `${(((value - min) / (max - min)) * 100).toFixed(1)}%`;
 
-    /** Płynna zmiana liczby w elemencie. */
-    function tween(element, from, to, format) {
-        if (!element) {
-            return;
-        }
-        if (K.reduceMotion || from === to) {
-            element.textContent = format(to);
-            return;
-        }
-        const start = performance.now();
-        const duration = 450;
-        const step = (now) => {
-            const t = Math.min(1, (now - start) / duration);
-            element.textContent = format(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
-            if (t < 1) {
-                requestAnimationFrame(step);
+    // Style i gatunki: ramka panelu zostaje, a jego treść przechodzi przez klasę `is-leaving`.
+    // To przejście CSS, więc kolejny wybór w trakcie ruchu zawraca z bieżącego miejsca. Liczy się ostatnie kliknięcie.
+    const LINKS = '[data-style], [data-species]';
+    const LEAVE_MS = 120; // tyle trwa wyjście treści w studio.css
+    const PANELS = {
+        style: { root: '.studio-detail', parts: ['.studio-detail__diagram', '.studio-detail__caption', '.studio-detail__info'] },
+        species: { root: '.studio-calendar', parts: ['.studio-calendar__head > div', '.studio-season', '.studio-gantt__inner'] },
+    };
+    const changed = new Set();
+    let latest = 0;
+
+    /** Zaznacza wybór od razu, przed odpowiedzią serwera; odnośnik zostaje ten sam, więc nie gubi fokusu. */
+    function select(link, kind) {
+        $$(`[data-${kind}]`).forEach((item) => {
+            const active = item === link;
+            item.classList.toggle('is-active', active);
+            if (active) {
+                item.setAttribute('aria-current', 'true');
+            } else {
+                item.removeAttribute('aria-current');
             }
-        };
-        requestAnimationFrame(step);
+        });
     }
 
-    // Style i gatunki: podmiana fragmentów
-    let navigating = false;
-
-    async function navigate(url, focusSelector) {
-        if (navigating) {
-            return;
-        }
-        navigating = true;
+    /** `animate`: false dla wyboru z klawiatury, który pokazuje nową treść od razu. */
+    async function navigate(url, animate) {
+        latest += 1;
+        const ticket = latest;
+        // Wybór zmieniony w trakcie wyjścia: dotychczasowa treść wraca, zamiast zostawić pusty panel do odpowiedzi serwera.
+        Object.values(PANELS).forEach(({ root }) => $(root).classList.remove('is-leaving'));
         try {
             const next = await K.fetchDocument(url);
-            K.swap(next, ['.studio-styles', '.studio-detail', '.studio-tabs', '.studio-calendar']);
+            if (ticket !== latest) {
+                return;
+            }
+            const panels = [...changed].map((kind) => ({ ...PANELS[kind], element: $(PANELS[kind].root) }));
+            if (panels.some(({ root }) => !$(root, next))) {
+                throw new Error('missing-panel');
+            }
+
+            if (animate) {
+                panels.forEach(({ element }) => element.classList.add('is-leaving'));
+                await K.sleep(LEAVE_MS);
+                if (ticket !== latest) {
+                    return;
+                }
+            }
+
+            panels.forEach(({ parts }) => K.swap(next, parts));
+            const links = $$(LINKS, next);
+            $$(LINKS).forEach((link, index) => link.setAttribute('href', links[index].getAttribute('href')));
             history.replaceState(null, '', url);
-            K.play($(focusSelector), 'fx-in');
+            changed.clear();
+            panels.forEach(({ element }) => {
+                void element.offsetWidth; // nowa treść musi dostać stan początkowy przejścia
+                element.classList.remove('is-leaving');
+            });
         } catch {
-            window.location.href = url;
-        } finally {
-            navigating = false;
+            if (ticket === latest) {
+                window.location.href = url;
+            }
         }
     }
 
     doc.addEventListener('click', (event) => {
-        const style = event.target.closest('[data-style]');
-        const species = event.target.closest('[data-species]');
-        const link = style ?? species;
+        const link = event.target.closest(LINKS);
         if (!link || event.metaKey || event.ctrlKey || event.shiftKey) {
             return;
         }
@@ -69,9 +89,14 @@
             return;
         }
 
-        const url = new URL(link.getAttribute('href'), location.origin);
-        url.hash = '';
-        navigate(url.pathname + url.search, style ? '.studio-detail' : '.studio-calendar');
+        const kind = link.matches('[data-style]') ? 'style' : 'species';
+        select(link, kind);
+        changed.add(kind);
+        const query = new URLSearchParams({
+            style: $('[data-style][aria-current]').dataset.style,
+            species: $('[data-species][aria-current]').dataset.species,
+        });
+        navigate(`/studio?${query}`, event.detail > 0);
     });
 
     doc.addEventListener('click', (event) => {
@@ -87,8 +112,7 @@
     };
 
     function updateWire(form) {
-        const input = $('[data-wire-diameter]', form);
-        const diameter = Number(input.value);
+        const diameter = Number($('[data-wire-diameter]', form).value);
         const alloy = WIRE[new FormData(form).get('alloy')] ?? WIRE.aluminium;
         const ideal = diameter * alloy.factor;
         const size = alloy.sizes.reduce((best, item) => (Math.abs(item - ideal) < Math.abs(best - ideal) ? item : best), alloy.sizes[0]);
@@ -98,14 +122,10 @@
         const anchor = K.t(`studio.wire.${['anchor_branch', 'anchor_trunk', 'anchor_double', 'anchor_guy'][band]}`);
 
         $('[data-wire-output]', form).textContent = `${diameter.toFixed(1)} mm`;
-        input.style.setProperty('--value', pct(diameter, Number(input.min), Number(input.max)));
-        const result = $('.studio-result', form);
-        result.classList.add('is-updating');
         $('[data-wire-size]', form).textContent = `${size.toFixed(1)} mm`;
         $('[data-wire-alloy]', form).textContent = K.t(alloy.label);
         $('[data-wire-time]', form).textContent = time;
         $('[data-wire-anchor]', form).textContent = anchor;
-        setTimeout(() => result.classList.remove('is-updating'), 160);
     }
 
     doc.addEventListener('input', (event) => {
@@ -166,7 +186,6 @@
         label.textContent = `${angle}°`;
 
         $('[data-angle-output]').textContent = `${angle}°`;
-        input.style.setProperty('--value', pct(angle, Number(input.min), Number(input.max)));
 
         const tight = angle < 30;
         const loose = angle > 55;
@@ -200,7 +219,8 @@
         x: Number(ellipse.getAttribute('cx')),
         y: Number(ellipse.getAttribute('cy')),
     }));
-    let shown = { foliage: 100, shift: 0 };
+    let shown;
+    let rest; // środek masy pełnej korony: od niego liczy się przesunięcie znacznika
 
     function compute(cuts) {
         const all = leaves();
@@ -239,12 +259,11 @@
 
     function renderSim(cuts) {
         const next = compute(cuts);
-        tween($('[data-sim-metric="foliage"]'), shown.foliage, next.foliage, (n) => `${n}%`);
+        $('[data-sim-metric="foliage"]').textContent = `${next.foliage}%`;
         $('[data-sim-metric="shift"]').textContent = shiftText(next.shift);
         $('[data-sim-bar]').style.setProperty('--value', `${next.foliage}%`);
         const center = $('[data-sim-center]');
-        center.setAttribute('cx', next.x.toFixed(1));
-        center.setAttribute('cy', next.y.toFixed(1));
+        center.style.transform = `translate(${(next.x - rest.x).toFixed(1)}px, ${(next.y - rest.y).toFixed(1)}px)`;
         center.classList.toggle('is-off', Math.abs(next.shift) >= 5);
         const tip = $('[data-sim-advice]');
         tip.textContent = advice(cuts, next);
@@ -281,7 +300,21 @@
     }
 
     if ($('.studio-sim')) {
+        rest = compute([]);
+        const center = $('[data-sim-center]');
+        center.setAttribute('cx', rest.x.toFixed(1));
+        center.setAttribute('cy', rest.y.toFixed(1));
         renderSim([]);
+    }
+
+    /** Po zapisie ikona przycisku na chwilę zmienia się w znak odhaczenia. */
+    async function confirmSave(icon) {
+        const original = icon.dataset.icon ??= icon.textContent;
+        icon.textContent = 'check';
+        await K.play(icon, 'fx-in');
+        await K.sleep(1600);
+        icon.textContent = original;
+        icon.classList.remove('fx-in');
     }
 
     doc.addEventListener('click', async (event) => {
@@ -315,6 +348,9 @@
             save.disabled = true;
             const result = await K.request('/schedule/tasks', { method: 'POST', body });
             save.disabled = cutIds().length === 0;
+            if (result.ok) {
+                confirmSave($('.ms', save));
+            }
             K.toast(result.ok ? K.t('studio.sim.saved') : (result.data.message ?? K.t('studio.sim.save_failed')), result.ok ? 'success' : 'error');
         }
     });

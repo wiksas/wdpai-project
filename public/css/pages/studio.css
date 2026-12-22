@@ -68,6 +68,7 @@
     text-decoration: underline;
     text-decoration-color: var(--c-outline-variant);
     text-underline-offset: 6px;
+    transition: text-decoration-color var(--transition);
 }
 
 .studio-jump a:hover {
@@ -149,10 +150,15 @@
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-lg);
     background-color: var(--c-surface-lowest);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
 }
 
 .studio-style:hover {
     border-color: var(--c-outline);
+}
+
+.studio-style:active {
+    transform: scale(0.97);
 }
 
 .studio-style__kanji {
@@ -160,6 +166,7 @@
     font-size: 28px;
     line-height: 1.3;
     color: var(--c-secondary);
+    transition: color var(--transition);
 }
 
 .studio-style__name {
@@ -167,11 +174,13 @@
     font-size: 19px;
     font-style: italic;
     color: var(--c-primary);
+    transition: color var(--transition);
 }
 
 .studio-style__subtitle {
     font-size: 14px;
     color: var(--c-on-surface-variant);
+    transition: color var(--transition);
 }
 
 /* Wybrany styl jest punktem skupienia listy: wypełnienie tuszem. */
@@ -217,12 +226,17 @@
     accent-color: var(--c-primary);
 }
 
+/* Tło jest na ramce, a nie na rysunku: przy zmianie stylu przenika samo drzewko. */
+.studio-detail__stage {
+    overflow: clip;
+    border-radius: var(--radius-md);
+    background-color: var(--c-surface-low);
+}
+
 .studio-detail__diagram {
     width: 100%;
     height: auto;
     aspect-ratio: 520 / 480;
-    border-radius: var(--radius-md);
-    background-color: var(--c-surface-low);
 }
 
 .studio-detail__caption {
@@ -544,8 +558,12 @@
     fill: var(--c-on-primary);
 }
 
+.studio-overlay {
+    transition: opacity 200ms var(--ease-out);
+}
+
 .studio-detail__visual:has(.studio-detail__toggle input:not(:checked)) .studio-overlay {
-    display: none;
+    opacity: 0;
 }
 
 /* Kalendarz zabiegów */
@@ -569,6 +587,11 @@
     color: var(--c-on-surface-variant);
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
+    transition: color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.studio-tabs__tab:active {
+    transform: scale(0.97);
 }
 
 .studio-tabs__tab:hover {
@@ -777,10 +800,15 @@
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-sm);
     cursor: pointer;
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
 }
 
 .studio-alloy:hover {
     border-color: var(--c-outline);
+}
+
+.studio-alloy:active {
+    transform: scale(0.98);
 }
 
 .studio-alloy input {
@@ -855,11 +883,6 @@
     padding: 16px 18px;
     border-radius: var(--radius-md);
     background-color: var(--c-surface-low);
-    transition: opacity var(--transition);
-}
-
-.studio-result.is-updating {
-    opacity: 0.6;
 }
 
 .studio-result__main {
@@ -916,6 +939,11 @@
 
 .studio-note strong {
     color: var(--c-on-surface);
+}
+
+.studio-note .ms,
+.studio-angle__status {
+    transition: color var(--transition);
 }
 
 .studio-note.is-warn .ms,
@@ -985,7 +1013,7 @@
 
 .studio-sim__branch .studio-pad,
 .studio-sim__branch .studio-limb {
-    transition: opacity 240ms ease, fill var(--transition);
+    transition: opacity 240ms var(--ease-out), fill var(--transition);
 }
 
 .studio-sim__branch.is-cut .studio-pad {
@@ -1010,7 +1038,7 @@
     fill: var(--c-secondary);
     stroke: var(--c-surface-lowest);
     stroke-width: 2;
-    transition: cx 300ms ease, cy 300ms ease, fill var(--transition);
+    transition: transform 280ms var(--ease-in-out), fill var(--transition);
 }
 
 .studio-svg-center.is-off {
@@ -1026,7 +1054,7 @@
     fill: var(--c-surface-lowest);
     stroke: var(--c-primary);
     stroke-width: 2;
-    transition: fill var(--transition);
+    transition: fill var(--transition), stroke var(--transition), transform var(--press);
 }
 
 .studio-sim__marker text {
@@ -1036,6 +1064,19 @@
     text-anchor: middle;
     fill: var(--c-primary);
     pointer-events: none;
+    transition: fill var(--transition), transform var(--press);
+}
+
+/* Ugina się tylko widoczny znacznik: gdyby kurczył się też cel dotyku, dotknięcie przy krawędzi gubiłoby kliknięcie. */
+.studio-sim__marker circle:not(.studio-sim__hit),
+.studio-sim__marker text {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.studio-sim__marker:active circle:not(.studio-sim__hit),
+.studio-sim__marker:active text {
+    transform: scale(0.9);
 }
 
 .studio-sim__marker:hover circle {
@@ -1097,6 +1138,13 @@
     border-radius: var(--radius-md);
     background-color: var(--c-surface-low);
     color: var(--c-on-surface);
+    transition: background-color var(--transition), box-shadow var(--transition);
+}
+
+/* Pasek dochodzi do wartości razem ze znacznikiem środka masy. */
+.studio-sim__bar .progress__bar {
+    transition-duration: 280ms;
+    transition-timing-function: var(--ease-in-out);
 }
 
 .studio-sim__advice.is-warn {
@@ -1289,7 +1337,35 @@
 }
 
 /* Ruch */
+/* Zmiana stylu i gatunku: treść wychodzi szybko (120 ms, tyle czeka studio.js) i wchodzi spokojniej. */
+.studio-detail__diagram,
+.studio-detail__caption,
+.studio-calendar__head > div,
+.studio-season,
+.studio-gantt__row {
+    transition: opacity 220ms var(--ease-out);
+}
+
+.studio-detail__info {
+    transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.is-leaving :is(.studio-detail__diagram, .studio-detail__caption, .studio-detail__info, .studio-calendar__head > div, .studio-season, .studio-gantt__row) {
+    opacity: 0;
+    transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .studio-svg-center {
+        transition: fill var(--transition);
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .is-leaving .studio-detail__info {
+        transform: translateY(6px);
+    }
+
     /* Odsłanianie przy przewijaniu prowadzi do kolejnego narzędzia. */
     @supports (animation-timeline: view()) {
         .studio-head,
@@ -1305,18 +1381,6 @@
 
         .studio-case:nth-child(3) {
             animation-range: var(--sd-range-3);
-        }
-
-        /* Wykres terminów „rośnie” od lewej, czyli w kierunku upływu roku. */
-        .studio-gantt {
-            view-timeline: --sd-gantt block;
-        }
-
-        .studio-gantt__cell {
-            transform-origin: 0 50%;
-            animation: var(--sd-grow);
-            animation-timeline: --sd-gantt;
-            animation-range: entry 0% cover 30%;
         }
 
         @media (min-width: 1025px) {

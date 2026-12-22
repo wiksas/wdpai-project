@@ -158,8 +158,46 @@
     color: var(--c-on-surface-variant);
 }
 
+/* Przycisk przygasa dopiero, gdy odpowiedź się spóźnia: szybki zapis nie miga. */
 .admin-row .btn[aria-busy="true"] {
     cursor: progress;
+    transition: opacity 160ms ease 160ms, transform var(--press);
+}
+
+/* Zapisana zmiana: wiersz na chwilę się podświetla, a nowa rola lub stan wchodzi w miejsce starej.
+   Podświetlenie trwa dłużej niż ruch, bo trzeba zdążyć je zauważyć; nic nie blokuje. */
+.admin-row [data-admin-role] {
+    display: inline-block;
+}
+
+.admin-row[data-changed] {
+    animation: admin-row-flash 900ms ease;
+}
+
+.admin-row[data-changed="role"] [data-admin-role],
+.admin-row[data-changed="block"] [data-admin-status] {
+    transform-origin: 0 50%;
+    animation: admin-value-in 200ms var(--ease-out);
+}
+
+@keyframes admin-row-flash {
+    0%,
+    35% {
+        background-color: var(--c-secondary-container);
+    }
+}
+
+@keyframes admin-value-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}
+
+.admin-row.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms var(--ease-out);
 }
 
 .admin-delete summary {
@@ -169,10 +207,27 @@
     font-weight: 500;
     color: var(--c-on-surface-variant);
     cursor: pointer;
+    transition: color var(--transition), transform var(--press);
 }
 
 .admin-delete summary:hover {
     color: var(--c-primary);
+}
+
+.admin-delete summary:active {
+    transform: scale(0.97);
+}
+
+/* Ostrzeżenie wychodzi spod „Usuń konto”; zamyka się od razu. */
+.admin-delete::details-content {
+    opacity: 0;
+    transform: translateY(-4px);
+}
+
+.admin-delete[open]::details-content {
+    opacity: 1;
+    transform: none;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
 .admin-delete p {
@@ -313,6 +368,18 @@
 
     .admin-log__item {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Ograniczony ruch: zostają podświetlenie wiersza i przenikanie, znika skalowanie i przesuwanie. */
+@media (prefers-reduced-motion: reduce) {
+    .admin-row[data-changed="role"] [data-admin-role],
+    .admin-row[data-changed="block"] [data-admin-status] {
+        animation-name: fx-fade;
+    }
+
+    .admin-delete::details-content {
+        transform: none;
     }
 }
 

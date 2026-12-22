@@ -110,7 +110,11 @@
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.clinic-part:active {
+    transform: scale(0.97);
 }
 
 .clinic-part:hover {
@@ -149,13 +153,21 @@
     border: 1px dashed var(--c-outline);
     border-radius: var(--radius-lg);
     cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.clinic-upload__zone:active {
+    transform: scale(0.99);
 }
 
 .clinic-upload__zone:hover,
 .clinic-upload__zone.is-drag {
     background-color: var(--c-surface-container);
     border-color: var(--c-secondary);
+}
+
+.clinic-upload__zone.is-drag {
+    border-style: solid;
 }
 
 .clinic-upload:has(input[type="file"]:focus-visible) .clinic-upload__zone {
@@ -167,6 +179,7 @@
     margin-bottom: 0.25rem;
     font-size: 32px;
     color: var(--c-secondary);
+    transition: transform 200ms var(--ease-out);
 }
 
 .clinic-upload__title {
@@ -182,8 +195,14 @@
     color: var(--c-on-surface-variant);
 }
 
+/* Podgląd wchodzi, gdy JS zdejmie z niego `hidden`. */
 .clinic-preview {
     margin: 0;
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
 }
 
 .clinic-preview__frame {
@@ -209,48 +228,49 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: filter 240ms ease;
 }
 
-/* Linia skanowania krąży, dopóki model ocenia zdjęcie (zwykle kilka sekund); znika razem z klasą is-scanning. */
-.clinic-preview__scanline {
+.clinic-preview__img.is-swapped {
+    animation: fx-fade 200ms var(--ease-out);
+}
+
+/* Linia skanowania krąży, dopóki model ocenia zdjęcie (zwykle kilka sekund); znika razem z klasą is-scanning.
+   Element ma wysokość zdjęcia, a linią jest jego dolna krawędź, więc ruch to samo `translateY` w procentach. */
+.clinic-scanline {
     position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    background-color: var(--c-secondary-container);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-secondary) 60%, transparent);
+    inset: 0;
+    border-bottom: 3px solid var(--c-secondary-container);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--c-secondary) 60%, transparent);
     opacity: 0;
     pointer-events: none;
 }
 
-.clinic-preview.is-scanning .clinic-preview__img {
+.is-scanning :is(.clinic-preview__img, .clinic-zoom__img) {
     filter: saturate(0.6);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .clinic-preview.is-scanning .clinic-preview__scanline {
-        animation: clinic-scan 2s ease-in-out infinite;
+    .is-scanning .clinic-scanline {
+        animation: clinic-scan 2s linear infinite;
     }
 }
 
 @keyframes clinic-scan {
-    0% {
+    from {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+
+    12%,
+    88% {
         opacity: 1;
+    }
+
+    to {
+        opacity: 0;
         transform: translateY(0);
     }
-
-    90% {
-        opacity: 1;
-    }
-
-    100% {
-        opacity: 0;
-        transform: translateY(calc(var(--clinic-frame-h, 400px) - 3px));
-    }
-}
-
-.clinic-preview__frame {
-    --clinic-frame-h: 100cqb;
-    container-type: size;
 }
 
 .clinic-preview__caption {
@@ -274,6 +294,44 @@
     background-color: var(--c-surface-low);
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-md);
+    transition: opacity 200ms var(--ease-out);
+}
+
+.clinic-upload .clinic-result {
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+/* Trwa ponowna ocena: poprzedni wynik zostaje na miejscu, ale już nie obowiązuje. */
+.clinic-result[inert] {
+    opacity: 0.5;
+}
+
+.clinic-result.is-leaving {
+    opacity: 0;
+    transition-duration: 140ms;
+}
+
+/* Nowy wynik: przyczyna, pewność, podsumowanie, a po nich dowody i kroki. */
+.clinic-result.is-fresh > * {
+    animation: fx-in 240ms var(--ease-out) 130ms backwards;
+}
+
+.clinic-result.is-fresh > .clinic-result__cause {
+    animation-delay: 0ms;
+}
+
+.clinic-result.is-fresh > .clinic-result__confidence {
+    animation-delay: 50ms;
+}
+
+.clinic-result.is-fresh > .clinic-result__summary {
+    animation-delay: 90ms;
+}
+
+.clinic-result.is-fresh > .clinic-result__cols ~ * {
+    animation-delay: 170ms;
 }
 
 .clinic-result__confidence {
@@ -358,6 +416,18 @@
     color: var(--c-secondary);
 }
 
+/* Ptaszek po dodaniu kroków do harmonogramu */
+.clinic-tick {
+    animation: clinic-tick 240ms var(--ease-out);
+}
+
+@keyframes clinic-tick {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
 @media (max-width: 640px) {
     .clinic-result {
         padding: 1rem 1rem 1.25rem;
@@ -439,7 +509,17 @@
     color: inherit;
     text-decoration: none;
     border-radius: var(--radius-md);
-    transition: background-color var(--transition);
+    transition: background-color var(--transition), transform var(--press);
+}
+
+.clinic-scans__item:active {
+    transform: scale(0.98);
+}
+
+@keyframes clinic-shift {
+    from {
+        transform: translateY(calc(-1 * var(--clinic-row, 0px)));
+    }
 }
 
 .clinic-scans__item:hover {
@@ -595,7 +675,12 @@
     text-decoration: underline;
     text-decoration-color: transparent;
     text-underline-offset: 4px;
-    transition: text-decoration-color var(--transition);
+    transform-origin: 0 50%;
+    transition: text-decoration-color var(--transition), transform var(--press);
+}
+
+.clinic-consult__question:active {
+    transform: scale(0.98);
 }
 
 .clinic-consult__question:hover {
@@ -610,6 +695,7 @@
 }
 
 .clinic-chat__thread {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -668,6 +754,27 @@
     font-style: italic;
 }
 
+/* Najpierw widać własne pytanie, zaraz po nim „pisze…”. */
+.clinic-chat__row.is-pending {
+    animation-delay: 100ms !important;
+}
+
+/* Dymek „pisze…” rośnie do rozmiaru odpowiedzi (--clip-x, --clip-y: różnica rozmiarów z clinic.js). */
+.clinic-chat__bubble.is-answer {
+    animation: clinic-answer 260ms var(--ease-out);
+}
+
+@keyframes clinic-answer {
+    from {
+        color: transparent;
+        clip-path: inset(0 var(--clip-x, 0px) var(--clip-y, 0px) 0 round var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-xs));
+    }
+
+    to {
+        clip-path: inset(0 0 0 0 round var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-xs));
+    }
+}
+
 .clinic-chat__topics {
     display: flex;
     flex-wrap: wrap;
@@ -685,7 +792,11 @@
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.clinic-chat__topic:active {
+    transform: scale(0.97);
 }
 
 .clinic-chat__topic:hover {
@@ -744,7 +855,11 @@
     background-color: var(--c-primary);
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: background-color var(--transition);
+    transition: background-color var(--transition), transform var(--press);
+}
+
+.clinic-chat__send:active {
+    transform: scale(0.95);
 }
 
 .clinic-chat__send:hover {
@@ -843,6 +958,15 @@
 .clinic-protocol__button.is-done {
     color: var(--c-on-band);
     background-color: var(--c-band-raised);
+    animation: clinic-done 240ms ease;
+}
+
+/* Link „w harmonogramie” zastępuje przycisk i przejmuje jego kolor, więc terakota gaśnie zamiast znikać. */
+@keyframes clinic-done {
+    from {
+        color: var(--c-band);
+        background-color: var(--c-tertiary-on-dark);
+    }
 }
 
 .clinic-protocol__button.is-done:hover {
@@ -884,7 +1008,11 @@
     text-decoration: none;
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-xs);
-    transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.clinic-guide__filter:active {
+    transform: scale(0.97);
 }
 
 .clinic-guide__filter:hover {
@@ -900,6 +1028,7 @@
 .clinic-guide__list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
     gap: 0 2.5rem;
     margin: 0;
     padding: 0;
@@ -1113,8 +1242,6 @@
 
 .clinic-scan__photo {
     grid-area: photo;
-    position: sticky;
-    top: 1.5rem;
 }
 
 .clinic-scan__result {
@@ -1137,6 +1264,7 @@
 }
 
 .clinic-zoom__link {
+    position: relative;
     display: block;
     overflow: clip;
     border-radius: var(--radius-md);
@@ -1149,12 +1277,25 @@
     touch-action: none;
 }
 
+.clinic-zoom.is-dragging .clinic-zoom__link {
+    cursor: grabbing;
+}
+
 .clinic-zoom__img {
     display: block;
     width: 100%;
     height: auto;
     transform-origin: 0 0;
     user-select: none;
+    transition: transform 200ms var(--ease-out), filter 240ms ease;
+}
+
+.clinic-zoom.is-live .clinic-zoom__img {
+    transition: none;
+}
+
+/* Osobna warstwa tylko na czas przeciągania: na stałe trzymałaby w pamięci powiększone zdjęcie. */
+.clinic-zoom.is-dragging .clinic-zoom__img {
     will-change: transform;
 }
 
@@ -1181,6 +1322,11 @@
     background: none;
     border: 0;
     border-radius: var(--radius-full);
+    transition: background-color var(--transition), transform var(--press);
+}
+
+.clinic-zoom__btn:active {
+    transform: scale(0.95);
 }
 
 .clinic-zoom__btn:hover {
@@ -1266,6 +1412,11 @@
 .clinic-scan__status {
     font-size: 14px;
     color: var(--c-on-surface-variant);
+    transition: opacity 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
 }
 
 .clinic-scan__delete {
@@ -1281,6 +1432,22 @@
     width: fit-content;
     font-weight: 500;
     color: var(--c-tertiary);
+    transition: transform var(--press);
+}
+
+.clinic-scan__delete summary:active {
+    transform: scale(0.97);
+}
+
+/* Potwierdzenie rozwija się pod „Usuń”; zamyka się szybciej. Bez wsparcia ::details-content otwiera się od razu. */
+.clinic-scan__delete::details-content {
+    opacity: 0;
+    transition: opacity 140ms var(--ease-out), content-visibility 140ms allow-discrete;
+}
+
+.clinic-scan__delete[open]::details-content {
+    opacity: 1;
+    transition-duration: 200ms;
 }
 
 .clinic-scan__delete p {
@@ -1301,14 +1468,59 @@
             "result"
             "actions";
     }
-
-    .clinic-scan__photo {
-        position: static;
-    }
 }
 
 .clinic-scan__result .clinic-result {
     padding: 0;
     background: none;
     border: 0;
+}
+
+/* Przesunięcia tylko bez prefers-reduced-motion; przy ograniczonym ruchu zostaje przenikanie i kolor. */
+@media (prefers-reduced-motion: no-preference) {
+    .clinic-upload__zone.is-drag .clinic-upload__icon {
+        transform: translateY(-4px);
+    }
+
+    .clinic-preview {
+        @starting-style {
+            transform: translateY(8px);
+        }
+    }
+
+    .clinic-scans.is-shifted li {
+        animation: clinic-shift 240ms var(--ease-out);
+    }
+
+    .clinic-scan__delete {
+        interpolate-size: allow-keywords;
+    }
+
+    .clinic-scan__delete::details-content {
+        display: flow-root;
+        block-size: 0;
+        overflow: clip;
+        overflow-clip-margin: 6px; /* obrys fokusu przycisku nie jest ucinany */
+        transition: block-size 140ms var(--ease-out), opacity 140ms var(--ease-out), content-visibility 140ms allow-discrete;
+    }
+
+    .clinic-scan__delete[open]::details-content {
+        block-size: auto;
+        transition-duration: 200ms;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clinic-result.is-fresh > *,
+    .clinic-tick {
+        animation-name: fx-fade;
+    }
+
+    .clinic-chat__bubble.is-answer {
+        animation: none;
+    }
+
+    .clinic-zoom__img {
+        transition: filter 240ms ease;
+    }
 }

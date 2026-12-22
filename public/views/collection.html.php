@@ -85,7 +85,7 @@ $filters = [
                         $reason = $tree['alert']['title'] ?? ($tree['care']['title'] ?? '');
                         $detail = $tree['alert']['text'] ?? ($tree['care']['text'] ?? '');
                         ?>
-                        <li class="dash-due__item<?= $isLead ? ' dash-due__item--lead' : '' ?><?= $isAlert ? ' is-alert' : '' ?>">
+                        <li class="dash-due__item<?= $isLead ? ' dash-due__item--lead' : '' ?><?= $isAlert ? ' is-alert' : '' ?>" data-tree="<?= (int) $tree['id'] ?>">
                             <?php if ($isLead): ?>
                                 <a href="<?= $e($url) ?>" class="dash-due__media" tabindex="-1" aria-hidden="true">
                                     <img src="<?= $e($tree['image']) ?>" alt="" width="640" height="480">

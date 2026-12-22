@@ -82,13 +82,28 @@
     let lastFile = null;
     let attempt = 0; // numer ostatniego żądania: spóźniona odpowiedź dla starszego zdjęcia jest pomijana
 
-    function resetResult() {
-        if (resultPanel) {
+    /** Wynik gaśnie, a dopiero potem zwalnia miejsce; `showResult` w trakcie odwołuje ukrycie. */
+    async function hideResult() {
+        if (resultPanel.hidden) {
+            return;
+        }
+        resultPanel.classList.add('is-leaving');
+        await K.sleep(140);
+        if (resultPanel.classList.contains('is-leaving')) {
+            resultPanel.classList.remove('is-leaving');
             resultPanel.hidden = true;
         }
-        const field = form?.querySelector('[data-scan-analysis]');
-        if (field) {
-            field.value = '';
+    }
+
+    /** Przycisk „do harmonogramu”: ikona i napis zależnie od tego, czy kroki już tam są. */
+    function setScheduled(button, done) {
+        const icon = button.querySelector('.ms');
+        button.classList.toggle('is-done', done);
+        icon.textContent = done ? 'check' : 'event_available';
+        icon.classList.remove('clinic-tick');
+        button.querySelector('[data-result-schedule-label]').textContent = t(done ? 'scheduled' : 'schedule');
+        if (done) {
+            K.play(icon, 'clinic-tick');
         }
     }
 
@@ -116,10 +131,10 @@
 
         const schedule = resultPanel.querySelector('[data-result-schedule]');
         schedule.disabled = false;
-        schedule.classList.remove('is-done');
-        schedule.querySelector('[data-result-schedule-label]').textContent = t('schedule');
+        setScheduled(schedule, false);
+        resultPanel.classList.remove('is-leaving');
         resultPanel.hidden = false;
-        K.play(resultPanel, 'fx-in');
+        K.play(resultPanel, 'is-fresh');
     }
 
     async function handleFile(file) {
@@ -144,12 +159,18 @@
             return;
         }
 
+        const samePhoto = file === lastFile;
         lastFile = file;
         const run = ++attempt;
         const colour = analyze(loaded.img);
         current = null;
         button.disabled = true;
-        resetResult();
+        form.querySelector('[data-scan-analysis]').value = '';
+        // To samo zdjęcie z innym opisem: poprzedni wynik czeka przygaszony na miejscu, więc układ nie skacze.
+        resultPanel.inert = true;
+        if (!samePhoto) {
+            hideResult();
+        }
 
         const img = preview.querySelector('[data-scan-preview-img]');
         if (img.dataset.url) {
@@ -157,6 +178,9 @@
         }
         img.src = loaded.url;
         img.dataset.url = loaded.url;
+        if (!samePhoto && !preview.hidden) {
+            K.play(img, 'is-swapped');
+        }
         preview.hidden = false;
         delete preview.dataset.level;
         preview.classList.add('is-scanning');
@@ -171,6 +195,10 @@
             return;
         }
         preview.classList.remove('is-scanning');
+        resultPanel.inert = false;
+        if (!response.ok || !response.data.analysis?.plantVisible) {
+            hideResult();
+        }
 
         if (response.ok && response.data.analysis) {
             const analysis = response.data.analysis;
@@ -212,8 +240,16 @@
             const fresh = next.querySelector('[data-scans-list]');
             const list = doc.querySelector('[data-scans-list]');
             if (fresh && list) {
+                const link = (row) => row.querySelector('.clinic-scans__item').getAttribute('href');
+                const known = new Set(Array.from(list.querySelectorAll('li'), link));
                 list.replaceWith(fresh);
-                K.play(fresh, 'fx-in');
+                // Nowy skan pojawia się na górze, a starsze zjeżdżają o jego wysokość.
+                const added = [...fresh.querySelectorAll('li')].filter((row) => !known.has(link(row)));
+                if (added.length > 0) {
+                    fresh.style.setProperty('--clinic-row', `${added[0].offsetHeight}px`);
+                    added.forEach((row) => K.play(row, 'fx-in'));
+                    K.play(fresh, 'is-shifted');
+                }
             }
             const count = next.querySelector('[data-scans-count]');
             const own = doc.querySelector('[data-scans-count]');
@@ -256,8 +292,7 @@
             return;
         }
         K.toast(result.data.message, 'success');
-        button.classList.add('is-done');
-        button.querySelector('[data-result-schedule-label]').textContent = t('scheduled');
+        setScheduled(button, true);
     });
 
     doc.addEventListener('dragover', (event) => {
@@ -267,7 +302,13 @@
             zone.classList.add('is-drag');
         }
     });
-    doc.addEventListener('dragleave', (event) => event.target.closest?.('[data-dropzone]')?.classList.remove('is-drag'));
+    doc.addEventListener('dragleave', (event) => {
+        // Przejście nad ikonę lub tekst wewnątrz strefy to nadal ta sama strefa.
+        const zone = event.target.closest?.('[data-dropzone]');
+        if (zone && !zone.contains(event.relatedTarget)) {
+            zone.classList.remove('is-drag');
+        }
+    });
     doc.addEventListener('drop', (event) => {
         const zone = event.target.closest?.('[data-dropzone]');
         if (!zone) {
@@ -305,7 +346,8 @@
         lastFile = null;
         fileInput.value = '';
         form.querySelector('[data-scan-note]').value = '';
-        resetResult();
+        form.querySelector('[data-scan-analysis]').value = '';
+        hideResult();
         await refreshScans();
     });
 
@@ -314,16 +356,33 @@
     // Zapisana rozmowa otwiera się na ostatnich wiadomościach.
     thread?.scrollTo({ top: thread.scrollHeight });
 
-    function addMessage({ text, meta, user = false }) {
+    /** Przewija rozmowę do wiersza: krótki ląduje na dole, a dłuższy od okna pokazuje swój początek. */
+    function scrollToRow(row) {
+        thread.scrollTo({ top: row.offsetTop - 16, behavior: K.reduceMotion ? 'auto' : 'smooth' });
+    }
+
+    function addMessage({ text, meta, user = false, pending = false }) {
         const row = doc.createElement('div');
-        row.className = 'clinic-chat__row fx-in' + (user ? ' clinic-chat__row--user' : '');
+        row.className = 'clinic-chat__row fx-in' + (user ? ' clinic-chat__row--user' : '') + (pending ? ' is-pending' : '');
         row.innerHTML = '<div class="clinic-chat__message"><p class="clinic-chat__meta"></p><p class="clinic-chat__bubble"></p></div>';
         row.querySelector('.clinic-chat__meta').textContent = meta;
         row.querySelector('.clinic-chat__bubble').textContent = text;
         thread.append(row);
-        thread.scrollTo({ top: thread.scrollHeight, behavior: K.reduceMotion ? 'auto' : 'smooth' });
+        scrollToRow(row);
 
         return row;
+    }
+
+    /** Odpowiedź zajmuje miejsce dymka „pisze…”: ten sam dymek rośnie do nowego rozmiaru. */
+    function answerPending(row, { text, meta }) {
+        const bubble = row.querySelector('.clinic-chat__bubble');
+        const { offsetWidth: width, offsetHeight: height } = bubble;
+        row.classList.remove('is-pending');
+        row.querySelector('.clinic-chat__meta').textContent = meta;
+        bubble.textContent = text;
+        bubble.style.setProperty('--clip-x', `${Math.max(0, bubble.offsetWidth - width)}px`);
+        bubble.style.setProperty('--clip-y', `${Math.max(0, bubble.offsetHeight - height)}px`);
+        K.play(bubble, 'is-answer');
     }
 
     doc.addEventListener('submit', async (event) => {
@@ -349,26 +408,25 @@
             input.value = '';
         }
 
-        const pending = addMessage({ text: t('typing'), meta: t('consultant') });
-        pending.classList.add('is-pending');
+        const reply = addMessage({ text: t('typing'), meta: t('consultant'), pending: true });
 
         const body = new FormData();
         body.set('_csrf', chatForm.querySelector('input[name="_csrf"]').value);
         body.set(faq ? 'faq' : 'q', question);
 
         const result = await K.request('/clinic/ask', { method: 'POST', body });
-        pending.remove();
 
         if (!result.ok) {
+            reply.remove();
             K.toast(result.data.message ?? t('answerFailed'), 'error');
             return;
         }
 
         const label = result.data.source === 'knowledge' ? t('fromKnowledge') : t('consultant');
-        const reply = addMessage({ text: result.data.answer, meta: `${label}, ${result.data.time}` });
+        answerPending(reply, { text: result.data.answer, meta: `${label}, ${result.data.time}` });
         if (!result.data.matched && result.data.topics?.length) {
             const topics = doc.createElement('div');
-            topics.className = 'clinic-chat__topics';
+            topics.className = 'clinic-chat__topics fx-in';
             result.data.topics.forEach((topic) => {
                 const chip = doc.createElement('button');
                 chip.type = 'button';
@@ -382,6 +440,7 @@
             });
             reply.querySelector('.clinic-chat__message').append(topics);
         }
+        scrollToRow(reply);
     });
 
     // Protokół ratunkowy do harmonogramu
@@ -409,6 +468,7 @@
         link.innerHTML = '<span class="ms" aria-hidden="true">check</span><span></span>';
         link.lastChild.textContent = t('protocolDone');
         button.replaceWith(link);
+        K.play(link.firstChild, 'clinic-tick');
         link.focus();
     });
 
@@ -426,14 +486,18 @@
             item.classList.toggle('is-active', on);
             on ? item.setAttribute('aria-current', 'true') : item.removeAttribute('aria-current');
         });
-        doc.querySelectorAll('.clinic-case').forEach((card) => {
-            const show = value === 'all' || card.dataset.category === value;
-            const reveal = show && card.hidden;
-            card.hidden = !show;
-            if (reveal) {
-                K.play(card, 'fx-in');
-            }
+        // Wchodzą tylko karty odsłonięte lub przestawione w siatce; ta, która zostaje na miejscu, stoi.
+        const cards = [...doc.querySelectorAll('.clinic-case')];
+        const place = (card) => (card.hidden ? '' : `${card.offsetLeft},${card.offsetTop}`);
+        const before = cards.map(place);
+        // Krótsza lista nie skraca strony, bo przewijanie cofnęłoby się i filtr uciekłby spod kursora.
+        const list = doc.querySelector('.clinic-guide__list');
+        list.style.minHeight = value === 'all' ? '' : `${list.offsetHeight}px`;
+        cards.forEach((card) => {
+            card.hidden = value !== 'all' && card.dataset.category !== value;
         });
+        const moved = cards.filter((card, index) => !card.hidden && place(card) !== before[index]);
+        moved.forEach((card) => K.play(card, 'fx-in'));
         history.replaceState(null, '', value === 'all' ? '/clinic' : `/clinic?species=${value}`);
     });
 })();

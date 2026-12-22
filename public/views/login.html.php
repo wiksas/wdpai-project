@@ -20,7 +20,7 @@ $pageScripts = ['form-validation'];
 <h1 class="auth-title"><?= $t('auth.login.title') ?></h1>
 <p class="auth-lead"><?= $t('auth.login.lead') ?></p>
 
-<form action="/login" method="POST" class="auth-form" data-validate data-error-class="auth-error">
+<form action="/login" method="POST" class="auth-form" data-validate data-error-class="auth-error" data-send-state>
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
     <?php if (($next ?? '') !== ''): ?>
         <input type="hidden" name="next" value="<?= htmlspecialchars((string) $next, ENT_QUOTES, 'UTF-8') ?>">
@@ -62,7 +62,7 @@ $pageScripts = ['form-validation'];
 </form>
 
 <?php if (!empty($unverified)): ?>
-    <form action="/verify-email/resend" method="POST" class="auth-verify__form auth-verify__form--login">
+    <form action="/verify-email/resend" method="POST" class="auth-verify__form auth-verify__form--login" data-send-state>
         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
         <input type="hidden" name="identifier" value="<?= htmlspecialchars((string) ($old['login'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
         <button type="submit" class="btn btn--secondary btn--block">

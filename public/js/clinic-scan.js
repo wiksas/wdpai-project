@@ -28,6 +28,8 @@
         let scale = 1;
         let x = 0;
         let y = 0;
+        let width = 0;
+        let height = 0;
         let drag = null;
         let moved = false;
 
@@ -35,14 +37,21 @@
         if (hint) {
             hint.textContent = K.t('clinic.zoomHint');
         }
+        // Bez tego przeglądarka zaczyna przeciągać link i przerywa przesuwanie zdjęcia.
         img.draggable = false;
+        link.draggable = false;
 
-        function apply(animate) {
-            const { width, height } = link.getBoundingClientRect();
+        // Klasa `is-live` wyłącza przejście: przy przeciąganiu i kółku zdjęcie idzie dokładnie za ręką.
+        function move(animate) {
             x = Math.min(0, Math.max(width - width * scale, x));
             y = Math.min(0, Math.max(height - height * scale, y));
-            img.style.transition = animate && !K.reduceMotion ? 'transform 160ms ease-out' : 'none';
+            zoom.classList.toggle('is-live', !animate);
             img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        }
+
+        function apply(animate) {
+            ({ width, height } = link.getBoundingClientRect());
+            move(animate);
             levelLabel.textContent = `${Math.round(scale * 100)}%`;
             zoom.classList.toggle('is-zoomed', scale > 1);
         }
@@ -71,21 +80,23 @@
                 return;
             }
             const rect = link.getBoundingClientRect();
+            const pointer = event.detail !== 0; // 0 = Enter: bez przejścia, jak pozostałe klawisze
             if (scale > 1) {
-                zoomAt(1, 0, 0);
+                zoomAt(1, 0, 0, pointer);
             } else {
-                const [cx, cy] = event.detail === 0 ? center() : [event.clientX - rect.left, event.clientY - rect.top];
-                zoomAt(CLICK_SCALE, cx, cy);
+                const [cx, cy] = pointer ? [event.clientX - rect.left, event.clientY - rect.top] : center();
+                zoomAt(CLICK_SCALE, cx, cy, pointer);
             }
         });
 
         link.addEventListener('pointerdown', (event) => {
-            if (scale <= 1 || event.button !== 0) {
+            if (drag || scale <= 1 || event.button !== 0) {
                 return;
             }
             drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, originX: x, originY: y };
             moved = false;
             link.setPointerCapture(event.pointerId);
+            zoom.classList.add('is-dragging');
         });
         link.addEventListener('pointermove', (event) => {
             if (!drag || event.pointerId !== drag.id) {
@@ -98,45 +109,48 @@
             }
             x = drag.originX + dx;
             y = drag.originY + dy;
-            apply(false);
+            move(false);
         });
         const endDrag = (event) => {
             if (drag && event.pointerId === drag.id) {
                 drag = null;
+                zoom.classList.remove('is-dragging');
             }
         };
         link.addEventListener('pointerup', endDrag);
         link.addEventListener('pointercancel', endDrag);
 
-        // Ctrl + kółko (także szczypanie na gładziku) powiększa; zwykłe kółko nadal przewija stronę.
+        // Ctrl + kółko (także szczypanie na gładziku, drobnymi krokami) powiększa; zwykłe kółko nadal przewija stronę.
         link.addEventListener('wheel', (event) => {
             if (!event.ctrlKey) {
                 return;
             }
             event.preventDefault();
             const rect = link.getBoundingClientRect();
-            zoomAt(scale * (event.deltaY < 0 ? 1.2 : 1 / 1.2), event.clientX - rect.left, event.clientY - rect.top, false);
+            const factor = Math.min(1.2, Math.max(1 / 1.2, Math.exp(-event.deltaY * 0.01)));
+            zoomAt(scale * factor, event.clientX - rect.left, event.clientY - rect.top, false);
         }, { passive: false });
 
+        // Klawiatura działa bez przejścia: przytrzymany klawisz powtarza krok szybciej, niż trwałby ruch.
         link.addEventListener('keydown', (event) => {
             const pan = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key];
             if (pan && scale > 1) {
                 event.preventDefault();
                 x += pan[0];
                 y += pan[1];
-                apply(true);
+                apply(false);
             } else if (event.key === '+' || event.key === '=') {
-                zoomAt(scale * STEP, ...center());
+                zoomAt(scale * STEP, ...center(), false);
             } else if (event.key === '-') {
-                zoomAt(scale / STEP, ...center());
+                zoomAt(scale / STEP, ...center(), false);
             } else if (event.key === '0') {
-                zoomAt(1, 0, 0);
+                zoomAt(1, 0, 0, false);
             }
         });
 
-        zoom.querySelector('[data-zoom-in]').addEventListener('click', () => zoomAt(scale * STEP, ...center()));
-        zoom.querySelector('[data-zoom-out]').addEventListener('click', () => zoomAt(scale / STEP, ...center()));
-        zoom.querySelector('[data-zoom-reset]').addEventListener('click', () => zoomAt(1, 0, 0));
+        zoom.querySelector('[data-zoom-in]').addEventListener('click', (event) => zoomAt(scale * STEP, ...center(), event.detail !== 0));
+        zoom.querySelector('[data-zoom-out]').addEventListener('click', (event) => zoomAt(scale / STEP, ...center(), event.detail !== 0));
+        zoom.querySelector('[data-zoom-reset]').addEventListener('click', (event) => zoomAt(1, 0, 0, event.detail !== 0));
         window.addEventListener('resize', () => apply(false));
     }
 
@@ -152,23 +166,27 @@
 
         const button = form.querySelector('[data-reassess-button]');
         const status = form.querySelector('[data-reassess-status]');
+        const previous = doc.querySelector('[data-scan-result-box] .clinic-result');
         button.disabled = true;
         status.hidden = false;
+        previous.inert = true; // przygaszony wynik: zaraz zastąpi go nowa ocena
+        zoom?.classList.add('is-scanning');
 
-        const result = await K.request(form.action, { method: 'POST', body: new FormData(form) });
-        button.disabled = false;
-        status.hidden = true;
+        try {
+            const result = await K.request(form.action, { method: 'POST', body: new FormData(form) });
+            if (!result.ok) {
+                K.toast(result.data.message ?? K.t('clinic.reassessFailed'), 'error');
+                return;
+            }
 
-        if (!result.ok) {
-            K.toast(result.data.message ?? K.t('clinic.reassessFailed'), 'error');
-            return;
+            K.swap(await K.fetchDocument(location.href), ['[data-scan-head]', '[data-scan-result-box]']);
+            K.play(doc.querySelector('[data-scan-result-box] .clinic-result'), 'is-fresh');
+            K.toast(result.data.message, 'success');
+        } finally {
+            button.disabled = false;
+            status.hidden = true;
+            previous.inert = false;
+            zoom?.classList.remove('is-scanning');
         }
-
-        const next = await K.fetchDocument(location.href);
-        if (next) {
-            K.swap(next, ['[data-scan-head]', '[data-scan-result-box]']);
-            K.play(doc.querySelector('[data-scan-result-box]'), 'fx-in');
-        }
-        K.toast(result.data.message, 'success');
     });
 })();

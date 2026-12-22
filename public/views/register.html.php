@@ -37,7 +37,7 @@ $fieldError = static fn (string $field): string => isset($errors[$field])
     ? '<p class="auth-error" id="register-' . str_replace('_', '-', $field) . '-error"><span class="ms" aria-hidden="true">error</span>' . $e($errors[$field]) . '</p>'
     : '';
 ?>
-<form action="/register" method="POST" class="auth-form" novalidate data-validate data-error-class="auth-error">
+<form action="/register" method="POST" class="auth-form" novalidate data-validate data-error-class="auth-error" data-send-state>
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
     <?php /* Lista błędów: wypełnia ją serwer albo form-validation.js (bez błędów jest ukryta). */ ?>
     <div class="auth-alert auth-alert--list" role="alert" tabindex="-1" data-error-summary data-lead="<?= $t('auth.register.summaryLead') ?>"<?= $errors === [] ? ' hidden' : '' ?>>

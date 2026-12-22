@@ -88,18 +88,21 @@
     background-color: var(--c-surface-lowest);
 }
 
+/* Strzałki nie zmieniają miejsca między tygodniami, więc można je klikać raz za razem bez patrzenia. */
 .schedule-week__head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 8px 12px;
+    gap: 12px;
 }
 
 .schedule-week__title {
     display: flex;
     flex-wrap: wrap;
+    align-content: center;
     align-items: baseline;
+    min-width: 0;
+    min-height: 44px;
     gap: 2px 10px;
     font-family: var(--font-serif);
     font-size: 20px;
@@ -117,6 +120,7 @@
 
 .schedule-week__nav {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 6px;
 }
@@ -133,7 +137,7 @@
     color: var(--c-primary);
     text-decoration: none;
     cursor: pointer;
-    transition: background-color var(--transition);
+    transition: background-color var(--transition), transform var(--press);
 }
 
 .schedule-week__arrow .ms {
@@ -144,6 +148,13 @@
     padding-inline: 14px;
     font-size: 14px;
     font-weight: 500;
+    transition: background-color var(--transition), transform var(--press), opacity var(--transition), visibility var(--transition);
+}
+
+/* Ukryte „Dziś” trzyma swoje miejsce. */
+.schedule-week__today[hidden] {
+    visibility: hidden;
+    opacity: 0;
 }
 
 .schedule-week__arrow:hover,
@@ -154,6 +165,7 @@
 .schedule-week__arrow:active,
 .schedule-week__today:active {
     background-color: var(--c-surface-high);
+    transform: scale(0.95);
 }
 
 .schedule-week__arrow:focus-visible,
@@ -167,6 +179,29 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
     margin-top: 16px;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+/* Nowy tydzień wjeżdża od strony, w którą przechodzimy (`data-enter` ustawia schedule.js przed wstawieniem). */
+.schedule-days[data-enter="next"] {
+    @starting-style {
+        opacity: 0.3;
+        transform: translateX(16px);
+    }
+}
+
+.schedule-days[data-enter="prev"] {
+    @starting-style {
+        opacity: 0.3;
+        transform: translateX(-16px);
+    }
+}
+
+/* Poprzednia treść przygasa tylko wtedy, gdy odpowiedź serwera się spóźnia. */
+.schedule-days[data-stale],
+.schedule-today[data-stale] {
+    opacity: 0.5;
+    transition: opacity 160ms ease 160ms, transform 200ms var(--ease-out);
 }
 
 .schedule-days > li {
@@ -184,7 +219,11 @@
     color: var(--c-on-surface-variant);
     text-decoration: none;
     cursor: pointer;
-    transition: background-color var(--transition), color var(--transition);
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.schedule-day:active {
+    transform: scale(0.95);
 }
 
 .schedule-day__label {
@@ -199,6 +238,7 @@
     font-weight: 500;
     line-height: 24px;
     color: var(--c-on-surface);
+    transition: color var(--transition);
 }
 
 /* Liczba zabiegów do zrobienia (z danych harmonogramu); ✓✓ gdy wszystko wykonane. */
@@ -212,10 +252,20 @@
     font-weight: 700;
     line-height: 1;
     color: var(--c-secondary);
+    transition: color var(--transition);
 }
 
 .schedule-day__count .ms {
     font-size: 16px;
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+}
+
+/* Ostatnie zadanie dnia odhaczone: liczba zmienia się w ✓✓. */
+.schedule-day__count .ms[data-enter] {
+    @starting-style {
+        opacity: 0;
+        transform: scale(0.9);
+    }
 }
 
 .schedule-day:hover:not(.is-active) {
@@ -239,17 +289,6 @@
 
 .schedule-day.is-active {
     background-color: var(--c-primary);
-    animation: schedule-day-in 220ms ease-out both;
-}
-
-@keyframes schedule-day-in {
-    from {
-        transform: scale(0.94);
-    }
-
-    to {
-        transform: none;
-    }
 }
 
 .schedule-week__hint {
@@ -262,6 +301,14 @@
 /* 3. Zadania wybranego dnia */
 .schedule-today {
     margin-top: 32px;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.schedule-today[data-enter] {
+    @starting-style {
+        opacity: 0.3;
+        transform: translateY(4px);
+    }
 }
 
 .schedule-today__date {
@@ -300,7 +347,7 @@
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-lg);
     background-color: var(--c-surface-lowest);
-    transition: opacity 240ms ease, transform 240ms ease;
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 .schedule-task.is-custom {
@@ -333,7 +380,11 @@
     background-color: var(--c-surface-lowest);
     cursor: pointer;
     appearance: none;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.schedule-task__hit:active .schedule-task__check {
+    transform: scale(0.9);
 }
 
 .schedule-task__check::before {
@@ -342,8 +393,9 @@
     height: 14px;
     background-color: var(--c-on-primary);
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
-    transform: scale(0);
-    transition: transform 140ms ease-out;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 100ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 .schedule-task__check:hover {
@@ -356,7 +408,26 @@
 }
 
 .schedule-task__check:checked::before {
-    transform: scale(1);
+    opacity: 1;
+    transform: none;
+}
+
+/* Wszystko na dziś odhaczone: pola wyboru podskakują kolejno, raz. Osobna właściwość `scale`, bo `transform` ma wciśnięcie. */
+@media (prefers-reduced-motion: no-preference) {
+    .schedule-tasks.is-complete .schedule-task__check {
+        animation: schedule-complete 280ms var(--ease-out);
+    }
+
+    .schedule-tasks.is-complete > :nth-child(2) .schedule-task__check { animation-delay: 50ms; }
+    .schedule-tasks.is-complete > :nth-child(3) .schedule-task__check { animation-delay: 90ms; }
+    .schedule-tasks.is-complete > :nth-child(4) .schedule-task__check { animation-delay: 125ms; }
+    .schedule-tasks.is-complete > :nth-child(n + 5) .schedule-task__check { animation-delay: 155ms; }
+
+    @keyframes schedule-complete {
+        40% {
+            scale: 1.18;
+        }
+    }
 }
 
 .schedule-task__check:focus-visible {
@@ -387,6 +458,7 @@
 .schedule-task__urgent {
     font-weight: 700;
     color: var(--c-tertiary);
+    transition: opacity var(--transition), visibility var(--transition);
 }
 
 .schedule-task__title {
@@ -396,6 +468,13 @@
     font-weight: 700;
     line-height: 1.4;
     color: var(--c-on-surface);
+    transition: color var(--transition);
+}
+
+/* Przekreślenie to tło, nie `line-through`: daje się pociągnąć wzdłuż tekstu, także przez kilka wierszy. */
+.schedule-task__title > * {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1px;
+    transition: background-size 200ms var(--ease-out);
 }
 
 .schedule-task__title a {
@@ -439,11 +518,16 @@
 /* Wykonane: przekreślenie i przygaszony tytuł, bez obniżania kontrastu opacity. */
 .schedule-task.is-done .schedule-task__title {
     color: var(--c-on-surface-variant);
-    text-decoration: line-through;
 }
 
+.schedule-task.is-done .schedule-task__title > * {
+    background-size: 100% 1px;
+}
+
+/* Miejsce zostaje, żeby cofnięcie nie przesuwało karty. */
 .schedule-task.is-done .schedule-task__urgent {
-    display: none;
+    visibility: hidden;
+    opacity: 0;
 }
 
 /* Przycisk zapisu tylko bez JS; z JS zmiana pola wyboru zapisuje od razu. */
@@ -483,7 +567,11 @@
     border-radius: var(--radius-xs);
     color: var(--c-on-surface-variant);
     cursor: pointer;
-    transition: background-color var(--transition), color var(--transition);
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.schedule-task__delete:active {
+    transform: scale(0.95);
 }
 
 .schedule-task__delete .ms {
@@ -503,10 +591,18 @@
 .schedule-task.is-removing {
     opacity: 0;
     transform: translateX(24px);
+    pointer-events: none;
 }
 
-.schedule-task.is-new {
-    animation: week-fade-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* Dodane zadanie i pusty dzień po usunięciu ostatniego; sąsiednie karty dosuwa schedule.js. */
+.schedule-task[data-enter],
+.schedule-empty[data-enter] {
+    transition-duration: 220ms;
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
 }
 
 /* Pusty dzień / pusta lista: przyczyna + jedna akcja. */
@@ -519,6 +615,7 @@
     font-size: 14px;
     line-height: 1.55;
     color: var(--c-on-surface-variant);
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 .schedule-empty--compact {
@@ -545,6 +642,27 @@
 /* 4. Dodawanie własnego zabiegu (<details>, działa bez JS) */
 .schedule-add {
     margin-top: 16px;
+    interpolate-size: allow-keywords;
+}
+
+/* Formularz rozwija się spod przycisku; ponowne kliknięcie zawraca ruch. Bez wsparcia otwiera się od razu. */
+.schedule-add::details-content {
+    display: flow-root; /* margines formularza liczy się do zwijanej wysokości */
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: height 220ms var(--ease-out), opacity 160ms var(--ease-out), content-visibility 220ms allow-discrete;
+}
+
+.schedule-add[open]::details-content {
+    height: auto;
+    opacity: 1;
+}
+
+/* Od razu: otwieranie klawiaturą i z linku, który przewija do formularza. */
+.schedule-add.is-instant::details-content,
+.schedule-add:has(> .schedule-add__toggle:focus-visible)::details-content {
+    transition-duration: 0s;
 }
 
 .schedule-add__toggle {
@@ -563,7 +681,11 @@
     font-weight: 700;
     list-style: none;
     cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.schedule-add__toggle:active {
+    transform: scale(0.97);
 }
 
 .schedule-add__toggle::-webkit-details-marker {
@@ -572,7 +694,7 @@
 
 .schedule-add__toggle .ms {
     font-size: 20px;
-    transition: transform var(--transition);
+    transition: transform 200ms var(--ease-out);
 }
 
 .schedule-add[open] .schedule-add__toggle .ms {
@@ -598,23 +720,6 @@
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-lg);
     background-color: var(--c-surface-lowest);
-    transform-origin: 50% 0;
-}
-
-.schedule-add[open] .schedule-add__form {
-    animation: schedule-add-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes schedule-add-in {
-    from {
-        opacity: 0;
-        transform: translateY(-8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
 }
 
 .schedule-add__hint {
@@ -810,6 +915,11 @@
     color: inherit;
     text-decoration: none;
     cursor: pointer;
+    transition: transform var(--press);
+}
+
+.schedule-event:active {
+    transform: scale(0.98);
 }
 
 .schedule-event:hover .schedule-event__title {
@@ -881,67 +991,18 @@
     color: var(--c-on-surface-variant);
 }
 
-/* Przejścia tygodnia (klasy ustawia schedule.js przez K.play) */
-@keyframes week-out-next {
-    to {
-        opacity: 0;
-        transform: translateX(-28px);
-    }
-}
-
-@keyframes week-out-prev {
-    to {
-        opacity: 0;
-        transform: translateX(28px);
-    }
-}
-
-@keyframes week-in-next {
-    from {
-        opacity: 0;
-        transform: translateX(28px);
-    }
-}
-
-@keyframes week-in-prev {
-    from {
-        opacity: 0;
-        transform: translateX(-28px);
-    }
-}
-
-@keyframes week-fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-}
-
-.is-out-next {
-    animation: week-out-next 160ms ease-in both !important;
-}
-
-.is-out-prev {
-    animation: week-out-prev 160ms ease-in both !important;
-}
-
-.is-in-next {
-    animation: week-in-next 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
-}
-
-.is-in-prev {
-    animation: week-in-prev 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
-}
-
-.is-in-fade {
-    animation: week-fade-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
-}
-
 /* Responsywność */
 @media (max-width: 768px) {
     .app-content.schedule {
         padding-top: 20px;
         padding-inline: 16px;
+    }
+}
+
+/* Opis pory ma na telefonie dwa lub trzy wiersze: stała wysokość trzyma strzałki tygodnia pod palcem. */
+@media (max-width: 480px) {
+    .schedule-season__text {
+        min-height: 4.8em;
     }
 }
 
@@ -1058,10 +1119,9 @@
     }
 }
 
-/* Animacje sterowane przewijaniem: odsłanianie prowadzi wzrok do kolejnej sekcji */
+/* Animacje sterowane przewijaniem: tylko panel boczny. Tydzień i zadania są klikane od razu po wejściu. */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-        .schedule-main > *,
         .schedule-side > * {
             animation: var(--sd-reveal);
             animation-timeline: view();
@@ -1079,21 +1139,30 @@
     }
 }
 
+/* Ograniczony ruch: przenikanie i kolor zostają, przesunięcia i skalowanie znikają. */
 @media (prefers-reduced-motion: reduce) {
-    .schedule-day.is-active,
-    .schedule-add[open] .schedule-add__form,
-    .schedule-task.is-new,
-    .is-out-next,
-    .is-out-prev,
-    .is-in-next,
-    .is-in-prev,
-    .is-in-fade {
-        animation: none !important;
+    .schedule-days[data-enter="next"],
+    .schedule-days[data-enter="prev"],
+    .schedule-today[data-enter],
+    .schedule-task[data-enter],
+    .schedule-empty[data-enter],
+    .schedule-day__count .ms[data-enter] {
+        @starting-style {
+            transform: none;
+        }
     }
 
-    .schedule-task,
-    .schedule-task__check::before,
+    .schedule-task.is-removing,
+    .schedule-task__check::before {
+        transform: none;
+    }
+
+    .schedule-task__title > *,
     .schedule-add__toggle .ms {
         transition: none;
+    }
+
+    .schedule-add::details-content {
+        transition: opacity 160ms ease;
     }
 }

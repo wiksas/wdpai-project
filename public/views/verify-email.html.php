@@ -1,5 +1,6 @@
 <?php
 $layout = 'auth';
+$pageScripts = ['form-validation']; // tylko wskaźnik wysyłania (data-send-state), bez walidacji
 
 /**
  * Stany $state: sent (po rejestracji), resend (formularz ponownej wysyłki), expired (link wygasł po 24 h), invalid (link zły albo użyty).
@@ -32,7 +33,7 @@ $verifyEmail = '<strong class="auth-verify__email">' . $e($email) . '</strong>';
     </div>
 </div>
 
-<span class="auth-verify__icon<?= in_array($state, ['expired', 'invalid'], true) ? ' auth-verify__icon--warn' : '' ?>" aria-hidden="true"><span class="ms"><?= $verifyIcon ?></span></span>
+<span class="auth-verify__icon<?= ['sent' => ' auth-verify__icon--sent', 'expired' => ' auth-verify__icon--warn', 'invalid' => ' auth-verify__icon--warn'][$state] ?? '' ?>" aria-hidden="true"><span class="ms"><?= $verifyIcon ?></span></span>
 <h1 class="auth-title"><?= $t('verify.' . $state . '.title') ?></h1>
 
 <?php if ($state === 'sent'): ?>
@@ -50,7 +51,7 @@ $verifyEmail = '<strong class="auth-verify__email">' . $e($email) . '</strong>';
     <p class="auth-lead"><?= $translator->html('verify.invalid.lead', ['login' => '<a href="/login" class="auth-link">' . $t('verify.invalid.loginLink') . '</a>']) ?></p>
 <?php endif; ?>
 
-<form action="/verify-email/resend" method="POST" class="auth-form auth-verify__form">
+<form action="/verify-email/resend" method="POST" class="auth-form auth-verify__form" data-send-state>
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
     <?php if ($email !== ''): ?>
         <input type="hidden" name="identifier" value="<?= $e($email) ?>">

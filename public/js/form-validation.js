@@ -10,6 +10,8 @@
  * wyłączone (`noValidate`), komunikaty pokazuje ten skrypt: pod polem (`<id>-error`) i w liście błędów
  * `[data-error-summary]` u góry formularza.
  *
+ * `[data-send-state]` na formularzu dostaje wartość `sending` na czas wysyłania strony (także bez `data-validate`).
+ *
  * API dla kolejnych skryptów: `Komorebi.validation.addRule(selector, fn)`, gdzie `fn(field)` zwraca '' albo
  * komunikat (może zwrócić Promise, np. sprawdzenie dostępności loginu), oraz `validateField`, `setError`, `clearError`.
  */
@@ -328,6 +330,23 @@
         }
     }
 
+    let sendingTimer = 0;
+
+    /**
+     * Wskaźnik wysyłania dla formularzy z `[data-send-state]` (wygląd w CSS strony); nie wpływa na walidację.
+     * Przerwane wysyłanie (przycisk Stop) nie daje zdarzenia, więc wskaźnik gaśnie sam po minucie.
+     */
+    function markSending(form, sending) {
+        if (form.dataset.sendState === undefined) {
+            return;
+        }
+        form.dataset.sendState = sending ? 'sending' : '';
+        clearTimeout(sendingTimer);
+        if (sending) {
+            sendingTimer = setTimeout(() => markSending(form, false), 60000);
+        }
+    }
+
     function blockSubmit(event) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -373,6 +392,7 @@
         // Wartość zmieniona w trakcie sprawdzania nie przechodzi bez kontroli: wtedy formularz czeka na ponowne wysłanie.
         blockSubmit(event);
         pending.add(form);
+        markSending(form, true);
         const submitter = event.submitter;
         const snapshot = controls.map(valueKey);
         Promise.all(results.map(async ({ control, message }) => ({ control, message: await message }))).then((settled) => {
@@ -381,9 +401,24 @@
             if (finish(form, settled) && unchanged) {
                 approved.add(form);
                 submitter ? form.requestSubmit(submitter) : form.requestSubmit();
+            } else {
+                markSending(form, false);
             }
         });
     }, true);
+
+    doc.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target instanceof HTMLFormElement) {
+            markSending(event.target, true);
+        }
+    });
+
+    // Powrót przyciskiem wstecz przywraca stronę z pamięci razem ze stanem wysyłania.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            doc.querySelectorAll('[data-send-state="sending"]').forEach((form) => markSending(form, false));
+        }
+    });
 
     const fieldFrom = (target) => (target instanceof HTMLElement && target.matches('input, select, textarea') && target.closest(FORM) ? target : null);
     const dependentsOf = (field) => (field.id

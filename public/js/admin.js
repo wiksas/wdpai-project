@@ -31,21 +31,73 @@
         blockForm.querySelector('[data-admin-label]').textContent = K.t(user.blocked ? 'admin.unblock' : 'admin.block');
     }
 
-    /**
-     * Liczniki, lista (np. konto wypadło z filtra roli) i dziennik liczy serwer, więc po zmianie podmieniamy całą sekcję
-     * i dziennik z aktualnej strony, a fokus wraca na ten sam przycisk albo, gdy wiersza już nie ma, na nagłówek listy.
-     */
-    async function refreshList(rowId, formName) {
-        try {
-            const next = await K.fetchDocument(window.location.href);
-            K.swap(next, ['[data-admin-accounts]', '[data-admin-log]']);
-        } catch {
-            /* odświeżenie jest opcjonalne: zmiana już jest zapisana, a wiersz pokazuje nowy stan */
+    /** Podświetla wiersz i zmienioną wartość (`role` albo `block`, style w admin.css); druga zmiana zaczyna sygnał od nowa. */
+    function markChanged(row, formName) {
+        delete row.dataset.changed;
+        void row.offsetWidth;
+        row.dataset.changed = formName;
+    }
+
+    /** Wiersz gaśnie (admin.css) i od razu zwalnia miejsce; fokus przechodzi na nagłówek listy. */
+    async function removeRow(row) {
+        row.classList.add('is-leaving');
+        row.inert = true;
+        doc.getElementById('admin-accounts-title')?.focus();
+        await K.sleep(160);
+
+        const rowsBelow = [];
+        for (let below = row.nextElementSibling; below; below = below.nextElementSibling) {
+            rowsBelow.push(below);
+        }
+        await closeGap(rowsBelow, () => row.remove());
+    }
+
+    const logTop = () => doc.querySelector('[data-admin-log]').offsetTop;
+
+    /** Wykonuje `update` (usunięcie wiersza), po czym `elements` i dziennik dojeżdżają w górę zamiast przeskoczyć. */
+    async function closeGap(elements, update) {
+        const before = logTop();
+        update();
+        const shift = before - logTop();
+        if (K.reduceMotion || shift <= 0) {
+            return;
         }
 
-        const target = doc.querySelector(`[data-admin-row="${rowId}"] [data-admin-form="${formName}"] button[type="submit"]`)
-            ?? doc.getElementById('admin-accounts-title');
-        target?.focus();
+        const easing = getComputedStyle(doc.documentElement).getPropertyValue('--ease-in-out').trim();
+        await Promise.allSettled([...elements, doc.querySelector('[data-admin-log]')].map((element) => element
+            .animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 240, easing }).finished));
+    }
+
+    /**
+     * Liczniki i dziennik liczy serwer, więc po zmianie bierzemy je z aktualnej strony. Wiersz zostaje na miejscu, chyba że
+     * konto usunięto albo wypadło z filtra roli; fokus wraca na użyty przycisk, a gdy wiersza już nie ma, na nagłówek listy.
+     */
+    async function refreshList(row, formName) {
+        let gone = formName === 'delete';
+        // Odświeżenie jest opcjonalne: zmiana już jest zapisana, a wiersz pokazuje nowy stan.
+        const fetched = K.fetchDocument(window.location.href).catch(() => null);
+        if (gone) {
+            await removeRow(row);
+        }
+
+        const next = await fetched;
+        if (!gone && next && !next.querySelector(`[data-admin-row="${row.dataset.adminRow}"]`)) {
+            gone = true;
+            await removeRow(row);
+        }
+
+        const focusLost = [null, doc.body, doc.getElementById('admin-accounts-title')].includes(doc.activeElement);
+        if (next) {
+            const empty = !next.querySelector('[data-admin-row]');
+            K.swap(next, [empty ? '[data-admin-accounts]' : '#admin-accounts-title', '[data-admin-log]']);
+        }
+
+        // Podmieniony nagłówek gubi fokus; gdy w tym czasie wybrano inny element, zostaje tam.
+        if (focusLost) {
+            (gone
+                ? doc.getElementById('admin-accounts-title')
+                : row.querySelector(`[data-admin-form="${formName}"] button[type="submit"]`))?.focus();
+        }
     }
 
     doc.addEventListener('submit', async (event) => {
@@ -75,13 +127,12 @@
 
         const row = form.closest('[data-admin-row]');
         const formName = form.dataset.adminForm;
-        if (formName === 'delete') {
-            row.remove();
-        } else if (data.user) {
+        if (formName !== 'delete' && data.user) {
             applyUser(row, data.user);
+            markChanged(row, formName);
         }
 
         K.toast(data.message);
-        await refreshList(row.dataset.adminRow, formName);
+        await refreshList(row, formName);
     });
 })();

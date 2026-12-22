@@ -69,7 +69,7 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
                 <figure class="clinic-preview" data-scan-preview hidden>
                     <div class="clinic-preview__frame">
                         <img class="clinic-preview__img" data-scan-preview-img alt="<?= $t('clinic.scanner.previewAlt') ?>" width="512" height="512">
-                        <span class="clinic-preview__scanline" aria-hidden="true"></span>
+                        <span class="clinic-scanline" aria-hidden="true"></span>
                     </div>
                     <figcaption class="clinic-preview__caption" data-scan-summary aria-live="polite"></figcaption>
                 </figure>

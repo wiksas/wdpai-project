@@ -1,12 +1,13 @@
 /**
  * Strona główna: ocena ryzyka liczona na żywo po zmianie parametrów (model orientacyjny, edukacyjny).
- * Bez JS widok pokazuje wynik dla ustawień domyślnych.
+ * Bez JS widok pokazuje wynik dla ustawień domyślnych. Wymaga app.js (`window.Komorebi`).
  */
 (() => {
     'use strict';
 
+    const K = window.Komorebi;
     const form = document.querySelector('[data-risk-form]');
-    if (!form) {
+    if (!K || !form) {
         return;
     }
 
@@ -28,27 +29,42 @@
         bar: document.querySelector('[data-risk-bar]'),
         progress: document.querySelector('[data-risk-progress]'),
         text: document.querySelector('[data-risk-text]'),
+        alert: document.querySelector('.home-result__alert'),
         actionTitle: document.querySelector('[data-risk-action-title]'),
         action: document.querySelector('[data-risk-action]'),
         parts: document.querySelectorAll('[data-risk-part]'),
         result,
     };
-    let shown = Number(els.value.textContent) || 0;
+    let frame = 0;
 
-    function tween(from, to) {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) {
+    /** Liczba idzie razem z paskiem (500 ms, ta sama krzywa); kolejna zmiana rusza z wartości widocznej na ekranie. */
+    function tween(to) {
+        cancelAnimationFrame(frame);
+        const from = Number(els.value.textContent) || 0;
+        if (K.reduceMotion || from === to) {
             els.value.textContent = String(to);
             return;
         }
         const start = performance.now();
         const step = (now) => {
-            const t = Math.min(1, (now - start) / 450);
-            els.value.textContent = String(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
+            const t = Math.min(1, Math.max(0, (now - start) / 500));
+            els.value.textContent = String(Math.round(from + (to - from) * (1 - (1 - t) ** 5)));
             if (t < 1) {
-                requestAnimationFrame(step);
+                frame = requestAnimationFrame(step);
             }
         };
-        requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
+    }
+
+    /** Wstawia tylko zmieniony tekst; trwające wejście biegnie dalej, więc szybkie zmiany nie zaczynają go od nowa. */
+    function setText(element, text, block = element) {
+        if (element.textContent === text) {
+            return;
+        }
+        element.textContent = text;
+        if (!block.getAnimations().some((animation) => ['home-swap', 'fx-fade'].includes(animation.animationName) && animation.playState === 'running')) {
+            K.play(block, 'is-swapped');
+        }
     }
 
     function update() {
@@ -61,8 +77,7 @@
         els.result.dataset.level = level;
         els.bar.style.setProperty('--value', `${score}%`);
         els.progress.setAttribute('aria-valuenow', String(score));
-        tween(shown, score);
-        shown = score;
+        tween(score);
 
         els.parts.forEach((part) => {
             const item = picked.find((entry) => entry.key === part.dataset.riskPart);
@@ -71,17 +86,14 @@
 
         // Czynniki wyraźnie zwiększające ryzyko, od najsilniejszego
         const stress = picked.filter((item) => item.score >= 14).sort((a, b) => b.score - a.score);
-        els.text.textContent = stress.length > 0
+        setText(els.text, stress.length > 0
             ? fill(texts.stressLead, { notes: stress.map((item) => item.note).join(' ') })
-            : texts.noStress;
+            : texts.noStress);
 
         const wateringKey = data.get('watering');
         const key = data.get('substrate') === 'universal' ? 'universal' : wateringKey === 'daily' || wateringKey === 'weekly' ? wateringKey : 'ok';
-        els.actionTitle.textContent = fill(texts.actionLead, { action: texts.actions[key].title });
-        els.action.textContent = texts.actions[key].text;
-        els.result.classList.remove('is-updated');
-        void els.result.offsetWidth;
-        els.result.classList.add('is-updated');
+        setText(els.actionTitle, fill(texts.actionLead, { action: texts.actions[key].title }), els.alert);
+        setText(els.action, texts.actions[key].text, els.alert);
     }
 
     form.addEventListener('change', update);

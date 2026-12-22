@@ -186,29 +186,119 @@
     white-space: nowrap;
 }
 
-/* Spinner zapisu (klasę `is-busy` ustawia collection.js). */
-.dash-due__btn.is-busy {
+/* Zapis: spinner (`is-busy`), a po zapisaniu zabiegu ptaszek (`is-done`); klasy ustawia collection.js. */
+.dash .btn:is(.is-busy, .is-done) {
+    --mark: var(--c-primary);
     position: relative;
     color: transparent;
+    opacity: 1;
 }
 
-.dash-due__btn.is-busy::after {
-    --spin: var(--c-primary);
+/* Napis znika razem z wejściem spinnera (kolejność jak w `transition` przycisku: tło, kolor, ramka, krycie, wciśnięcie). */
+.dash .btn.is-busy {
+    transition-delay: 0s, 120ms, 0s, 0s, 0s;
+}
+
+.dash .btn--primary.is-busy {
+    --mark: var(--c-on-primary);
+}
+
+.dash .btn--tertiary.is-busy {
+    --mark: var(--c-on-tertiary);
+}
+
+.dash .btn.is-done {
+    --mark: var(--c-on-secondary-container);
+    background-color: var(--c-secondary-container);
+}
+
+.dash .btn:is(.is-busy, .is-done)::after {
     content: "";
     position: absolute;
     top: 50%;
     left: 50%;
+}
+
+/* Szybki zapis kończy się, zanim spinner się pokaże, więc przycisk nie miga. */
+.dash .btn.is-busy::after {
     width: 16px;
     height: 16px;
     margin: -8px 0 0 -8px;
-    border: 2px solid color-mix(in srgb, var(--spin) 30%, transparent);
-    border-top-color: var(--spin);
+    border: 2px solid color-mix(in srgb, var(--mark) 30%, transparent);
+    border-top-color: var(--mark);
     border-radius: 50%;
-    animation: fx-spin 700ms linear infinite;
+    animation: fx-spin 700ms linear infinite, fx-fade 120ms var(--ease-out) 120ms backwards;
 }
 
-.dash-due__btn.btn--tertiary.is-busy::after {
-    --spin: var(--c-on-tertiary);
+.dash .btn.is-done::after {
+    width: 8px;
+    height: 15px;
+    margin: -10px 0 0 -4px;
+    border: solid var(--mark);
+    border-width: 0 2.5px 2.5px 0;
+    rotate: 45deg;
+    animation: dash-check 240ms var(--ease-out);
+}
+
+/* Ptaszek rysuje się od krótkiego ramienia. */
+@keyframes dash-check {
+    from {
+        opacity: 0;
+        clip-path: inset(75% 0 0 0);
+    }
+}
+
+.dash-due__item {
+    transition: opacity 140ms var(--ease-out);
+}
+
+.dash-due__item.is-leaving {
+    opacity: 0;
+}
+
+/* Pozycje dodane przez collection.js przenikają na swoim miejscu. */
+.dash .is-new {
+    animation: fx-fade 160ms var(--ease-out);
+}
+
+/* Wszystko zrobione: treść wchodzi po kolei. */
+.dash-empty--due.is-new > * {
+    animation: fx-in 240ms var(--ease-out) backwards;
+}
+
+.dash-empty--due.is-new > :nth-child(2) {
+    animation-delay: 60ms;
+}
+
+.dash-empty--due.is-new > :nth-child(3) {
+    animation-delay: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash .btn.is-busy::after {
+        animation-duration: 2s, 120ms;
+    }
+
+    .dash .btn.is-done::after,
+    .dash-empty--due.is-new > * {
+        animation-name: fx-fade;
+    }
+}
+
+/* Wciśnięcie: klik w nazwę albo zdjęcie dociska miniaturę, w harmonogramie cały wiersz. */
+.dash-due__media,
+.dash-row__thumb,
+.dash-timeline__item {
+    transition: transform var(--press);
+}
+
+.dash-row:has(a:active) .dash-row__thumb {
+    transform: scale(0.95);
+}
+
+.dash-due__item:has(a:active) .dash-due__media,
+.dash-timeline__item:active {
+    transform: scale(0.98);
 }
 
 /* Wszystkie okazy: szukanie, filtry, lista wierszy */
@@ -253,11 +343,16 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+.dash-collection > :not(.dash-filters) {
     transition: opacity var(--transition);
 }
 
-.dash-collection.is-loading {
+/* Wyniki przygasają dopiero, gdy odpowiedź się spóźnia. */
+.dash-collection.is-loading > :not(.dash-filters) {
     opacity: 0.5;
+    transition-delay: 150ms;
 }
 
 .dash-filters {
@@ -278,6 +373,11 @@
     background-color: var(--c-surface-lowest);
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-xs);
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.dash-filter:active {
+    transform: scale(0.97);
 }
 
 .dash-filter:hover {
@@ -324,9 +424,10 @@
     border-bottom: 1px solid var(--c-divider);
 }
 
+/* `clip`, nie `hidden`: `hidden` przejąłby oś czasu animacji zdjęcia. */
 .dash-row__thumb {
     display: block;
-    overflow: hidden;
+    overflow: clip;
     border-radius: var(--radius-md);
     background-color: var(--c-surface-container);
 }
@@ -649,10 +750,10 @@
     }
 }
 
-/* Odsłanianie przy przewijaniu: wiersze i panele boczne wjeżdżają po kolei, bez pętli */
+/* Odsłanianie przy przewijaniu: w wierszach tylko zdjęcia (tekst, wilgotność i linki są od razu czytelne), z boku całe panele */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-        .dash-row,
+        .dash-row__thumb img,
         .dash-panel {
             animation: var(--sd-reveal);
             animation-timeline: view();

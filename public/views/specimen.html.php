@@ -252,7 +252,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
             </header>
 
             <?php if ($photos === []): ?>
-                <p class="passport-empty"><?= $t('collection.specimen.photos.empty') ?></p>
+                <p class="passport-empty" data-glide="empty"><?= $t('collection.specimen.photos.empty') ?></p>
             <?php else: ?>
                 <ul class="passport-photos__grid">
                     <?php foreach ($photos as $photo): ?>
@@ -261,7 +261,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
                         $photoVideo = \App\Service\MediaStorage::isVideo((string) $photo['file']);
                         $photoLabel = $photo['caption'] !== '' ? $photo['caption'] : $translator->t($photoVideo ? 'collection.specimen.photos.videoLabel' : 'collection.specimen.photos.photoLabel', ['name' => (string) $tree['name']]);
                         ?>
-                        <li class="passport-photos__item<?= $photoVideo ? ' passport-photos__item--video' : '' ?>">
+                        <li class="passport-photos__item<?= $photoVideo ? ' passport-photos__item--video' : '' ?>" data-glide="photo-<?= $e($photo['id']) ?>">
                             <?php if ($photoVideo): ?>
                                 <div class="passport-photos__link">
                                     <video src="/media/<?= $e($photo['file']) ?>" controls preload="metadata" playsinline width="240" height="240" aria-label="<?= $e($photoLabel) ?>"></video>
@@ -292,7 +292,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
                 </ul>
             <?php endif; ?>
 
-            <form class="passport-upload" action="<?= $treeUrl ?>/photos" method="POST" enctype="multipart/form-data" data-photo-form>
+            <form class="passport-upload" action="<?= $treeUrl ?>/photos" method="POST" enctype="multipart/form-data" data-photo-form data-glide="upload">
                 <?php include __DIR__ . '/partials/csrf.html.php'; ?>
                 <input type="hidden" name="_back" value="<?= $treeUrl ?>">
                 <label class="btn passport-upload__label" for="passport-photo">
@@ -305,7 +305,7 @@ $term = static function (string $value) use ($e, $termKanji): string {
             </form>
         </section>
 
-        <section class="passport-remove" aria-labelledby="passport-remove-title">
+        <section class="passport-remove" aria-labelledby="passport-remove-title" data-glide="remove">
             <h2 class="passport-remove__title" id="passport-remove-title"><?= $t(!empty($tree['editable']) ? 'collection.specimen.remove.titleEdit' : 'collection.specimen.remove.title') ?></h2>
             <?php if (!empty($tree['editable'])): ?>
                 <a href="<?= $treeUrl ?>/edit" class="btn btn--secondary passport-remove__edit">

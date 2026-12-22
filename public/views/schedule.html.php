@@ -23,9 +23,7 @@ use App\Support\PolishDate;
 $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $typeIcons = ['water' => 'water_drop', 'shape' => 'content_cut', 'care' => 'eco'];
 $selectedIso = $selected->format('Y-m-d');
-$todayIso = $today->format('Y-m-d');
 $self = '/schedule?date=' . $selectedIso;
-$todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days'][6]['date'];
 ?>
 <div class="schedule-layout">
     <div class="schedule-main">
@@ -48,12 +46,10 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                     <span class="schedule-week__range"><?= $e($week['range']) ?></span>
                 </h2>
                 <div class="schedule-week__nav">
+                    <a class="schedule-week__today" href="/schedule" data-week-nav="today"<?= $isToday ? ' hidden' : '' ?>><?= $t('schedule.week.today') ?></a>
                     <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['prev']) ?>" data-week-nav="prev" aria-label="<?= $t('schedule.week.prev') ?>" rel="prev">
                         <span class="ms" aria-hidden="true">chevron_left</span>
                     </a>
-                    <?php if (!$isToday || !$todayInWeek): ?>
-                        <a class="schedule-week__today" href="/schedule" data-week-nav="today"><?= $t('schedule.week.today') ?></a>
-                    <?php endif; ?>
                     <a class="schedule-week__arrow" href="/schedule?date=<?= $e($week['next']) ?>" data-week-nav="next" aria-label="<?= $t('schedule.week.next') ?>" rel="next">
                         <span class="ms" aria-hidden="true">chevron_right</span>
                     </a>
@@ -125,7 +121,7 @@ $todayInWeek = $week['days'][0]['date'] <= $todayIso && $todayIso <= $week['days
                                     <?php if ($task['treeId'] !== null): ?>
                                         <a href="/collection/<?= (int) $task['treeId'] ?>"><?= $e($task['title']) ?></a>
                                     <?php else: ?>
-                                        <?= $e($task['title']) ?>
+                                        <span><?= $e($task['title']) ?></span>
                                     <?php endif; ?>
                                 </h3>
                                 <?php if ($task['text'] !== ''): ?>

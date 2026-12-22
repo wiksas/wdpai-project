@@ -12,29 +12,48 @@
     }
 
     const doc = document;
-    let ticket = 0;
+    // Druga zmiana dnia lub tygodnia w tym czasie pokazuje się od razu, bez ruchu.
+    const RAPID_MS = 400;
+    let lastMove = -Infinity;
+    // Adres w drodze (`{ url, push }`); odpowiedź na starszy adres jest pomijana.
+    let pending = null;
 
-    const dateOf = (url) => new URL(url, location.href).searchParams.get('date');
+    // Zapisy odhaczenia dla każdego pola: numer najnowszego i ostatniego udanego, liczba zapisów w toku, błąd najnowszego.
+    // Stan zapisany na serwerze trzyma `defaultChecked`.
+    const saves = new WeakMap();
+
+    const isoDate = (date) => date.toLocaleDateString('sv-SE');
+    const dateOf = (url) => new URL(url, location.href).searchParams.get('date') ?? isoDate(new Date());
     const currentDate = () => doc.querySelector('[data-add-form] input[name="date"]')?.value ?? '';
+
+    /** Ustawia licznik dnia (liczba, `done_all` albo nic); niezmieniony zostaje, żeby ikona nie wchodziła drugi raz. */
+    function setCount(link, text) {
+        const count = link.querySelector('[data-day-count]');
+        if (count.textContent.trim() === text) {
+            return;
+        }
+
+        count.textContent = '';
+        if (text === 'done_all') {
+            const icon = doc.createElement('span');
+            icon.className = 'ms';
+            icon.dataset.enter = 'fade';
+            icon.textContent = text;
+            count.append(icon);
+        } else {
+            count.textContent = text;
+        }
+    }
 
     /** Odświeża liczniki „do zrobienia” w pasku tygodnia na podstawie odpowiedzi serwera. */
     function updateWeek(days) {
         (days ?? []).forEach((day) => {
             const link = doc.querySelector(`[data-day="${CSS.escape(day.date)}"]`);
-            const count = link?.querySelector('[data-day-count]');
-            if (!count) {
+            if (!link) {
                 return;
             }
 
-            count.replaceChildren();
-            if (day.total > 0 && day.open === 0) {
-                const icon = doc.createElement('span');
-                icon.className = 'ms';
-                icon.textContent = 'done_all';
-                count.append(icon);
-            } else if (day.open > 0) {
-                count.textContent = String(day.open);
-            }
+            setCount(link, day.open > 0 ? String(day.open) : day.total > 0 ? 'done_all' : '');
 
             const tasks = day.total === 0
                 ? K.t('schedule.day.none')
@@ -48,59 +67,197 @@
         });
     }
 
-    /**
-     * Przechodzi na wskazany adres harmonogramu, podmieniając fragmenty strony.
-     * `direction`: 'next' | 'prev' (zmiana tygodnia), 'fade' (ten sam tydzień lub odświeżenie).
-     */
-    async function navigate(url, { push = true, direction = null } = {}) {
-        const myTicket = ++ticket;
-        const target = dateOf(url) ?? new Date().toLocaleDateString('sv-SE');
-        const dayInWeek = doc.querySelector(`[data-day="${CSS.escape(target)}"]`);
-        const dir = direction ?? (dayInWeek ? 'fade' : target > currentDate() ? 'next' : 'prev');
+    function markDay(date) {
+        doc.querySelectorAll('[data-day]').forEach((day) => {
+            const active = day.dataset.day === date;
+            day.classList.toggle('is-active', active);
+            active ? day.setAttribute('aria-current', 'date') : day.removeAttribute('aria-current');
+        });
+    }
 
-        // Natychmiastowa informacja zwrotna: podświetl wybrany dzień jeszcze przed odpowiedzią serwera.
-        if (dayInWeek) {
-            doc.querySelectorAll('[data-day]').forEach((day) => {
-                const active = day === dayInWeek;
-                day.classList.toggle('is-active', active);
-                active ? day.setAttribute('aria-current', 'date') : day.removeAttribute('aria-current');
+    // Rozłączne bloki całej strony: gdy przeglądarka koryguje przewinięcie (krótsza strona), jadą razem.
+    const BLOCKS = '.schedule-head, [data-week], [data-day-panel] > .schedule-section-head, [data-task], [data-add], .schedule-side';
+
+    /** Zmienia listę zadań tak, że bloki dojeżdżają do nowego miejsca z tego, w którym właśnie są na ekranie. */
+    function withShift(mutate) {
+        if (K.reduceMotion) {
+            mutate();
+            return;
+        }
+
+        const moving = [...doc.querySelectorAll(BLOCKS)];
+        const before = moving.map((element) => element.getBoundingClientRect().top);
+        mutate();
+        moving.forEach((element) => element.getAnimations().forEach((animation) => animation.id === 'shift' && animation.cancel()));
+
+        const after = moving.map((element) => element.getBoundingClientRect().top);
+        const easing = getComputedStyle(doc.documentElement).getPropertyValue('--ease-out').trim();
+        moving.forEach((element, index) => {
+            const delta = before[index] - after[index];
+            if (element.isConnected && Math.abs(delta) >= 1) {
+                element.animate({ transform: [`translateY(${delta}px)`, 'none'] }, { id: 'shift', duration: 220, easing });
+            }
+        });
+    }
+
+    function setDone(task, done) {
+        task.querySelector('.schedule-task__check').checked = done;
+        task.classList.toggle('is-done', done);
+    }
+
+    /** Uzgadnia listę tego samego dnia z serwerem: zadania obecne w obu zostają, dochodzą i znikają tylko różnice. */
+    function syncTasks(nextPanel) {
+        const panel = doc.querySelector('[data-day-panel]');
+        const list = panel.querySelector('[data-tasks]');
+        const idOf = (task) => task.querySelector('input[name="id"]').value;
+
+        withShift(() => {
+            const known = new Map([...list.children].map((task) => [idOf(task), task]));
+            [...nextPanel.querySelectorAll('[data-task]')].forEach((nextTask, index) => {
+                const id = idOf(nextTask);
+                const task = known.get(id) ?? nextTask;
+                known.delete(id);
+                const checkbox = task.querySelector('.schedule-task__check');
+                if (task === nextTask) {
+                    task.dataset.enter = 'fade';
+                } else if (!saves.get(checkbox)?.open) {
+                    // Zadanie mogło zostać odhaczone w innej karcie; zapis w toku ma pierwszeństwo.
+                    checkbox.defaultChecked = nextTask.querySelector('.schedule-task__check').defaultChecked;
+                    setDone(task, checkbox.defaultChecked);
+                }
+                if (list.children[index] !== task) {
+                    list.insertBefore(task, list.children[index] ?? null);
+                }
             });
+            known.forEach((task) => task.remove());
+
+            const empty = panel.querySelector('.schedule-empty');
+            const nextEmpty = nextPanel.querySelector('.schedule-empty');
+            if (empty && !nextEmpty) {
+                empty.remove();
+            } else if (!empty && nextEmpty) {
+                nextEmpty.dataset.enter = 'fade';
+                list.before(nextEmpty);
+            }
+        });
+
+        ['[data-day-summary]', '[data-urgent]'].forEach((selector) => {
+            const text = panel.querySelector(selector);
+            const nextText = nextPanel.querySelector(selector);
+            text.textContent = nextText.textContent;
+            text.hidden = nextText.hidden;
+        });
+    }
+
+    /**
+     * Pokazuje pobraną stronę. Strzałki tygodnia i dni tego samego tygodnia zostają w miejscu (nie gubią fokusu
+     * ani kliknięcia w trakcie podmiany), nowy tydzień wjeżdża od strony, w którą przechodzimy.
+     */
+    function show(next, animate) {
+        const from = currentDate();
+        const newForm = next.querySelector('[data-add-form]');
+        const date = newForm.querySelector('input[name="date"]').value;
+
+        const days = next.querySelector('[data-week-days]');
+        if (doc.querySelector(`[data-day="${CSS.escape(date)}"]`)) {
+            markDay(date);
+            days.querySelectorAll('[data-day]').forEach((nextDay) => {
+                const day = doc.querySelector(`[data-day="${CSS.escape(nextDay.dataset.day)}"]`);
+                setCount(day, nextDay.querySelector('[data-day-count]').textContent.trim());
+                day.querySelector('[data-day-name]').textContent = nextDay.querySelector('[data-day-name]').textContent;
+            });
+        } else {
+            if (animate) {
+                days.dataset.enter = date > from ? 'next' : 'prev';
+            }
+            doc.querySelector('[data-week-days]').replaceWith(days);
+            doc.querySelector('.schedule-week__title').replaceWith(next.querySelector('.schedule-week__title'));
         }
 
-        const leaving = dir === 'fade' ? [] : [doc.querySelector('[data-week-days]'), doc.querySelector('[data-day-panel]')];
-        const outAnimation = Promise.all(leaving.map((element) => K.play(element, `is-out-${dir}`)));
+        next.querySelectorAll('[data-week-nav]').forEach((nextLink) => {
+            const link = doc.querySelector(`[data-week-nav="${nextLink.dataset.weekNav}"]`);
+            link.href = nextLink.getAttribute('href');
+            link.hidden = nextLink.hidden;
+        });
 
-        let next;
-        try {
-            [next] = await Promise.all([K.fetchDocument(url), outAnimation]);
-        } catch {
-            return;
+        const panel = next.querySelector('[data-day-panel]');
+        if (date === from) {
+            syncTasks(panel);
+        } else {
+            if (animate) {
+                panel.dataset.enter = 'fade';
+            }
+            doc.querySelector('[data-day-panel]').replaceWith(panel);
         }
 
-        if (myTicket !== ticket) {
-            return;
-        }
-
-        K.swap(next, ['[data-week]', '[data-day-panel]', '.schedule-season', '.schedule-rule', '.schedule-upcoming']);
+        K.swap(next, ['.schedule-season', '.schedule-rule', '.schedule-upcoming']
+            .filter((selector) => !doc.querySelector(selector)?.isEqualNode(next.querySelector(selector))));
 
         // Formularz dodawania zostaje (nie tracimy wpisanego tekstu), aktualizujemy tylko datę.
-        const newForm = next.querySelector('[data-add-form]');
         const form = doc.querySelector('[data-add-form]');
-        if (form && newForm) {
-            form.querySelector('input[name="date"]').value = newForm.querySelector('input[name="date"]').value;
-            form.querySelector('input[name="_back"]').value = newForm.querySelector('input[name="_back"]').value;
-            form.querySelector('.schedule-add__hint').innerHTML = newForm.querySelector('.schedule-add__hint').innerHTML;
+        form.querySelector('input[name="date"]').value = date;
+        form.querySelector('input[name="_back"]').value = newForm.querySelector('input[name="_back"]').value;
+        form.querySelector('.schedule-add__hint').innerHTML = newForm.querySelector('.schedule-add__hint').innerHTML;
+    }
+
+    /** Przechodzi na wskazany adres harmonogramu, podmieniając fragmenty strony. */
+    async function navigate(url, { push = true, animate = true } = {}) {
+        const mine = { url, push };
+        pending = mine;
+
+        const target = dateOf(url);
+        const rapid = performance.now() - lastMove < RAPID_MS;
+        lastMove = performance.now();
+
+        // Natychmiastowa informacja zwrotna: wybrany dzień jest podświetlony jeszcze przed odpowiedzią serwera,
+        // a treść, która zaraz się zmieni, przygasa dopiero przy wolnej odpowiedzi (CSS).
+        const sameWeek = doc.querySelector(`[data-day="${CSS.escape(target)}"]`) !== null;
+        if (sameWeek) {
+            markDay(target);
+        }
+        const days = doc.querySelector('[data-week-days]');
+        const panel = doc.querySelector('[data-day-panel]');
+        days.toggleAttribute('data-stale', !sameWeek);
+        panel.toggleAttribute('data-stale', target !== currentDate());
+
+        let next = null;
+        let expired = false;
+        try {
+            next = await K.fetchDocument(url);
+        } catch (error) {
+            expired = error.message === 'session-expired';
         }
 
-        const entering = dir === 'fade' ? 'is-in-fade' : `is-in-${dir}`;
-        K.play(doc.querySelector('[data-week-days]'), entering);
-        K.play(doc.querySelector('[data-day-panel]'), entering);
+        if (pending !== mine || expired) {
+            return;
+        }
 
+        pending = null;
+        days.removeAttribute('data-stale');
+        panel.removeAttribute('data-stale');
+
+        if (!next?.querySelector('[data-week]')) {
+            markDay(currentDate());
+            K.toast(K.t('network.offline'), 'error');
+            return;
+        }
+
+        show(next, animate && !rapid);
         if (push) {
             history.pushState({}, '', url);
         }
         K.refreshNotifications();
     }
+
+    /** Tydzień dalej lub wcześniej, licząc od ostatnio wybranego: szybkie kliknięcia sumują się przed odpowiedzią. */
+    function shiftWeek(step, animate) {
+        const day = new Date(`${pending ? dateOf(pending.url) : currentDate()}T12:00:00`);
+        day.setDate(day.getDate() - (day.getDay() + 6) % 7 + step * 7);
+        navigate(`/schedule?date=${isoDate(day)}`, { animate });
+    }
+
+    /** Pobiera ten sam dzień po dodaniu lub usunięciu zabiegu; przejście w drodze zostaje celem. */
+    const refresh = () => navigate(pending?.url ?? location.href, { push: pending?.push ?? false });
 
     // Nawigacja: strzałki, „Dziś”, dni, kafelki nadchodzących zabiegów
     doc.addEventListener('click', (event) => {
@@ -109,8 +266,11 @@
             event.preventDefault();
             const details = doc.querySelector('[data-add]');
             if (details) {
+                // Bez rozwijania: przewinięcie musi znać pełną wysokość formularza.
+                details.classList.add('is-instant');
                 details.open = true;
                 details.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
+                details.classList.remove('is-instant');
                 doc.getElementById('add-title')?.focus({ preventScroll: true });
             }
             return;
@@ -123,10 +283,16 @@
 
         event.preventDefault();
         const nav = link.dataset.weekNav;
-        navigate(link.href, { direction: nav === 'prev' || nav === 'next' ? nav : null });
+        // Enter na linku (`detail` 0) przełącza od razu, bez ruchu.
+        const animate = event.detail > 0;
+        if (nav === 'prev' || nav === 'next') {
+            shiftWeek(nav === 'next' ? 1 : -1, animate);
+        } else {
+            navigate(link.href, { animate });
+        }
     });
 
-    window.addEventListener('popstate', () => navigate(location.href, { push: false }));
+    window.addEventListener('popstate', () => navigate(location.href, { push: false, animate: false }));
 
     // Strzałki lewo/prawo między dniami tygodnia
     doc.addEventListener('keydown', (event) => {
@@ -163,7 +329,7 @@
         const dy = event.changedTouches[0].clientY - startY;
         startX = 0;
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            doc.querySelector(`[data-week-nav="${dx < 0 ? 'next' : 'prev'}"]`)?.click();
+            shiftWeek(dx < 0 ? 1 : -1, true);
         }
     }, { passive: true });
 
@@ -176,31 +342,48 @@
         }
 
         const task = form.closest('[data-task]');
-        task.classList.toggle('is-done', checkbox.checked);
+        const done = checkbox.checked;
+        task.classList.toggle('is-done', done);
+
+        const state = saves.get(checkbox) ?? { latest: 0, saved: 0, open: 0, failed: false };
+        saves.set(checkbox, state);
+        const number = ++state.latest;
+        state.open += 1;
+        state.failed = false;
+
         const result = await K.post(form);
+        state.open -= 1;
+        if (result.ok && number > state.saved) {
+            state.saved = number;
+            checkbox.defaultChecked = done;
+        } else if (!result.ok && number === state.latest) {
+            state.failed = true;
+            K.toast(result.data.message ?? K.t('schedule.save_failed'), 'error');
+        }
+
+        // Także gdy starszy zapis udał się dopiero po błędzie najnowszego.
+        if (state.failed) {
+            setDone(task, checkbox.defaultChecked);
+        }
 
         if (!result.ok) {
-            checkbox.checked = !checkbox.checked;
-            task.classList.toggle('is-done', checkbox.checked);
-            K.toast(result.data.message ?? K.t('schedule.save_failed'), 'error');
             return;
-        }
-
-        const summary = doc.querySelector('[data-day-summary]');
-        if (summary && result.data.summary) {
-            summary.textContent = result.data.summary;
-        }
-
-        const urgent = doc.querySelector('[data-urgent]');
-        if (urgent) {
-            urgent.textContent = K.t('schedule.urgent', { count: result.data.urgent });
-            urgent.hidden = result.data.urgent === 0;
         }
 
         updateWeek(result.data.week);
 
-        if (result.data.open === 0 && result.data.total > 0) {
-            K.toast(K.t('schedule.all_done'), 'success');
+        // Podsumowanie dotyczy dnia zadania; po przejściu na inny dzień zostaje to nowe.
+        if (task.isConnected) {
+            doc.querySelector('[data-day-summary]').textContent = result.data.summary;
+            const urgent = doc.querySelector('[data-urgent]');
+            urgent.textContent = K.t('schedule.urgent', { count: result.data.urgent });
+            urgent.hidden = result.data.urgent === 0;
+
+            if (result.data.open === 0 && !doc.querySelector('.schedule-task__check:not(:checked)')) {
+                const list = doc.querySelector('[data-tasks]');
+                K.play(list, 'is-complete').then(() => list.classList.remove('is-complete'));
+                K.toast(K.t('schedule.all_done'), 'success');
+            }
         }
 
         K.applyUnread(result.data.unread ?? 0);
@@ -215,7 +398,7 @@
             event.preventDefault();
             const task = form.closest('[data-task]');
             task.classList.add('is-removing');
-            const [result] = await Promise.all([K.post(form), K.sleep(K.reduceMotion ? 0 : 240)]);
+            const [result] = await Promise.all([K.post(form), K.sleep(160)]);
 
             if (!result.ok) {
                 task.classList.remove('is-removing');
@@ -224,7 +407,17 @@
             }
 
             K.toast(result.data.message, 'success');
-            navigate(location.href, { push: false, direction: 'fade' });
+            // Ostatnie zadanie znika razem z wejściem pustego dnia, żeby blok pod listą ruszył się raz.
+            const last = task.parentElement?.children.length === 1;
+            if (last) {
+                await refresh();
+            }
+            if (task.isConnected) {
+                withShift(() => task.remove());
+            }
+            if (!last) {
+                refresh();
+            }
         }
 
         // Dodawanie własnego zabiegu
@@ -249,8 +442,7 @@
             form.querySelector('[name="note"]').value = '';
             form.querySelector('[name="time"]').value = '';
             doc.querySelector('[data-add]')?.removeAttribute('open');
-            await navigate(location.href, { push: false, direction: 'fade' });
-            doc.querySelector('[data-tasks] [data-task]:last-child')?.classList.add('is-new');
+            refresh();
         }
     });
 })();

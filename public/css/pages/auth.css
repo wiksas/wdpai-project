@@ -121,12 +121,6 @@
     display: none;
 }
 
-.auth-card__top .theme-toggle__button {
-    width: 44px;
-    height: 44px;
-    cursor: pointer;
-}
-
 /* Język i motyw obok siebie po prawej stronie paska karty. */
 .auth-card__tools {
     display: flex;
@@ -153,7 +147,11 @@
     font-weight: 500;
     color: var(--c-on-surface-variant);
     border-radius: var(--radius-sm);
-    transition: background-color var(--transition), color var(--transition);
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.auth-tab:active {
+    transform: scale(0.97);
 }
 
 .auth-tab:hover {
@@ -239,6 +237,11 @@
     height: 44px;
     border-radius: var(--radius-xs);
     cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.auth-input__action:active {
+    transform: scale(0.95);
 }
 
 .auth-input__action:hover {
@@ -293,7 +296,11 @@
     border: 1px solid var(--auth-control-border);
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.auth-level:active {
+    transform: scale(0.98);
 }
 
 .auth-level:hover {
@@ -305,12 +312,14 @@
     font-weight: 700;
     line-height: 1.4;
     color: var(--c-on-surface);
+    transition: color var(--transition);
 }
 
 .auth-level__text {
     font-size: 13px;
     line-height: 1.4;
     color: var(--c-on-surface-variant);
+    transition: color var(--transition);
 }
 
 .auth-level:has(input:checked) {
@@ -340,24 +349,33 @@
     cursor: pointer;
 }
 
+/* Miejsce na znak wyboru jest stałe, więc zaznaczenie nie rozpycha sąsiednich opcji. */
 .auth-chip__body {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-height: 40px;
-    padding: 0 14px;
+    padding: 0 28px;
     font-size: 14px;
     line-height: 1.3;
     color: var(--c-on-surface);
     background-color: var(--c-surface-low);
     border: 1px solid var(--auth-control-border);
     border-radius: var(--radius-xs);
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform var(--press);
+}
+
+.auth-chip:active .auth-chip__body {
+    transform: scale(0.97);
 }
 
 .auth-chip__check {
-    display: none;
+    position: absolute;
+    left: 7px;
     font-size: 18px;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 .auth-chip:hover .auth-chip__body {
@@ -365,14 +383,14 @@
 }
 
 .auth-chip input:checked + .auth-chip__body {
-    padding-left: 10px;
     color: var(--c-on-secondary-container);
     background-color: var(--c-secondary-container);
     border-color: var(--c-secondary);
 }
 
 .auth-chip input:checked + .auth-chip__body .auth-chip__check {
-    display: inline-block;
+    opacity: 1;
+    transform: none;
 }
 
 .auth-terms {
@@ -391,18 +409,20 @@
     cursor: pointer;
 }
 
-/* Zgoda z błędem: cały blok w ramce, żeby był widoczny także pod długim formularzem. */
+/* Zgoda z błędem: cały blok w ramce, żeby był widoczny także pod długim formularzem.
+   Odstęp ramki jest stały (cofa go ujemny margines), więc pole nie ucieka spod kursora przy zaznaczaniu. */
 .auth-terms-box {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin: -12px -14px;
+    padding: 12px 14px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     transition: background-color var(--transition), border-color var(--transition);
 }
 
 .auth-terms-box.is-invalid {
-    padding: 12px 14px;
     border-color: var(--c-tertiary);
     background-color: var(--c-tertiary-soft);
 }
@@ -418,6 +438,51 @@
     font-weight: 700;
     border-radius: var(--radius-xs);
     cursor: pointer;
+}
+
+/* Wysyłanie (form-validation.js): wskaźnik dopiero po 200 ms, żeby szybka odpowiedź nie mignęła. */
+[data-send-state] [type="submit"] {
+    position: relative;
+}
+
+[data-send-state="sending"] [type="submit"]::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 9px);
+    right: 18px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: fx-spin 700ms linear infinite;
+    transition: opacity 160ms var(--ease-out) 200ms;
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+/* Komunikaty wchodzą po pokazaniu elementu; zmiana tekstu w widocznym komunikacie niczego nie uruchamia.
+   Miejsce w układzie i fokus dostają od razu, animuje się tylko wygląd. */
+.auth-alert,
+.auth-error,
+.auth-available {
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+/* Podgląd loginu małymi literami pojawia się w trakcie pisania: samo przenikanie. */
+.auth-hint[data-validation-extra] {
+    transition: opacity 160ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
 }
 
 /* Komunikaty formularzy */
@@ -534,11 +599,13 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    transition: color var(--transition);
 }
 
 .auth-strength__list .ms {
     font-size: 16px;
     color: var(--c-outline);
+    transition: color var(--transition);
 }
 
 .auth-strength__list [data-met="true"] {
@@ -594,6 +661,16 @@
     font-size: 16px;
 }
 
+/* „Sprawdzam…” zmienia się w „wolny” w tym samym wierszu: wchodzi tylko nowa ikona. */
+.auth-available[data-state="free"] .ms {
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
+
 .auth-form .input[aria-invalid="true"] {
     border-color: var(--c-tertiary);
     border-width: 2px;
@@ -645,6 +722,29 @@
     font-size: 28px;
 }
 
+/* Wiadomość wysłana: raz na rejestrację, więc kafelek się pojawia, a list wpada do niego z góry. */
+.auth-verify__icon--sent {
+    animation: auth-verify-tile 280ms var(--ease-out) 80ms both;
+}
+
+.auth-verify__icon--sent .ms {
+    animation: auth-verify-letter 360ms var(--ease-out) 180ms both;
+}
+
+@keyframes auth-verify-tile {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
+
+@keyframes auth-verify-letter {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+}
+
 /* Wygasły lub zły link: jedyny akcent terakoty na ekranie. */
 .auth-verify__icon--warn {
     background-color: var(--c-tertiary-container);
@@ -686,6 +786,72 @@
 
 .auth-link:hover {
     text-decoration-thickness: 2px;
+}
+
+/* Przejście logowanie/rejestracja: panel i pasek karty stoją, zaznaczenie przesuwa się między zakładkami. */
+@media (prefers-reduced-motion: no-preference) {
+    .auth-panel { view-transition-name: vt-auth-panel; }
+    .auth-card__top { view-transition-name: vt-auth-top; }
+    .auth-tab.is-active { view-transition-name: vt-auth-tab; }
+
+    ::view-transition-group(vt-auth-panel),
+    ::view-transition-group(vt-auth-top) {
+        animation-duration: 0s;
+    }
+
+    ::view-transition-group(vt-auth-tab) {
+        animation-duration: 240ms;
+        animation-timing-function: var(--ease-drawer);
+    }
+
+    /* Szerokości zakładek się różnią: tło wypełnia grupę przez cały ruch. */
+    ::view-transition-old(vt-auth-tab),
+    ::view-transition-new(vt-auth-tab) {
+        height: 100%;
+    }
+
+    /* Wejście z innej strony i wyjście: razem z resztą treści. */
+    ::view-transition-old(vt-auth-panel):only-child,
+    ::view-transition-old(vt-auth-top):only-child,
+    ::view-transition-old(vt-auth-tab):only-child {
+        animation: vt-out 100ms var(--ease-out) both;
+    }
+
+    ::view-transition-new(vt-auth-panel):only-child,
+    ::view-transition-new(vt-auth-top):only-child,
+    ::view-transition-new(vt-auth-tab):only-child {
+        animation: vt-in 220ms var(--ease-out) both;
+    }
+
+    /* Zmiana motywu obejmuje jeden obraz całej strony (sekcja 21 style.css). */
+    html[data-theme-switch] :is(.auth-panel, .auth-card__top, .auth-tab.is-active) {
+        view-transition-name: none;
+    }
+}
+
+/* Ograniczony ruch: komunikaty i ikony tylko się przenikają. */
+@media (prefers-reduced-motion: reduce) {
+    .auth-alert,
+    .auth-error,
+    .auth-available,
+    .auth-available[data-state="free"] .ms {
+        @starting-style {
+            transform: none;
+        }
+    }
+
+    .auth-chip__check {
+        transform: none;
+    }
+
+    .auth-verify__icon--sent,
+    .auth-verify__icon--sent .ms {
+        animation-name: fx-fade;
+    }
+
+    [data-send-state="sending"] [type="submit"]::after {
+        animation-duration: 1400ms;
+    }
 }
 
 /* Responsywność */
@@ -745,8 +911,18 @@
         border-radius: 0;
     }
 
+    /* Logo, język i motyw w jednym rzędzie od 360 px. */
     .auth-card__top {
-        gap: 16px 12px;
+        gap: 16px 8px;
+    }
+
+    .auth-logo {
+        gap: 0.375rem;
+    }
+
+    .auth-logo .brand__name {
+        font-size: 18px;
+        letter-spacing: 0.03em;
     }
 
     .auth-tab {

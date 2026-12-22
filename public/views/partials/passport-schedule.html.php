@@ -25,7 +25,7 @@ $taskCount = array_sum(array_map(static fn (array $day): int => count($day['task
                 </h3>
                 <ul class="passport-schedule__tasks">
                     <?php foreach ($day['tasks'] as $task): ?>
-                        <li class="passport-schedule__task<?= $task['done'] ? ' is-done' : '' ?>">
+                        <li class="passport-schedule__task<?= $task['done'] ? ' is-done' : '' ?>" data-task-id="<?= $e($task['id']) ?>">
                             <form action="/schedule/tasks/done" method="POST" class="passport-schedule__form" data-tree-task>
                                 <?php include __DIR__ . '/csrf.html.php'; ?>
                                 <input type="hidden" name="id" value="<?= $e($task['id']) ?>">

@@ -12,11 +12,81 @@
 
     const doc = document;
 
+    /** Położenie względem sekcji zdjęć, więc zmiana wysokości sekcji nad nią (np. nowy wynik skanu) nie liczy się jako ruch. */
+    function offsetInPhotos(element) {
+        const origin = doc.querySelector('[data-photos]').getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+
+        return { x: box.left - origin.left, y: box.top - origin.top };
+    }
+
+    /** Wejście nowego elementu; klasa znika po animacji, bo jej ostatnia klatka blokuje późniejsze przejścia (np. usuwanie). */
+    function enter(element) {
+        element.classList.add('fx-in');
+        element.addEventListener('animationend', () => element.classList.remove('fx-in'), { once: true });
+    }
+
+    /**
+     * Wykonuje `change` (podmianę sekcji albo usunięcie miniatury): nowe zdjęcia i zadania wchodzą (`fx-in`), a pozostałe
+     * miniatury i to, co pod nimi (`data-glide`), dojeżdżają na nowe miejsce. Znane miniatury zostają tymi samymi
+     * elementami, więc obrazy nie wczytują się od nowa.
+     */
+    function rearrange(change) {
+        const known = new Map([...doc.querySelectorAll('[data-glide]')]
+            .map((element) => [element.dataset.glide, { element, from: offsetInPhotos(element) }]));
+        const tasks = new Set([...doc.querySelectorAll('[data-task-id]')].map((task) => task.dataset.taskId));
+
+        change();
+
+        doc.querySelectorAll('[data-task-id]').forEach((task) => {
+            if (!tasks.has(task.dataset.taskId)) {
+                enter(task);
+            }
+        });
+
+        const staying = [];
+        doc.querySelectorAll('[data-glide]').forEach((element) => {
+            const entry = known.get(element.dataset.glide);
+            if (!entry) {
+                enter(element);
+                return;
+            }
+            if (entry.element !== element) {
+                entry.element.classList.remove('fx-in');
+                element.replaceWith(entry.element);
+            }
+            staying.push(entry);
+        });
+
+        if (K.reduceMotion) {
+            return;
+        }
+
+        // Trwający dojazd do tego samego miejsca biegnie dalej; gdy cel się zmienił, nowy rusza stamtąd, gdzie element był widoczny.
+        const moved = staying.filter(({ element, from }) => {
+            const now = offsetInPhotos(element);
+            return Math.abs(from.x - now.x) >= 1 || Math.abs(from.y - now.y) >= 1;
+        });
+        moved.forEach(({ element }) => element.getAnimations().forEach((animation) => animation.id === 'glide' && animation.cancel()));
+        const easing = getComputedStyle(doc.documentElement).getPropertyValue('--ease-in-out');
+        moved
+            .map(({ element, from }) => ({ element, from, to: offsetInPhotos(element) }))
+            .forEach(({ element, from, to }) => element.animate(
+                { translate: [`${from.x - to.x}px ${from.y - to.y}px`, '0px 0px'] },
+                { duration: 240, easing, id: 'glide' },
+            ));
+    }
+
+    let photoTicket = 0;
+
     async function refreshPhotos() {
+        const mine = ++photoTicket;
         try {
             const next = await K.fetchDocument(location.href);
-            K.swap(next, ['[data-photos]']);
-            K.play(doc.querySelector('[data-photos] .passport-photos__item'), 'fx-in');
+            // Starsza odpowiedź mogłaby przywrócić zdjęcie usunięte w międzyczasie.
+            if (mine === photoTicket) {
+                rearrange(() => K.swap(next, ['[data-photos]']));
+            }
         } catch {
             /* odświeżenie jest opcjonalne */
         }
@@ -69,7 +139,7 @@
         event.preventDefault();
         const item = form.closest('.passport-photos__item');
         item?.classList.add('is-removing');
-        const [result] = await Promise.all([K.post(form), K.sleep(K.reduceMotion ? 0 : 220)]);
+        const [result] = await Promise.all([K.post(form), K.sleep(200)]);
 
         if (!result.ok) {
             item?.classList.remove('is-removing');
@@ -78,19 +148,16 @@
         }
 
         K.toast(result.data.message, 'info');
+        // Ostatnie zdjęcie znika razem z podmianą sekcji na komunikat o pustej galerii.
+        if (item?.nextElementSibling || item?.previousElementSibling) {
+            rearrange(() => item.remove());
+        }
         await refreshPhotos();
     });
 
-    // Harmonogram okazu: odhaczanie zadania zapisuje od razu, a odświeżenie sekcji pokazuje stan z serwera
-    async function refreshSchedule() {
-        try {
-            const next = await K.fetchDocument(location.pathname);
-            K.swap(next, ['[data-tree-schedule]']);
-        } catch {
-            location.reload();
-        }
-    }
-
+    // Harmonogram okazu: odhaczone zadanie zmienia wygląd od razu, a gdy najnowszy zapis się nie uda, wraca do stanu
+    // zapisanego na serwerze (`defaultChecked`).
+    const taskSaves = new WeakMap();
     doc.addEventListener('change', (event) => {
         if (event.target.matches?.('.passport-schedule__check')) {
             event.target.form.requestSubmit();
@@ -104,19 +171,37 @@
         }
         event.preventDefault();
 
+        const task = form.closest('[data-task-id]');
+        const checkbox = form.querySelector('.passport-schedule__check');
+        const done = checkbox.checked;
+        task.classList.toggle('is-done', done);
+
+        const saves = taskSaves.get(form) ?? { latest: 0, saved: 0, failed: false };
+        taskSaves.set(form, saves);
+        const number = ++saves.latest;
+        saves.failed = false;
+
         const result = await K.post(form);
-        if (!result.ok) {
+        if (result.ok && number > saves.saved) {
+            saves.saved = number;
+            checkbox.defaultChecked = done;
+        } else if (!result.ok && number === saves.latest) {
+            saves.failed = true;
             K.toast(result.data.message ?? K.t('collection.taskFailed'), 'error');
         }
-        await refreshSchedule();
+
+        // Także gdy starszy zapis udał się dopiero po błędzie najnowszego.
+        if (saves.failed) {
+            checkbox.checked = checkbox.defaultChecked;
+            task.classList.toggle('is-done', checkbox.checked);
+        }
     });
 
     // Skan kondycji: nowe zdjęcie (wybór pliku od razu skanuje) albo zdjęcie już dodane do karty
     async function refreshScan() {
         try {
             const next = await K.fetchDocument(location.pathname);
-            K.swap(next, ['[data-passport-scan]', '[data-photos]', '[data-tree-schedule]']);
-            K.play(doc.querySelector('[data-passport-scan] .passport-scan__result'), 'fx-in');
+            rearrange(() => K.swap(next, ['[data-passport-scan]', '[data-photos]', '[data-tree-schedule]']));
         } catch {
             location.reload();
         }
@@ -178,7 +263,9 @@
 
         K.toast(result.data.message, 'success');
         await refreshScan();
-        doc.querySelector('[data-passport-scan] .passport-scan__result')?.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
+        const fresh = doc.querySelector('[data-passport-scan] .passport-scan__result');
+        fresh?.classList.add('is-new');
+        fresh?.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
     });
 
     doc.addEventListener('submit', async (event) => {
@@ -199,6 +286,10 @@
         }
         K.toast(result.data.message, 'success');
         await refreshScan();
+        const scheduled = doc.querySelector('[data-passport-scan] .passport-scan__schedule.is-done');
+        if (scheduled) {
+            enter(scheduled);
+        }
     });
 
     // Drukowanie i udostępnianie

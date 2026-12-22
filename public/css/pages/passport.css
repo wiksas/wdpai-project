@@ -22,7 +22,11 @@
     font-size: 15px;
     font-weight: 500;
     color: var(--c-primary);
-    transition: color var(--transition);
+    transition: color var(--transition), transform var(--press);
+}
+
+.passport-toolbar__back:active {
+    transform: scale(0.97);
 }
 
 .passport-toolbar__back .ms {
@@ -324,11 +328,11 @@
 
 .passport-meter__bar {
     display: block;
-    width: var(--value, 0%);
+    width: 100%;
+    translate: calc(var(--value, 0%) - 100%) 0;
     height: 100%;
     background-color: var(--c-secondary);
     border-radius: inherit;
-    transition: width 600ms ease;
 }
 
 .passport-meter--low .passport-meter__bar {
@@ -374,6 +378,70 @@
 .passport-water__button:disabled {
     opacity: 0.6;
     cursor: progress;
+}
+
+/* Trwająca praca (`is-busy` ustawiają collection.js i specimen.js): pierścień w miejscu ikony, napis zostaje czytelny.
+   Zapisane podlanie (`is-done`): w tym samym miejscu ptaszek. */
+.passport-water__button:is(.is-busy, .is-done) .ms,
+.passport-upload__label.is-busy .ms {
+    position: relative;
+    color: transparent;
+}
+
+.passport-water__button.is-busy .ms::after,
+.passport-upload__label.is-busy .ms::after {
+    --spin: var(--c-primary);
+    content: "";
+    position: absolute;
+    top: calc(50% - 8px);
+    left: calc(50% - 8px);
+    width: 16px;
+    height: 16px;
+    border: 2px solid color-mix(in srgb, var(--spin) 30%, transparent);
+    border-top-color: var(--spin);
+    border-radius: 50%;
+    /* Szybki zapis kończy się, zanim pierścień się pokaże, więc przycisk nie miga. */
+    animation: fx-spin 700ms linear infinite, fx-fade 120ms var(--ease-out) 120ms backwards;
+}
+
+.passport-water__button.is-busy .ms::after {
+    --spin: var(--c-on-tertiary);
+}
+
+.passport-water__button.is-done {
+    color: var(--c-on-secondary-container);
+    background-color: var(--c-secondary-container);
+    opacity: 1;
+}
+
+.passport-water__button.is-done .ms::after {
+    content: "check";
+    position: absolute;
+    inset: 0;
+    color: var(--c-on-secondary-container);
+}
+
+/* Po podmianie karty nowy przycisk (już aktywny) pokazuje gotowy ptaszek, więc rysuje się on tylko raz. */
+.passport-water__button.is-done:disabled .ms::after {
+    animation: passport-check 240ms var(--ease-out);
+}
+
+@keyframes passport-check {
+    from {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .passport-water__button.is-busy .ms::after,
+    .passport-upload__label.is-busy .ms::after {
+        animation-duration: 2s, 120ms;
+    }
+
+    .passport-water__button.is-done:disabled .ms::after {
+        animation-name: fx-fade;
+    }
 }
 
 .passport-care {
@@ -574,6 +642,40 @@
     color: var(--c-on-surface);
 }
 
+/* Rozwijane bloki: treść wysuwa się spod przycisku. Bez wsparcia dla `interpolate-size` otwierają się od razu. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .passport-remove__box,
+    .passport-sensor__remove,
+    .passport-sensor__buy {
+        interpolate-size: allow-keywords;
+    }
+
+    :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)::details-content {
+        display: flow-root;
+        block-size: 0;
+        opacity: 0;
+        /* Zapas na obrys fokusu przycisków przy krawędzi. */
+        overflow: clip;
+        overflow-clip-margin: 6px;
+        transition: block-size 160ms var(--ease-out), opacity 160ms var(--ease-out), content-visibility 160ms allow-discrete;
+    }
+
+    :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+        transition-duration: 220ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)::details-content {
+            transition-property: opacity, content-visibility;
+            transition-duration: 160ms;
+            transition-behavior: allow-discrete;
+            block-size: auto;
+        }
+    }
+}
+
 .passport-empty {
     padding: 1.25rem;
     font-size: 14px;
@@ -733,12 +835,24 @@
     overflow: clip;
     border-radius: var(--radius-md);
     background-color: var(--c-surface-high);
-    transition: opacity 220ms ease, transform 220ms ease;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+/* Wciśnięcie zdjęcia (otwiera podgląd); przyciski na miniaturze mają własną reakcję. */
+.passport-photos__item:has(a.passport-photos__link:active) {
+    transform: scale(0.98);
 }
 
 .passport-photos__item.is-removing {
     opacity: 0;
+    pointer-events: none;
     transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .passport-photos__item.is-removing {
+        transform: none;
+    }
 }
 
 .passport-photos__link {
@@ -807,7 +921,12 @@
     font-size: 18px;
     background-color: rgba(0, 0, 0, 0.6);
     border-radius: var(--radius-full);
-    transition: background-color var(--transition);
+    transition: background-color var(--transition), transform var(--press);
+}
+
+.passport-photos__remove button:active .ms,
+.passport-photos__scan button:active .ms {
+    transform: scale(0.95);
 }
 
 .passport-photos__remove button:hover .ms {
@@ -847,7 +966,7 @@
     font-size: 18px;
     background-color: rgba(0, 0, 0, 0.6);
     border-radius: var(--radius-full);
-    transition: background-color var(--transition);
+    transition: background-color var(--transition), transform var(--press);
 }
 
 .passport-photos__scan button:hover .ms {
@@ -929,6 +1048,11 @@
     width: 20px;
     height: 20px;
     accent-color: var(--c-primary);
+    transition: transform var(--press);
+}
+
+.passport-schedule__hit:active .passport-schedule__check {
+    transform: scale(0.9);
 }
 
 .passport-schedule__body {
@@ -960,6 +1084,8 @@
     font-weight: 500;
     line-height: 1.4;
     color: var(--c-on-surface);
+    text-decoration-color: transparent;
+    transition: color var(--transition), text-decoration-color var(--transition);
 }
 
 .passport-schedule__text {
@@ -971,7 +1097,7 @@
 
 .passport-schedule__task.is-done .passport-schedule__title {
     color: var(--c-on-surface-variant);
-    text-decoration: line-through;
+    text-decoration: line-through var(--c-on-surface-variant);
 }
 
 .js .passport-schedule__save {
@@ -1189,6 +1315,20 @@
     color: var(--c-on-surface);
     background-color: var(--c-secondary-container);
     border-radius: var(--radius-md);
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .passport-scan__status {
+        @starting-style {
+            transform: none;
+        }
+    }
 }
 
 .passport-scan__result {
@@ -1200,6 +1340,23 @@
     background-color: var(--c-surface-low);
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-md);
+}
+
+/* Nowy wynik skanu (`is-new` ustawia specimen.js): karta się pojawia, a jej treść wchodzi po kolei. */
+.passport-scan__result.is-new {
+    animation: fx-fade 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .passport-scan__result.is-new > * {
+        animation: fx-in 280ms var(--ease-out) backwards;
+    }
+
+    .passport-scan__result.is-new > :nth-child(2) { animation-delay: 40ms; }
+    .passport-scan__result.is-new > :nth-child(3) { animation-delay: 80ms; }
+    .passport-scan__result.is-new > :nth-child(4) { animation-delay: 110ms; }
+    .passport-scan__result.is-new > :nth-child(5) { animation-delay: 140ms; }
+    .passport-scan__result.is-new > :nth-child(n + 6) { animation-delay: 170ms; }
 }
 
 .passport-scan__when,
@@ -1562,17 +1719,10 @@ label.passport-upload__label:has(+ input:focus-visible) {
     }
 }
 
-/* Animacje sterowane przewijaniem: wejście sekcji prowadzi wzrok w dół */
-@media (prefers-reduced-motion: no-preference) {
+/* Animacje sterowane przewijaniem: historia i zdjęcia prowadzą wzrok w dół. Zdjęcie okazu i metryka są widoczne od wejścia,
+   a „Stan na dziś” z odczytami i główną akcją stoi w miejscu. Tylko na ekranie: wydruk zatrzymałby je w połowie. */
+@media screen and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-        .passport-hero,
-        .passport-specs,
-        .passport-status {
-            animation: var(--sd-reveal);
-            animation-timeline: view();
-            animation-range: var(--sd-range);
-        }
-
         /* Wpisy historii wsuwają się z lewej, wzdłuż osi. */
         .passport-entry {
             animation: var(--sd-reveal-left);
@@ -1592,16 +1742,8 @@ label.passport-upload__label:has(+ input:focus-visible) {
             animation-range: entry 10% cover 55%;
         }
 
-        .passport-meter__bar {
-            transform-origin: 0 50%;
-            animation: var(--sd-grow);
-            animation-timeline: view();
-            animation-range: cover 0% cover 34vh;
-        }
-
         /* Prawa kolumna wsuwa się z prawej (tylko układ dwukolumnowy). */
         @media (min-width: 1025px) {
-            .passport-advice,
             .passport-photos {
                 animation: var(--sd-reveal-right);
                 animation-timeline: view();

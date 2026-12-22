@@ -125,7 +125,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
         </div>
     </div>
 
-    <?php /* Stanowisko: obie współrzędne albo żadna. Przycisk lokalizacji pokazuje tree-new.js (bez JS pola wpisuje się ręcznie). */ ?>
+    <?php /* Stanowisko: obie współrzędne albo żadna. Przycisk lokalizacji widać tylko z JS (bez JS pola wpisuje się ręcznie). */ ?>
     <fieldset class="treeform-location" aria-describedby="tree-location-hint">
         <legend class="field__label"><?= $t('collection.form.location') ?> <?= $optional ?></legend>
         <p class="treeform-hint" id="tree-location-hint"><?= $t('collection.form.locationHint') ?></p>
@@ -141,7 +141,7 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
                 <?= $fieldError('longitude', 'tree-lng') ?>
             </div>
         </div>
-        <div class="treeform-locate" data-locate hidden>
+        <div class="treeform-locate" data-locate>
             <button type="button" class="btn btn--secondary" data-locate-button>
                 <span class="ms" aria-hidden="true">my_location</span>
                 <?= $t('collection.form.locate') ?>
@@ -151,9 +151,24 @@ $invalid = static fn (string $field, string $id): string => isset($errors[$field
     </fieldset>
 
     <div class="field">
-        <label class="field__label" for="tree-photo"><?= $editTree === null ? $label('photo') : $t('collection.form.newPhoto') ?> <?= $optional ?></label>
-        <input class="input treeform-file" type="file" id="tree-photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="tree-photo-hint<?= isset($errors['photo']) ? ' tree-photo-error' : '' ?>"<?= isset($errors['photo']) ? ' aria-invalid="true"' : '' ?> data-tree-photo>
-        <p class="treeform-hint" id="tree-photo-hint"><?= $t('collection.form.photoHint') ?> <?= $t($editTree === null ? 'collection.form.photoHintNew' : 'collection.form.photoHintEdit') ?></p>
+        <label class="field__label" for="tree-photo" id="tree-photo-label"><?= $editTree === null ? $label('photo') : $t('collection.form.newPhoto') ?> <?= $optional ?></label>
+        <?php /* Ramka ma stałe miejsce: podgląd z tree-new.js nakłada się na obecne zdjęcie (albo ikonę) i nic nie przesuwa. */ ?>
+        <div class="treeform-photo<?= $editTree === null ? ' treeform-photo--new' : '' ?>" data-photo>
+            <div class="treeform-photo__slot">
+                <label class="treeform-photo__frame" for="tree-photo" data-photo-frame data-preview-alt="<?= $t('clinic.scanner.previewAlt') ?>">
+                    <?php if ($editTree === null): ?>
+                        <span class="ms" aria-hidden="true">add_photo_alternate</span>
+                    <?php else: ?>
+                        <img src="<?= $e($editTree['image']) ?>" alt="<?= $t('collection.specimen.photos.photoLabel', ['name' => $editTree['name']]) ?>" width="112" height="112">
+                    <?php endif; ?>
+                </label>
+                <button type="button" class="treeform-photo__remove" aria-label="<?= $t('collection.specimen.photos.deletePhoto') ?>" data-photo-remove>
+                    <span class="ms" aria-hidden="true">delete</span>
+                </button>
+            </div>
+            <input class="input treeform-file" type="file" id="tree-photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="tree-photo-label" aria-describedby="tree-photo-hint<?= isset($errors['photo']) ? ' tree-photo-error' : '' ?>"<?= isset($errors['photo']) ? ' aria-invalid="true"' : '' ?> data-tree-photo>
+            <p class="treeform-hint" id="tree-photo-hint"><?= $t('collection.form.photoHint') ?> <?= $t($editTree === null ? 'collection.form.photoHintNew' : 'collection.form.photoHintEdit') ?></p>
+        </div>
         <?= $fieldError('photo', 'tree-photo') ?>
     </div>
 

@@ -62,7 +62,7 @@ foreach (['/images/wiring-copper-branch-2.jpg', '/images/bonsai-table-scissors.j
                 <input type="checkbox" checked>
                 <?= $t('studio.styles.toggle') ?>
             </label>
-            <?php include __DIR__ . '/partials/studio-diagram.html.php'; ?>
+            <div class="studio-detail__stage"><?php include __DIR__ . '/partials/studio-diagram.html.php'; ?></div>
             <figcaption class="studio-detail__caption">
                 <?= $t('studio.styles.caption', ['balance' => $style['balance'], 'note' => $style['note']]) ?>
             </figcaption>
@@ -191,7 +191,7 @@ foreach (['/images/wiring-copper-branch-2.jpg', '/images/bonsai-table-scissors.j
                     <label for="studio-diameter" class="studio-label"><?= $t('studio.wiring.diameter') ?></label>
                     <output for="studio-diameter" class="studio-range__value" data-wire-output>12.0 mm</output>
                 </div>
-                <input class="studio-range__input" type="range" id="studio-diameter" name="diameter" min="2" max="35" step="0.5" value="12" style="--value: 30%" data-wire-diameter>
+                <input class="studio-range__input" type="range" id="studio-diameter" name="diameter" min="2" max="35" step="0.5" value="12" data-wire-diameter>
                 <div class="studio-range__scale" aria-hidden="true">
                     <span><?= $t('studio.wiring.scale_min') ?></span>
                     <span><?= $t('studio.wiring.scale_max') ?></span>
@@ -247,7 +247,7 @@ foreach (['/images/wiring-copper-branch-2.jpg', '/images/bonsai-table-scissors.j
                     <label for="studio-angle" class="studio-label"><?= $t('studio.wiring.angle_label') ?></label>
                     <output for="studio-angle" class="studio-range__value" data-angle-output>45°</output>
                 </div>
-                <input class="studio-range__input" type="range" id="studio-angle" name="angle" min="15" max="75" step="1" value="45" style="--value: 50%" data-angle-input>
+                <input class="studio-range__input" type="range" id="studio-angle" name="angle" min="15" max="75" step="1" value="45" data-angle-input>
                 <div class="studio-range__scale" aria-hidden="true">
                     <span><?= $t('studio.wiring.scale_tight') ?></span>
                     <span>45°</span>
