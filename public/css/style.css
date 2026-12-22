@@ -48,7 +48,6 @@
     /* Papier washi (jasny) i tusz sumi (ciemny): powierzchnie i tekst. Nocne powierzchnie to sumi rozjaśniane stopniami,
        prawie bez nasycenia: zieleń zostaje w akcentach. Karta (lowest) jest jaśniejsza od tła, żeby zachować „uniesienie”. */
     --c-surface: light-dark(var(--p-paper), var(--p-sumi));
-    --c-surface-bright: light-dark(#fcf9f5, #181916);
     --c-surface-lowest: light-dark(var(--p-white), #1d1e1b);
     --c-surface-low: light-dark(#f5f3ee, #191a17);
     --c-surface-container: light-dark(#f0eee9, #252622);
@@ -95,7 +94,6 @@
     --radius-full: 999px;
 
     /* Cień tylko dla warstw nad treścią (menu, panel powiadomień, toast, okno). Karty leżą płasko. */
-    --shadow-sm: 0 1px 2px light-dark(rgba(27, 28, 25, 0.06), rgba(0, 0, 0, 0.4));
     --shadow-md: 0 4px 24px light-dark(rgba(27, 28, 25, 0.06), rgba(0, 0, 0, 0.45));
     --shadow-lg: 0 24px 48px light-dark(color-mix(in srgb, var(--p-ink) 14%, transparent), rgba(0, 0, 0, 0.55));
 
@@ -260,7 +258,6 @@ input[type="range"],
     background-color: var(--c-primary);
     color: var(--c-on-primary);
     font-weight: 500;
-    text-decoration: none;
     transform: translateY(calc(-100% - 24px));
 }
 
@@ -269,10 +266,6 @@ input[type="range"],
 }
 
 /* 3. Typografia pomocnicza */
-.serif {
-    font-family: var(--font-serif);
-}
-
 /* Kicker nad tytułem sekcji: zwykła wielkość liter, kolor mchu. Bez wersalików z rozstrzeleniem. */
 .eyebrow {
     display: inline-flex;
@@ -282,14 +275,6 @@ input[type="range"],
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--c-secondary);
-}
-
-.eyebrow--muted {
-    color: var(--c-on-surface-variant);
-}
-
-.eyebrow--green {
     color: var(--c-secondary);
 }
 
@@ -310,24 +295,10 @@ input[type="range"],
     color: var(--c-secondary);
 }
 
-.section-title {
-    font-size: 40px;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-}
-
 .lead {
     font-size: 18px;
     line-height: 1.7;
     color: var(--c-on-surface-variant);
-}
-
-.muted {
-    color: var(--c-on-surface-variant);
-}
-
-.text-terra {
-    color: var(--c-tertiary);
 }
 
 /* 4. Ikony (Material Symbols Outlined) */
@@ -351,10 +322,6 @@ input[type="range"],
     font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
     -webkit-font-smoothing: antialiased;
     user-select: none;
-}
-
-.ms--fill {
-    font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
 /* 5. Układ */
@@ -381,10 +348,6 @@ input[type="range"],
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
     transition: background-color var(--transition), color var(--transition), border-color var(--transition), opacity var(--transition), transform var(--press);
-}
-
-.btn .ms {
-    font-size: 20px;
 }
 
 .btn:active:not(:disabled, [aria-disabled="true"]) {
@@ -439,7 +402,6 @@ input[type="range"],
 }
 
 .btn--ghost {
-    background-color: transparent;
     color: var(--c-primary);
 }
 
@@ -510,11 +472,9 @@ input[type="range"],
     width: 60px;
     height: 44px;
     border-radius: var(--radius-full);
-    cursor: pointer;
 }
 
 .theme-toggle__scene {
-    display: block;
     width: 60px;
     height: 32px;
     overflow: hidden;
@@ -594,7 +554,6 @@ input[type="range"],
     grid-auto-columns: minmax(44px, 1fr);
     grid-auto-flow: column;
     gap: 2px;
-    padding: 0;
     background-color: var(--c-surface-container);
     border-radius: var(--radius-md);
 }
@@ -648,73 +607,33 @@ input[type="range"],
     }
 }
 
-.icon-button--dark {
-    background-color: var(--c-primary);
-    color: var(--c-on-primary);
-    border-radius: var(--radius-lg);
-}
-
-.icon-button--dark:hover {
-    background-color: var(--c-primary-hover);
-}
-
-/* 7. Etykiety: badge (kanciaste) i pill (zaokrąglone), tylko dla realnego stanu */
-.badge,
-.pill {
+/* 7. Etykiety: badge i kropka, tylko dla realnego stanu */
+.badge {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
     font-family: var(--font-sans);
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.3;
     white-space: nowrap;
-}
-
-.badge {
-    padding: 0.25rem 0.5rem;
-    font-size: 12px;
     border-radius: var(--radius-xs);
 }
 
-.pill {
-    padding: 0.3rem 0.75rem;
-    font-size: 13px;
-    border-radius: var(--radius-full);
-}
-
-.badge .ms,
-.pill .ms {
-    font-size: 16px;
-}
-
-.badge--neutral,
-.pill--neutral {
+.badge--neutral {
     background-color: var(--c-surface-container);
     color: var(--c-on-surface);
 }
 
-.badge--green,
-.pill--green {
+.badge--green {
     background-color: var(--c-secondary-container);
     color: var(--c-on-secondary-container);
 }
 
-.badge--terra,
-.pill--terra {
+.badge--terra {
     background-color: var(--c-tertiary-container);
     color: var(--c-on-tertiary-container);
-}
-
-.badge--dark,
-.pill--dark {
-    background-color: var(--c-primary);
-    color: var(--c-on-primary);
-}
-
-.badge--solid-terra,
-.pill--solid-terra {
-    background-color: var(--c-tertiary);
-    color: var(--c-on-tertiary);
 }
 
 .dot {
@@ -732,66 +651,6 @@ input[type="range"],
 
 .dot--green {
     background-color: var(--c-secondary);
-}
-
-.dot--dark {
-    background-color: var(--c-primary);
-}
-
-/* 8. Karty, panele, kafelki ikon */
-.card {
-    background-color: var(--c-surface-lowest);
-    border: 1px solid var(--c-divider);
-    border-radius: var(--radius-lg);
-}
-
-.panel {
-    background-color: var(--c-surface-low);
-    border-radius: var(--radius-lg);
-}
-
-.panel--container {
-    background-color: var(--c-surface-container);
-}
-
-.icon-tile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    border-radius: var(--radius-sm);
-    background-color: var(--c-surface-high);
-    color: var(--c-primary);
-}
-
-.icon-tile .ms {
-    font-size: 24px;
-}
-
-.icon-tile--sm {
-    width: 40px;
-    height: 40px;
-}
-
-.icon-tile--terra {
-    background-color: var(--c-tertiary-container);
-    color: var(--c-tertiary);
-}
-
-.icon-tile--green {
-    background-color: var(--c-secondary-container);
-    color: var(--c-primary);
-}
-
-.icon-tile--dark {
-    background-color: var(--c-primary);
-    color: var(--c-on-primary);
-}
-
-.icon-tile--light {
-    background-color: var(--c-surface-lowest);
 }
 
 /* 9. Paski postępu */
@@ -825,10 +684,6 @@ input[type="range"],
 
 .progress__bar--terra {
     background-color: var(--c-tertiary);
-}
-
-.progress__bar--bright {
-    background-color: var(--c-tertiary-bright);
 }
 
 /* 10. Formularze */
@@ -983,17 +838,18 @@ input[type="range"],
 }
 
 .brand__glyph {
-    display: block;
     width: 100%;
     height: 100%;
 }
 
-/* Znak: barwy z tokenów rysunków (sekcja 1), więc korona, pień i donica zmieniają się razem z motywem. */
-.logo-bark {
+/* Znak (i drzewko w drodze słońca, sekcja 11b): barwy z tokenów rysunków (sekcja 1), więc korona, pień i donica zmieniają się razem z motywem. */
+.logo-bark,
+.season-arc__bark {
     fill: var(--c-bark);
 }
 
-.logo-crown {
+.logo-crown,
+.season-arc__crown {
     fill: var(--c-needle);
 }
 
@@ -1001,7 +857,8 @@ input[type="range"],
     fill: var(--c-needle-sunlit);
 }
 
-.logo-sun {
+.logo-sun,
+.season-arc__sun {
     fill: var(--c-sun);
 }
 
@@ -1010,7 +867,8 @@ input[type="range"],
     opacity: 0.3;
 }
 
-.logo-pot {
+.logo-pot,
+.season-arc__pot {
     fill: var(--c-pot);
 }
 
@@ -1037,7 +895,6 @@ input[type="range"],
 /* Droga słońca przez rok (partials/season-arc): barwy znaku marki i przełącznika motywu. */
 .season-arc {
     width: 100%;
-    height: auto;
 }
 
 .season-arc__ground {
@@ -1058,10 +915,6 @@ input[type="range"],
     fill: var(--c-primary);
 }
 
-.season-arc__sun {
-    fill: var(--c-sun);
-}
-
 /* Poświata słońca i obrączka wokół kropki nowej pory: widoczne tylko w ruchu (schedule.js). */
 .season-arc__glow {
     opacity: 0;
@@ -1072,18 +925,6 @@ input[type="range"],
     stroke: var(--c-sun);
     stroke-width: 2;
     opacity: 0;
-}
-
-.season-arc__bark {
-    fill: var(--c-bark);
-}
-
-.season-arc__crown {
-    fill: var(--c-needle);
-}
-
-.season-arc__pot {
-    fill: var(--c-pot);
 }
 
 .season-arc__label {
@@ -1191,8 +1032,6 @@ input[type="range"],
 
 /* Stała szerokość mieści dłuższą wersję językową („Zarejestruj się”), więc przyciski nie skaczą po zmianie PL / EN. */
 .site-header__auth .btn {
-    justify-content: center;
-    min-height: 44px;
     padding-inline: 0.75rem;
     font-size: 14px;
     white-space: nowrap;
@@ -1261,6 +1100,7 @@ input[type="range"],
 }
 
 .user-chip__chevron {
+    color: var(--c-on-surface-variant);
     transition: transform var(--transition);
 }
 
@@ -1277,7 +1117,6 @@ input[type="range"],
 .user-menu__name {
     font-size: 14px;
     font-weight: 600;
-    color: var(--c-on-surface);
 }
 
 .user-menu__email {
@@ -1335,15 +1174,10 @@ input[type="range"],
     white-space: nowrap;
     font-size: 13px;
     font-weight: 600;
-    color: var(--c-on-surface);
 }
 
 .user-chip__role {
     font-size: 12px;
-    color: var(--c-on-surface-variant);
-}
-
-.user-chip__chevron {
     color: var(--c-on-surface-variant);
 }
 
@@ -1396,7 +1230,6 @@ input[type="range"],
     flex-direction: column;
     gap: 0.25rem;
     font-size: 15px;
-    color: var(--c-on-surface);
 }
 
 .site-footer__links a {
@@ -1504,7 +1337,6 @@ input[type="range"],
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--c-on-surface-variant);
 }
 
 .status-card__alert.is-urgent {
@@ -1575,7 +1407,6 @@ input[type="range"],
     display: block;
     font-size: 14px;
     font-weight: 500;
-    color: var(--c-on-surface);
 }
 
 .app-user__plan {
@@ -1631,9 +1462,7 @@ input[type="range"],
     color: var(--c-on-surface);
 }
 
-.search-panel[hidden],
-.search-panel__status[hidden],
-.search-panel__total[hidden] {
+.search-panel__status[hidden] {
     display: none;
 }
 
@@ -1676,14 +1505,8 @@ input[type="range"],
     width: 100%;
     min-height: 44px;
     padding: 0.5rem 0.625rem;
-    font: inherit;
     text-align: left;
-    color: var(--c-on-surface);
-    text-decoration: none;
-    background: transparent;
-    border: 0;
     border-radius: var(--radius-md);
-    cursor: pointer;
 }
 
 .search-option:hover {
@@ -1770,11 +1593,6 @@ input[type="range"],
     font-size: 14px;
     font-style: normal;
     color: inherit;
-}
-
-.search-option--all .ms,
-.search-option--retry .ms {
-    font-size: 20px;
 }
 
 .app-topbar__actions {
@@ -1999,10 +1817,6 @@ input[type="range"],
         min-height: 44px;
     }
 
-    .app-topbar__actions {
-        gap: 0.5rem;
-    }
-
     .app-topbar--back {
         gap: 0.5rem;
         padding-left: 0.5rem;
@@ -2018,7 +1832,6 @@ input[type="range"],
         justify-content: center;
         width: 44px;
         height: 44px;
-        color: var(--c-on-surface);
     }
 
     .app-topbar__back .ms {
@@ -2045,10 +1858,6 @@ input[type="range"],
 
     .app-content {
         padding-inline: 1.25rem;
-    }
-
-    .section-title {
-        font-size: 30px;
     }
 
     .site-footer {
@@ -2135,7 +1944,6 @@ input[type="range"],
             /* Opóźnione warianty dla kolejnych elementów rzędu (efekt kaskady). */
             --sd-range-2: cover 2vh cover 44vh;
             --sd-range-3: cover 4vh cover 48vh;
-            --sd-range-4: cover 6vh cover 52vh;
         }
 
         /* Aplikacja po zalogowaniu to narzędzie: treść, którą się czyta i klika, przesuwa się krócej i szybciej staje. */
@@ -2146,7 +1954,6 @@ input[type="range"],
             --sd-range: cover 0% cover 22vh;
             --sd-range-2: cover 1vh cover 24vh;
             --sd-range-3: cover 2vh cover 26vh;
-            --sd-range-4: cover 3vh cover 28vh;
         }
 
         /* Odsłanianie tylko ruchem, bez przenikania: półprzezroczysty tekst w dolnej części ekranu
@@ -2230,13 +2037,6 @@ input[type="range"],
     }
 
     @supports (animation-timeline: view()) {
-        .card,
-        .panel {
-            animation: var(--sd-reveal);
-            animation-timeline: view();
-            animation-range: var(--sd-range);
-        }
-
         /* Stopka jest ostatnia i nie wjedzie wyżej, więc odsłania się do pełnego wejścia na ekran. */
         .site-footer__about,
         .site-footer__nav {
@@ -2267,7 +2067,6 @@ input[type="range"],
     @supports (animation-timeline: view()) {
         :root {
             --sd-reveal-right: sd-reveal-right linear both;
-            --sd-grow: sd-grow-x linear both;
             --sd-layer: sd-layer linear both;
             --sd-pan: sd-pan-y linear both;
             --sd-draw: sd-draw-y linear both;
@@ -2277,16 +2076,6 @@ input[type="range"],
         @keyframes sd-reveal-right {
             from {
                 transform: translateX(var(--sd-side, 20px));
-            }
-
-            to {
-                transform: none;
-            }
-        }
-
-        @keyframes sd-grow-x {
-            from {
-                transform: scaleX(0);
             }
 
             to {
@@ -2441,9 +2230,7 @@ input[type="range"],
 }
 
 .notif__trigger {
-    position: relative;
     list-style: none;
-    cursor: pointer;
 }
 
 .notif__trigger::-webkit-details-marker {
@@ -2469,10 +2256,6 @@ input[type="range"],
     background-color: var(--c-tertiary);
     border-radius: var(--radius-full);
     box-shadow: 0 0 0 2px var(--c-surface);
-}
-
-.notif__badge[hidden] {
-    display: none;
 }
 
 .notif__panel {
@@ -2533,7 +2316,6 @@ input[type="range"],
 }
 
 .notif__title {
-    font-family: var(--font-serif);
     font-size: 20px;
 }
 
@@ -2600,10 +2382,6 @@ input[type="range"],
     color: var(--c-primary);
 }
 
-.notif__icon .ms {
-    font-size: 20px;
-}
-
 .notif__item--critical .notif__icon,
 .notif__item--warning .notif__icon {
     background-color: var(--c-tertiary-container);
@@ -2620,7 +2398,6 @@ input[type="range"],
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    color: inherit;
 }
 
 .notif__item-title {
@@ -2805,12 +2582,6 @@ input[type="range"],
 /* Bez JS toast znika sam; z JS robi to klasa `is-leaving`. */
 html:not(.js) .toast {
     animation: toast-out 400ms ease 5s forwards;
-}
-
-.toast .ms {
-    flex-shrink: 0;
-    font-size: 20px;
-    color: inherit;
 }
 
 .toast--error {

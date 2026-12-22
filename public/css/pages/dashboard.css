@@ -99,6 +99,7 @@
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-lg);
     overflow: clip;
+    transition: opacity 140ms var(--ease-out);
 }
 
 /* Najpilniejsze drzewko: duże zdjęcie, pełny opis zalecenia i miernik wilgotności. */
@@ -122,7 +123,8 @@
 }
 
 /* Zdjęcie dopasowuje się do tekstu obok, a nie odwrotnie. */
-.dash-due__media img {
+.dash-due__media img,
+.dash-empty__media img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -164,7 +166,9 @@
 }
 
 .dash-due__species,
-.dash-row__species {
+.dash-row__species,
+.dash-row__meta,
+.dash-row__water {
     font-size: 14px;
     color: var(--c-on-surface-variant);
 }
@@ -173,7 +177,6 @@
     margin-top: 6px;
     font-size: 15px;
     font-weight: 500;
-    color: var(--c-on-surface);
 }
 
 .dash-due__item.is-alert .dash-due__reason {
@@ -275,10 +278,6 @@
     }
 }
 
-.dash-due__item {
-    transition: opacity 140ms var(--ease-out);
-}
-
 .dash-due__item.is-leaving {
     opacity: 0;
 }
@@ -353,13 +352,7 @@
 
 .dash-search__field {
     flex: 1;
-    height: 44px;
     background-color: var(--c-surface-lowest);
-}
-
-.dash-search__field:focus-within {
-    outline: 2px solid var(--c-tertiary);
-    outline-offset: 2px;
 }
 
 .dash-collection {
@@ -489,11 +482,6 @@
     text-underline-offset: 4px;
 }
 
-.dash-row__meta {
-    font-size: 14px;
-    color: var(--c-on-surface-variant);
-}
-
 .dash-row__state {
     display: flex;
     flex-wrap: wrap;
@@ -514,11 +502,6 @@
 
 .dash-row__status.is-alert {
     color: var(--c-on-tertiary-container);
-}
-
-.dash-row__water {
-    font-size: 14px;
-    color: var(--c-on-surface-variant);
 }
 
 /* Panele: pora roku z najbliższymi zabiegami i dziennik */
@@ -619,7 +602,6 @@
 
 @media (min-width: 769px) {
     .dash-journal__list > :first-child,
-    .dash-journal__entry:first-child,
     .dash-journal .dash-empty--inline {
         padding-top: 0;
         border-top: 0;
@@ -671,7 +653,6 @@
     margin-top: 2px;
     font-size: 14px;
     line-height: 1.55;
-    color: var(--c-on-surface);
     overflow-wrap: anywhere;
 }
 
@@ -710,14 +691,6 @@
     min-height: 300px;
     overflow: clip;
     background-color: var(--c-surface-container);
-}
-
-.dash-empty__media img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
 }
 
 .dash-empty__body {
@@ -815,10 +788,6 @@
         flex-wrap: wrap;
         gap: 8px;
         width: 100%;
-    }
-
-    .dash-search__submit {
-        min-height: 44px;
     }
 }
 

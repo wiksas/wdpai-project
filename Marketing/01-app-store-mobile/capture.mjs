@@ -1,16 +1,12 @@
 // Zrzuty stanów KOMOREBI na telefonie (390 x 844 CSS px, 3x) do paneli App Store: przewinięte widoki i wycinki elementów.
 // Uruchom z katalogu repozytorium: node Marketing/01-app-store-mobile/capture.mjs [fragment nazwy]
 // Tylko odczyt: jedyny wysyłany formularz to logowanie.
-import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BASE, findLink, launch, logIn, openPage, ready } from '../_shared/app.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(path.join(here, '../_tools/package.json'));
-const { chromium } = require('playwright');
-
-const BASE = process.env.APP_URL ?? 'http://localhost:8080';
 const OUT = path.join(here, 'shots');
 const only = process.argv[2] ?? '';
 
@@ -26,18 +22,7 @@ const SHOTS = [
     { name: 'clip-due', route: '/collection', theme: 'light', scale: 5, clip: ['.dash-due__item--lead .dash-due__reason', '.dash-due__item--lead .dash-due__form'] },
 ];
 
-// Studio zapisuje model przy wejściu na stronę, więc każdy zapis poza logowaniem jest blokowany.
-const readOnly = (context) => context.route('**/*', (route) => (
-    route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()
-));
-// Model 3D powstaje ze zdjęcia w przeglądarce: czekamy, aż zniknie napis o wczytywaniu.
-const studioReady = async (page) => {
-    if (!page.url().includes('/studio')) return;
-    await page.waitForSelector('.workshop-stage__loading', { state: 'hidden', timeout: 30000 });
-    await page.waitForTimeout(1500);
-};
-
-const browser = await chromium.launch();
+const browser = await launch();
 await mkdir(OUT, { recursive: true });
 
 for (const theme of ['light', 'dark']) {
@@ -45,38 +30,14 @@ for (const theme of ['light', 'dark']) {
         const shots = SHOTS.filter((shot) => shot.theme === theme && (shot.scale ?? 3) === scale && shot.name.includes(only));
         if (shots.length === 0) continue;
         // Bez isMobile: karta okazu ma element szerszy od ekranu i emulacja telefonu pomniejsza przez to cały widok.
-        const context = await browser.newContext({
-            viewport: { width: 390, height: 844 }, deviceScaleFactor: scale, hasTouch: true,
-            locale: 'pl-PL', reducedMotion: 'reduce', colorScheme: theme,
-        });
-        await context.addCookies([{ name: 'theme', value: theme, url: BASE }]);
-        await readOnly(context);
-        const page = await context.newPage();
-        await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
-        await page.fill('#login-login', 'hodowca');
-        await page.fill('#login-password', 'hodowca');
-        await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.press('#login-password', 'Enter')]);
+        const page = await openPage(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: scale, hasTouch: true, theme });
+        await logIn(page);
         await page.goto(BASE + '/collection', { waitUntil: 'networkidle' });
-        const specimen = await page.evaluate(() => [...document.querySelectorAll('a[href]')]
-            .map((a) => a.getAttribute('href')).find((href) => /^\/collection\/\d+$/.test(href)));
+        const specimen = await findLink(page, /^\/collection\/\d+$/);
 
         for (const shot of shots) {
             await page.goto(BASE + (shot.route === 'specimen' ? specimen : shot.route), { waitUntil: 'networkidle' });
-            await page.evaluate(() => document.fonts.ready);
-            await studioReady(page);
-            // Zdjęcia mają loading="lazy": przejazd przez całą stronę wczytuje je przed zrzutem.
-            await page.evaluate(async () => {
-                for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-                    scrollTo({ top: y, behavior: 'instant' });
-                    await new Promise((resolve) => setTimeout(resolve, 60));
-                }
-                scrollTo({ top: 0, behavior: 'instant' });
-            });
-            await page.waitForLoadState('networkidle');
-            await page.evaluate(() => Promise.all([...document.images].map((image) => Promise.race([
-                image.decode().catch(() => null),
-                new Promise((resolve) => setTimeout(resolve, 2000)),
-            ]))));
+            await ready(page);
             if (shot.top) {
                 await page.evaluate(({ selector, gap }) => {
                     const header = document.querySelector('.app-topbar') ?? document.querySelector('header');
@@ -106,7 +67,7 @@ for (const theme of ['light', 'dark']) {
             }
             console.log(shot.name, theme, `${scale}x`, await page.evaluate(() => Math.round(scrollY)));
         }
-        await context.close();
+        await page.context().close();
     }
 }
 await browser.close();

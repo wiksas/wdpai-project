@@ -17,9 +17,6 @@ class DefaultController extends AppController
 
     public function notFound(): void
     {
-        $this->render('not-found', [
-            'pageTitle' => $this->t('errors.404.pageTitle'),
-            'errorMessage' => $this->t('errors.404.message'),
-        ]);
+        $this->renderNotFound($this->t('errors.404.pageTitle'), $this->t('errors.404.message'));
     }
 }

@@ -126,17 +126,16 @@ final class AdminRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function recentActions(int $limit = 20): array
+    public function recentActions(): array
     {
-        return Database::withMigration(self::MIGRATION, function () use ($limit): array {
+        return Database::withMigration(self::MIGRATION, function (): array {
             $statement = $this->db->prepare(
                 'SELECT a.id, a.action, a.detail, a.target_id, a.target_login, a.created_at, u.login AS admin_login
                  FROM admin_actions a
                  LEFT JOIN users u ON u.id = a.admin_id
                  ORDER BY a.created_at DESC, a.id DESC
-                 LIMIT :limit'
+                 LIMIT 20'
             );
-            $statement->bindValue('limit', $limit, PDO::PARAM_INT);
             $statement->execute();
 
             return $statement->fetchAll();

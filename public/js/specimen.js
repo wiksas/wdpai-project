@@ -1,5 +1,5 @@
 /**
- * Karta okazu: zdjęcia (dodawanie ze zmniejszeniem, usuwanie), skan kondycji, harmonogram okazu (odhaczanie), drukowanie, udostępnianie.
+ * Karta okazu: zdjęcia (dodawanie ze zmniejszeniem, usuwanie), skan kondycji, harmonogram okazu (odhaczanie), udostępnianie.
  * Zabiegi (podlanie) obsługuje collection.js. Wymaga app.js (`window.Komorebi`).
  */
 (() => {
@@ -292,13 +292,8 @@
         }
     });
 
-    // Drukowanie i udostępnianie
+    // Udostępnianie
     doc.addEventListener('click', async (event) => {
-        if (event.target.closest('[data-print]')) {
-            window.print();
-            return;
-        }
-
         const share = event.target.closest('[data-share]');
         if (!share) {
             return;

@@ -98,12 +98,6 @@
         navigate(`/studio?${query}`, event.detail > 0);
     });
 
-    doc.addEventListener('click', (event) => {
-        if (event.target.closest('[data-print]')) {
-            window.print();
-        }
-    });
-
     // Kalkulator grubości drutu
     const WIRE = {
         aluminium: { label: 'studio.wire.aluminium', sizes: [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6], factor: 1 / 3 },
@@ -196,9 +190,7 @@
         const note = $('[data-angle-note]');
         note.classList.toggle('is-warn', tight || loose);
         $('.ms', note).textContent = tight || loose ? 'warning' : 'check_circle';
-        const title = doc.createElement('strong');
-        title.textContent = K.t(`studio.angle.${verdict}_title`);
-        $('span:last-child', note).replaceChildren(title, ` ${K.t(`studio.angle.${verdict}_text`)}`);
+        $('span:last-child', note).replaceChildren(K.el('strong', '', K.t(`studio.angle.${verdict}_title`)), ` ${K.t(`studio.angle.${verdict}_text`)}`);
     }
 
     doc.addEventListener('input', (event) => {

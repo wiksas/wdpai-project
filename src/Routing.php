@@ -51,8 +51,6 @@ class Routing
             }
         }
 
-        http_response_code(404);
-        $notFoundController = new DefaultController();
-        $notFoundController->notFound();
+        (new DefaultController())->notFound();
     }
 }

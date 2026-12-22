@@ -20,17 +20,11 @@
     <p class="auth-panel__lead"><?= $t('chrome.authPanel.lead') ?></p>
 
     <ul class="auth-perks">
-        <li class="auth-perk">
-            <span class="ms" aria-hidden="true">potted_plant</span>
-            <p><strong><?= $t('chrome.authPanel.collectionTitle') ?></strong> <?= $t('chrome.authPanel.collectionText') ?></p>
-        </li>
-        <li class="auth-perk">
-            <span class="ms" aria-hidden="true">calendar_month</span>
-            <p><strong><?= $t('chrome.authPanel.scheduleTitle') ?></strong> <?= $t('chrome.authPanel.scheduleText') ?></p>
-        </li>
-        <li class="auth-perk">
-            <span class="ms" aria-hidden="true">healing</span>
-            <p><strong><?= $t('chrome.authPanel.clinicTitle') ?></strong> <?= $t('chrome.authPanel.clinicText') ?></p>
-        </li>
+        <?php foreach (['collection' => 'potted_plant', 'schedule' => 'calendar_month', 'clinic' => 'healing'] as $perk => $icon): ?>
+            <li class="auth-perk">
+                <span class="ms" aria-hidden="true"><?= $icon ?></span>
+                <p><strong><?= $t('chrome.authPanel.' . $perk . 'Title') ?></strong> <?= $t('chrome.authPanel.' . $perk . 'Text') ?></p>
+            </li>
+        <?php endforeach; ?>
     </ul>
 </aside>

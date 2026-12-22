@@ -8,7 +8,6 @@ use App\Controllers\ClinicController;
 use App\Service\PlantVision;
 use App\Support\PolishDate;
 
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $levels = $translator->group('clinic.levels');
 $parts = $translator->group('clinic.parts');
 $progressIcons = ['improved' => 'trending_up', 'worse' => 'trending_down', 'unchanged' => 'trending_flat'];

@@ -1,4 +1,4 @@
 <?php
-/** Mały awatar zalogowanego użytkownika: zdjęcie z profilu albo inicjały. Nazwę podaje element obok. Wymaga: $currentUser. */
+/** Mały awatar zalogowanego użytkownika: zdjęcie z profilu albo inicjały. Nazwę podaje element obok. Wymaga: $currentUser, $e. */
 ?>
-<span class="avatar" aria-hidden="true"><?php if (($currentUser['avatar'] ?? null) !== null): ?><img src="<?= htmlspecialchars((string) $currentUser['avatar'], ENT_QUOTES, 'UTF-8') ?>" alt="" width="40" height="40"><?php else: ?><?= htmlspecialchars((string) $currentUser['initials'], ENT_QUOTES, 'UTF-8') ?><?php endif; ?></span>
+<span class="avatar" aria-hidden="true"><?php if ($currentUser['avatar'] !== null): ?><img src="<?= $e($currentUser['avatar']) ?>" alt="" width="40" height="40"><?php else: ?><?= $e($currentUser['initials']) ?><?php endif; ?></span>

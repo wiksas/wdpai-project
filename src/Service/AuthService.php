@@ -39,7 +39,7 @@ final class AuthService
     public function __construct(
         private readonly UserRepository $users,
         private readonly Session $session,
-        private readonly ?Translator $translator = null,
+        private readonly Translator $translator = new Translator(),
     ) {
     }
 
@@ -124,7 +124,7 @@ final class AuthService
      */
     public function register(string $login, string $name, string $email, string $password, string $level, array $species): User
     {
-        return $this->users->create($login, $name, $email, password_hash($password, self::HASH_ALGORITHM), $level, $species, ($this->translator ?? new Translator())->language());
+        return $this->users->create($login, $name, $email, password_hash($password, self::HASH_ALGORITHM), $level, $species, $this->translator->language());
     }
 
     public function emailTaken(string $email): bool

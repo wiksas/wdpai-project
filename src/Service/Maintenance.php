@@ -14,14 +14,9 @@ use App\Repository\MaintenanceRepository;
  */
 final class Maintenance
 {
-    private const LOGIN_ATTEMPTS_RETENTION = 24 * 60 * 60;
-
-    /** @var callable(string): void */
-    private $log;
-
     /**
      * @param \Closure(Translator): CollectionService $collectionFor kolekcja z opisami w języku odbiorcy
-     * @param callable(string): void $log
+     * @param \Closure(string): void $log
      */
     public function __construct(
         private readonly MaintenanceRepository $repository,
@@ -29,9 +24,8 @@ final class Maintenance
         private readonly \Closure $collectionFor,
         private readonly Mailer $mailer,
         private readonly string $appUrl,
-        callable $log,
+        private readonly \Closure $log,
     ) {
-        $this->log = $log;
     }
 
     /**
@@ -48,9 +42,7 @@ final class Maintenance
                 $summary[] = $this->cleanup();
             }
             if (in_array('reminders', $tasks, true)) {
-                [$line, $remindersOk] = $this->reminders($now->format('Y-m-d'));
-                $summary[] = $line;
-                $ok = $remindersOk;
+                [$summary[], $ok] = $this->reminders($now->format('Y-m-d'));
             }
         } catch (\Throwable $exception) {
             $ok = false;
@@ -67,7 +59,7 @@ final class Maintenance
     private function cleanup(): string
     {
         $verifications = $this->repository->purgeExpiredVerifications();
-        $attempts = $this->attempts->purgeOlderThan(self::LOGIN_ATTEMPTS_RETENTION);
+        $attempts = $this->attempts->purgeOlderThan(LoginThrottle::RETENTION);
 
         return sprintf('sprzątanie: %d wygasłych linków, %d starych prób logowania', $verifications, $attempts);
     }
@@ -79,7 +71,6 @@ final class Maintenance
     {
         $sent = 0;
         $failed = 0;
-
         $collections = [];
 
         foreach ($this->repository->usersToRemind($today) as $user) {

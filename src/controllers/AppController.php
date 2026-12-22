@@ -179,6 +179,17 @@ class AppController
     }
 
     /**
+     * Okaz zalogowanego użytkownika z adresu `{id}`; gdy go nie ma, odpowiedź 404 z podanym komunikatem.
+     *
+     * @return array<string, mixed>
+     */
+    protected function ownTree(int $userId, string $id, string $messageKey = 'collection.messages.treeMissing', string $fallback = '/collection'): array
+    {
+        return (ctype_digit($id) ? $this->collection()->find($userId, (int) $id) : null)
+            ?? $this->respond($this->t($messageKey), $fallback, [], false, 404);
+    }
+
+    /**
      * Strony i dane zalogowanego użytkownika nie trafiają do pamięci podręcznej przeglądarki ani pośredników,
      * więc przycisk Wstecz po wylogowaniu nie pokaże ich ponownie.
      */
@@ -213,7 +224,7 @@ class AppController
             'currentUser' => $this->auth()->currentUser(),
             'csrfToken' => $this->csrf()->token(),
             'cspNonce' => SecurityHeaders::nonce(),
-        ] + $this->translationVariables();
+        ] + $this->textVariables();
         extract($variables, EXTR_SKIP);
 
         if ($currentUser !== null) {
@@ -242,7 +253,7 @@ class AppController
     {
         http_response_code($status);
         $this->preventCaching();
-        \App\Service\SecurityHeaders::sendMinimal(force: true);
+        SecurityHeaders::sendMinimal(force: true);
         header('Content-Type: application/json; charset=UTF-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
@@ -281,6 +292,16 @@ class AppController
     }
 
     /**
+     * Strona 404 z własnym tytułem i komunikatem (brak okazu, skanu, profilu albo trasy).
+     */
+    protected function renderNotFound(string $pageTitle, string $message): never
+    {
+        http_response_code(404);
+        $this->render('not-found', ['pageTitle' => $pageTitle, 'errorMessage' => $message]);
+        exit;
+    }
+
+    /**
      * Przekierowanie wewnątrz aplikacji. Odrzuca adresy zewnętrzne (ochrona przed open redirect): poza `//`
      * także `\` i znaki sterujące, bo przeglądarki czytają `/\evil.com` i `/<TAB>/evil.com` jak `//evil.com`.
      */
@@ -294,11 +315,8 @@ class AppController
         exit;
     }
 
-    protected function render(?string $template = null, array $variables = []): void
+    protected function render(string $template, array $variables = []): void
     {
-        $templatePath = __DIR__ . '/../../public/views/' . $template . '.html.php';
-        $output = 'File not found';
-
         // Widok może podać `currentUser` sam (np. strona 503, gdy baza nie odpowiada i nie da się go odczytać).
         $user = array_key_exists('currentUser', $variables) ? $variables['currentUser'] : $this->auth()->currentUser();
         if ($user !== null) {
@@ -311,7 +329,7 @@ class AppController
             'currentUser' => $user,
             'csrfToken' => $this->csrf()->token(),
             'cspNonce' => SecurityHeaders::nonce(),
-        ] + $this->translationVariables() + [
+        ] + $this->textVariables() + [
             'flashes' => (new Flash($this->session()))->pull(),
             'notifications' => $user !== null ? $this->notifications()->forUser($user['id']) : ['items' => [], 'unread' => 0],
             'sidebarSummary' => $user !== null ? $this->collection()->summary($user['id']) : null,
@@ -326,74 +344,52 @@ class AppController
             },
         ];
 
-        if (file_exists($templatePath)) {
-            extract($variables, EXTR_SKIP);
+        extract($variables, EXTR_SKIP);
 
-            ob_start();
-            include $templatePath;
-            $content = ob_get_clean();
+        ob_start();
+        include __DIR__ . '/../../public/views/' . $template . '.html.php';
+        $content = ob_get_clean();
 
-            // Widok wybiera układ zmienną `$layout` (public/views/layouts/<nazwa>.html.php); bez niej jest pełną stroną.
-            $layoutPath = isset($layout) && is_string($layout) && preg_match('/^[a-z-]+$/', $layout) === 1
-                ? __DIR__ . '/../../public/views/layouts/' . $layout . '.html.php'
-                : null;
-            if ($layoutPath !== null && file_exists($layoutPath)) {
-                ob_start();
-                include $layoutPath;
-                $output = ob_get_clean();
-            } else {
-                $output = $content;
-            }
+        // Widok wybiera układ zmienną `$layout` (public/views/layouts/<nazwa>.html.php). Bufor: błąd w układzie nie wyśle połowy strony.
+        ob_start();
+        include __DIR__ . '/../../public/views/layouts/' . $layout . '.html.php';
+        ob_end_flush();
+    }
+
+    /**
+     * Strona 503 (baza danych nie odpowiada) albo 500 (nieobsłużony błąd). Nie odpytuje bazy (gość, bez powiadomień),
+     * bo to ona może być przyczyną.
+     */
+    public function serverError(int $status): void
+    {
+        http_response_code($status);
+        if ($status === 503) {
+            header('Retry-After: 30');
         }
-
-        echo $output;
-    }
-
-    /**
-     * Strona 503, gdy baza danych nie odpowiada. Nie odpytuje bazy (gość, bez powiadomień).
-     */
-    public function databaseUnavailable(): void
-    {
-        http_response_code(503);
-        header('Retry-After: 30');
         $this->render('not-found', [
-            'pageTitle' => $this->t('errors.503.pageTitle'),
+            'pageTitle' => $this->t('errors.' . $status . '.pageTitle'),
             'currentUser' => null,
-            'errorCode' => 503,
-            'errorTitle' => $this->t('errors.503.title'),
-            'errorMessage' => $this->t('errors.503.message'),
+            'errorCode' => $status,
+            'errorTitle' => $this->t('errors.' . $status . '.title'),
+            'errorMessage' => $this->t('errors.' . $status . '.message'),
         ]);
     }
 
     /**
-     * Strona 500 dla nieobsłużonego błędu. Nie odpytuje bazy ani sesji, bo to one mogą być przyczyną.
-     */
-    public function serverError(): void
-    {
-        http_response_code(500);
-        $this->render('not-found', [
-            'pageTitle' => $this->t('errors.500.pageTitle'),
-            'currentUser' => null,
-            'errorCode' => 500,
-            'errorTitle' => $this->t('errors.500.title'),
-            'errorMessage' => $this->t('errors.500.message'),
-        ]);
-    }
-
-    /**
-     * Zmienne tłumaczeń dla widoków: `$t(klucz, parametry)` zwraca tekst już escapowany do HTML (bezpieczny w treści
+     * Tekst w widokach: `$e(wartość)` escapuje do HTML, `$t(klucz, parametry)` zwraca tekst już escapowany do HTML (bezpieczny w treści
      * i atrybutach), `$translator` daje surowy tekst (`t()`), HTML ze wstawkami (`html()`) i gałęzie dla JS (`group()`),
      * a `$lang` to kod języka (`pl`|`en`) dla `<html lang>` i przełącznika.
      *
      * @return array<string, mixed>
      */
-    private function translationVariables(): array
+    private function textVariables(): array
     {
         $translator = $this->translator();
 
         return [
             'translator' => $translator,
             'lang' => $translator->language(),
+            'e' => static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'),
             't' => static fn (string $key, array $params = []): string => htmlspecialchars($translator->t($key, $params), ENT_QUOTES, 'UTF-8'),
         ];
     }

@@ -18,9 +18,7 @@ class ClinicController extends AppController
 {
     private const MAX_CHAT = 40;
     private const CHAT_CONTEXT = 8;
-    private const MAX_CUSTOM_TASKS = 100;
     private const PARTS = ['leaves', 'bark', 'roots', 'wiring'];
-    private const LEVELS = ['good', 'watch', 'warning', 'critical'];
     private const TREE_QUESTIONS = 3;
     private const DRY_MOISTURE = 40;
 
@@ -31,7 +29,7 @@ class ClinicController extends AppController
         $species = $_GET['species'] ?? '';
         $species = is_string($species) && in_array($species, ['conifer', 'deciduous'], true) ? $species : 'all';
 
-        $allScans = $this->states()->get($user['id'])['scans'];
+        $state = $this->states()->get($user['id']);
         $trees = $this->collection()->all($user['id']);
         // Najsłabsze okazy są pierwsze: to one najczęściej trafiają do Kliniki.
         $rank = ['critical' => 0, 'attention' => 1];
@@ -43,9 +41,9 @@ class ClinicController extends AppController
         $this->render('clinic', [
             'pageTitle' => $this->t('clinic.pageTitle'),
             'activeNav' => 'clinic',
-            'scans' => array_slice(array_reverse($allScans), 0, 5),
-            'scanCount' => count($allScans),
-            'chat' => $this->states()->get($user['id'])['chat'],
+            'scans' => array_slice(array_reverse($state['scans']), 0, 5),
+            'scanCount' => count($state['scans']),
+            'chat' => $state['chat'],
             'archiveFilter' => $species,
             'trees' => $trees,
             'treeQuestions' => array_map($this->treeQuestion(...), array_slice($trees, 0, self::TREE_QUESTIONS)),
@@ -91,7 +89,10 @@ class ClinicController extends AppController
             $this->respond($this->t('clinic.modelUnavailable'), '/clinic', ['fallback' => true], false, 503);
         }
 
-        $this->respond($this->t('clinic.flash.analyzed'), '/clinic', ['analysis' => $analysis + $this->analysisLabels($analysis)]);
+        $this->respond($this->t('clinic.flash.analyzed'), '/clinic', ['analysis' => $analysis + [
+            'causeLabel' => PlantVision::causeLabel($analysis['cause'], $this->translator()),
+            'confidenceLabel' => PlantVision::confidenceLabel($analysis['confidence'], $this->translator()),
+        ]]);
     }
 
     // Obsługa trasy: POST /clinic/scans: zapisz skan (zdjęcie + rozpoznanie modelu; bez JS model ocenia zdjęcie dopiero tutaj)
@@ -118,9 +119,7 @@ class ClinicController extends AppController
         }
 
         if ($analysis !== null) {
-            $level = $analysis['plantVisible'] ? $analysis['condition'] : 'watch';
-            $vitality = $analysis['plantVisible'] ? $analysis['vitality'] : 0;
-            $title = $analysis['plantVisible'] ? PlantVision::causeLabel($analysis['cause'], $this->translator()) : $this->t('clinic.flash.noPlantTitle');
+            ['level' => $level, 'vitality' => $vitality, 'title' => $title] = self::scanResult($analysis, $this->translator());
         } else {
             $level = (string) ($_POST['level'] ?? 'watch');
             $vitality = (int) ($_POST['vitality'] ?? 0);
@@ -138,27 +137,20 @@ class ClinicController extends AppController
             }
         }
 
-        $now = PolishDate::now()->getTimestamp();
-        $note = $this->submittedNote();
-        if ($tree !== null && $analysis !== null && $analysis['plantVisible']) {
-            foreach (array_reverse($this->states()->get($user['id'])['scans']) as $candidate) {
-                if ((int) ($candidate['treeId'] ?? 0) === $tree['id'] && ($candidate['diagnosis']['plantVisible'] ?? false) === true) {
-                    $analysis['progress'] = PlantVision::progress($candidate['diagnosis'], $analysis, (int) ($candidate['photoAt'] ?? $candidate['at']), $this->translator());
-                    break;
-                }
-            }
+        if ($tree !== null && $analysis !== null) {
+            $analysis = self::withProgress($analysis, $this->states()->get($user['id'])['scans'], $tree['id'], $this->translator());
         }
 
         $scan = [
             'id' => bin2hex(random_bytes(6)),
             'file' => $file,
             'part' => $part,
-            'level' => in_array($level, self::LEVELS, true) ? $level : 'watch',
+            'level' => in_array($level, PlantVision::CONDITIONS, true) ? $level : 'watch',
             'vitality' => max(0, min(100, $vitality)),
             'title' => $title !== '' ? $title : $this->t('clinic.flash.untitled'),
             'diagnosis' => $analysis,
-            'at' => $now,
-            'note' => $note,
+            'at' => PolishDate::now()->getTimestamp(),
+            'note' => $this->submittedNote(),
         ];
         if ($tree !== null) {
             $scan['treeId'] = $tree['id'];
@@ -231,7 +223,7 @@ class ClinicController extends AppController
         $translator = $this->translator();
         $this->states()->update($user['id'], static function (array $state) use ($steps, $taskLabel, $noteKey, $translator, $scanId, $treeId, $today, &$added): array {
             foreach ($steps as $index => $step) {
-                if (count($state['customTasks']) >= self::MAX_CUSTOM_TASKS) {
+                if (count($state['customTasks']) >= ScheduleController::MAX_CUSTOM_TASKS) {
                     break;
                 }
                 $state['customTasks'][] = [
@@ -269,18 +261,8 @@ class ClinicController extends AppController
     public function show(string $id): void
     {
         $user = $this->requireLogin();
-        $scan = $this->findScan($user['id'], $id);
-
-        if ($scan === null) {
-            http_response_code(404);
-            $this->render('not-found', [
-                'pageTitle' => $this->t('clinic.scan.notFoundTitle'),
-                'errorMessage' => $this->t('clinic.scan.notFoundMessage'),
-                'errorLang' => $this->translator()->language(),
-            ]);
-            return;
-        }
-
+        $scan = $this->findScan($user['id'], $id)
+            ?? $this->renderNotFound($this->t('clinic.scan.notFoundTitle'), $this->t('clinic.scan.notFoundMessage'));
         $tree = isset($scan['treeId']) ? $this->collection()->find($user['id'], (int) $scan['treeId']) : null;
 
         $this->render('clinic-scan', [
@@ -320,30 +302,22 @@ class ClinicController extends AppController
         $now = PolishDate::now()->getTimestamp();
         $treeId = (int) ($scan['treeId'] ?? 0);
         $translator = $this->translator();
-        $title = $analysis['plantVisible'] ? PlantVision::causeLabel($analysis['cause'], $translator) : $this->t('clinic.flash.noPlantTitle');
-        $this->states()->update($user['id'], static function (array $state) use ($id, $analysis, $note, $now, $treeId, $translator, $title): array {
-            $previous = null;
-            foreach ($state['scans'] as &$item) {
+        $this->states()->update($user['id'], static function (array $state) use ($id, $analysis, $note, $now, $treeId, $translator): array {
+            foreach ($state['scans'] as $index => $item) {
                 if (($item['id'] ?? '') !== $id) {
-                    if ($treeId !== 0 && (int) ($item['treeId'] ?? 0) === $treeId && ($item['diagnosis']['plantVisible'] ?? false) === true) {
-                        $previous = $item;
-                    }
                     continue;
                 }
 
-                if ($previous !== null && $analysis['plantVisible']) {
-                    $analysis['progress'] = PlantVision::progress($previous['diagnosis'], $analysis, (int) ($previous['photoAt'] ?? $previous['at']), $translator);
-                }
-                $item['diagnosis'] = $analysis;
-                $item['level'] = $analysis['plantVisible'] ? $analysis['condition'] : 'watch';
-                $item['vitality'] = $analysis['plantVisible'] ? $analysis['vitality'] : 0;
-                $item['title'] = $title;
-                $item['note'] = $note;
-                $item['reassessedAt'] = $now;
                 unset($item['scheduled']);
+                $state['scans'][$index] = [
+                    ...$item,
+                    ...self::scanResult($analysis, $translator),
+                    'diagnosis' => self::withProgress($analysis, array_slice($state['scans'], 0, $index), $treeId, $translator),
+                    'note' => $note,
+                    'reassessedAt' => $now,
+                ];
                 break;
             }
-            unset($item);
 
             return $state;
         });
@@ -426,18 +400,6 @@ class ClinicController extends AppController
         return null;
     }
 
-    /**
-     * @param array<string, mixed> $analysis
-     * @return array{causeLabel: string, confidenceLabel: string}
-     */
-    private function analysisLabels(array $analysis): array
-    {
-        return [
-            'causeLabel' => PlantVision::causeLabel($analysis['cause'], $this->translator()),
-            'confidenceLabel' => PlantVision::confidenceLabel($analysis['confidence'], $this->translator()),
-        ];
-    }
-
     private function vision(): PlantVision
     {
         return PlantVision::fromEnvironment($this->translator());
@@ -458,6 +420,44 @@ class ClinicController extends AppController
         return ($diagnosis['plantVisible'] ?? false) === true
             ? PlantVision::causeLabel((string) ($diagnosis['cause'] ?? ''), $translator)
             : $translator->t('clinic.flash.noPlantTitle');
+    }
+
+    /**
+     * Pola skanu wynikające z oceny modelu; zdjęcie bez rośliny nie dostaje oceny kondycji.
+     *
+     * @param array<string, mixed> $analysis
+     * @return array{level: string, vitality: int, title: string}
+     */
+    public static function scanResult(array $analysis, Translator $translator): array
+    {
+        return [
+            'level' => $analysis['plantVisible'] ? $analysis['condition'] : 'watch',
+            'vitality' => $analysis['plantVisible'] ? $analysis['vitality'] : 0,
+            'title' => self::scanTitle(['diagnosis' => $analysis], $translator),
+        ];
+    }
+
+    /**
+     * Ocena uzupełniona o postęp (`progress`) względem ostatniego udanego skanu tego samego okazu.
+     *
+     * @param array<string, mixed> $analysis
+     * @param list<array<string, mixed>> $scans wcześniejsze skany, od najstarszego
+     * @param int $treeId 0 = skan bez okazu, więc bez porównania
+     * @return array<string, mixed>
+     */
+    public static function withProgress(array $analysis, array $scans, int $treeId, Translator $translator): array
+    {
+        if ($treeId === 0 || !$analysis['plantVisible']) {
+            return $analysis;
+        }
+        foreach (array_reverse($scans) as $scan) {
+            if ((int) ($scan['treeId'] ?? 0) === $treeId && ($scan['diagnosis']['plantVisible'] ?? false) === true) {
+                $analysis['progress'] = PlantVision::progress($scan['diagnosis'], $analysis, (int) ($scan['photoAt'] ?? $scan['at']), $translator);
+                break;
+            }
+        }
+
+        return $analysis;
     }
 
     /**

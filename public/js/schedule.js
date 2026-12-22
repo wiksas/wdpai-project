@@ -86,10 +86,8 @@
 
         count.textContent = '';
         if (text === 'done_all') {
-            const icon = doc.createElement('span');
-            icon.className = 'ms';
+            const icon = K.el('span', 'ms', text);
             icon.dataset.enter = 'fade';
-            icon.textContent = text;
             count.append(icon);
         } else {
             count.textContent = text;

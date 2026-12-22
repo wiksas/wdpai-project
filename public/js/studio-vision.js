@@ -21,7 +21,7 @@
     }
 
     /** Grupowanie k-średnich z deterministycznym startem (najdalszy punkt), więc to samo zdjęcie daje ten sam wynik. */
-    function kmeans(points, k, rounds = 14) {
+    function kmeans(points, k) {
         const distance = (a, b) => a.reduce((sum, value, i) => sum + (value - b[i]) ** 2, 0);
         const centers = [[...points[0]]];
         while (centers.length < k) {
@@ -38,7 +38,7 @@
         }
 
         const labels = new Uint8Array(points.length);
-        for (let round = 0; round < rounds; round++) {
+        for (let round = 0; round < 14; round++) {
             const sums = centers.map((center) => ({ n: 0, v: center.map(() => 0) }));
             points.forEach((point, index) => {
                 let label = 0;
@@ -96,12 +96,12 @@
     }
 
     /** Najdłuższy ciąg pikseli maski w wierszu, z przerwami do 3 px. */
-    function longestRun(mask, w, y, from = 0, to = w - 1) {
+    function longestRun(mask, w, y) {
         let best = null;
         let start = -1;
         let last = -1;
-        for (let x = from; x <= to + 4; x++) {
-            const on = x <= to && mask[y * w + x] === 1;
+        for (let x = 0; x < w + 4; x++) {
+            const on = x < w && mask[y * w + x] === 1;
             if (on) {
                 if (start < 0) {
                     start = x;
@@ -177,17 +177,28 @@
     const isGreen = (c) => c[1] > c[0] * 1.01 && c[1] > c[2] * 1.06 && Math.max(...c) - Math.min(...c) > 14;
     const isAutumn = (c) => c[0] > 90 && c[0] > c[2] * 1.6 && Math.max(...c) - Math.min(...c) > 70;
 
+    /** Kontekst nowego płótna do odczytu pikseli, z gładkim skalowaniem. */
+    function surface(width, height) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.imageSmoothingQuality = 'high';
+        return context;
+    }
+
+    /** Piksele RGBA zdjęcia przeskalowanego do podanego rozmiaru. */
+    function scaled(image, width, height) {
+        const context = surface(width, height);
+        context.drawImage(image, 0, 0, width, height);
+        return context.getImageData(0, 0, width, height).data;
+    }
+
     /** Zmniejszona kopia zdjęcia jako dostęp do pikseli. */
     function pixels(image, width = WIDTH) {
         const w = Math.min(width, image.naturalWidth);
         const h = Math.round((w * image.naturalHeight) / image.naturalWidth);
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        context.imageSmoothingQuality = 'high';
-        context.drawImage(image, 0, 0, w, h);
-        const data = context.getImageData(0, 0, w, h).data;
+        const data = scaled(image, w, h);
 
         return { w, h, at: (index) => [data[index * 4], data[index * 4 + 1], data[index * 4 + 2]] };
     }
@@ -293,7 +304,7 @@
         const length = (y) => (runs[y] ? runs[y][1] - runs[y][0] + 1 : 0);
         const steps = [];
         for (let y = Math.round(h * 0.4); y < h * 0.95; y++) {
-            const wide = Math.min(length(y), length(y + 2) || 0, length(Math.min(h - 1, y + 4)) || 0);
+            const wide = Math.min(length(y), length(y + 2), length(Math.min(h - 1, y + 4)));
             const before = Math.min(length(y - 2), length(y - 4), length(y - 6));
             const held = [6, 9, 12].filter((dy) => length(Math.min(h - 1, y + dy)) > wide * 0.72).length;
             if (held >= 2 && wide > w * 0.14 && wide < w * 0.86 && wide - before > w * 0.1) {
@@ -391,7 +402,7 @@
             const i = y * w + x;
             return leaf[i] ? 1 : solid[i] ? 0.12 : 4;
         };
-        let row = new Float32Array(w).fill(Infinity);
+        let row = new Float32Array(w);
         for (let x = 0; x < w; x++) {
             const off = Math.abs(x / w - pot.x) / pot.w;
             row[x] = off < 0.42 ? off * 6 : Infinity;
@@ -550,11 +561,10 @@
      * Głębia jest dopowiedziana: kolejne gałązki odchylają się na zmianę do widza i od widza.
      */
     function bareModel(guess, { px, py, unit, aspect, trunk, pot, leaf, colors }) {
-        const along = (points, u) => alongTrunk(points, u);
         const nearest = (points, x, y) => {
             let best = [Infinity, 0];
             for (let u = 0; u <= 1; u += 0.01) {
-                const p = along(points, u);
+                const p = alongTrunk(points, u);
                 const d = Math.hypot(p[0] - x, p[1] - y);
                 best = d < best[0] ? [d, u] : best;
             }
@@ -571,7 +581,7 @@
             const n = number.get(shoot.index);
             const source = shoot.parent < 0 ? trunk : lines.get(shoot.parent);
             const at = nearest(source, shoot.line[0][0], shoot.line[0][1]);
-            const root = along(source, at);
+            const root = alongTrunk(source, at);
             const side = n % 2 === 0 ? 1 : -1;
             const slope = side * (0.3 + 0.32 * ((n * 0.618) % 1));
             let run = 0;
@@ -657,5 +667,5 @@
         };
     }
 
-    window.KomorebiStudio = { ...window.KomorebiStudio, vision: { loadImage, analyze, fallback, toModel, alongTrunk, clamp, pixels, backdrop, frame, isGreen, isAutumn, percentile, smooth, lum, potFace } };
+    window.KomorebiStudio = { vision: { loadImage, analyze, toModel, alongTrunk, clamp, surface, scaled, pixels, backdrop, frame, isGreen, isAutumn, percentile, smooth, lum, potFace } };
 })();

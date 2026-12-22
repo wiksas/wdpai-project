@@ -17,14 +17,11 @@ final class MediaStorage
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
     private const VIDEO_TYPES = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
     private const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
-    private const VIDEO_EXTENSIONS = ['mp4', 'webm'];
     private const MAX_SIDE = 6000;
+    private const ROOT = __DIR__ . '/../../storage/uploads';
 
-    private readonly string $root;
-
-    public function __construct(?string $root = null, private readonly Translator $translator = new Translator())
+    public function __construct(private readonly Translator $translator = new Translator())
     {
-        $this->root = $root ?? dirname(__DIR__, 2) . '/storage/uploads';
     }
 
     /**
@@ -45,7 +42,7 @@ final class MediaStorage
      */
     public function store(int $userId, array $file, bool $allowVideo = false): string
     {
-        ['path' => $path, 'mime' => $mime] = $allowVideo && $this->isVideoName((string) ($file['name'] ?? ''))
+        ['path' => $path, 'mime' => $mime] = $allowVideo && self::isVideo((string) ($file['name'] ?? ''))
             ? $this->validateVideo($file)
             : $this->validate($file);
 
@@ -64,7 +61,7 @@ final class MediaStorage
 
     public static function isVideo(string $name): bool
     {
-        return in_array(pathinfo($name, PATHINFO_EXTENSION), self::VIDEO_EXTENSIONS, true);
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::VIDEO_TYPES, true);
     }
 
     /**
@@ -83,13 +80,7 @@ final class MediaStorage
 
     public function mime(string $name): string
     {
-        return match (pathinfo($name, PATHINFO_EXTENSION)) {
-            'png' => 'image/png',
-            'webp' => 'image/webp',
-            'mp4' => 'video/mp4',
-            'webm' => 'video/webm',
-            default => 'image/jpeg',
-        };
+        return array_search(pathinfo($name, PATHINFO_EXTENSION), self::TYPES + self::VIDEO_TYPES, true) ?: 'image/jpeg';
     }
 
     public function delete(int $userId, string $name): void
@@ -175,11 +166,6 @@ final class MediaStorage
         return ['path' => $path, 'mime' => $mime];
     }
 
-    private function isVideoName(string $originalName): bool
-    {
-        return in_array(strtolower(pathinfo($originalName, PATHINFO_EXTENSION)), self::VIDEO_EXTENSIONS, true);
-    }
-
     /**
      * @param array<string, mixed> $file
      * @return array{path: string, mime: string}
@@ -213,6 +199,6 @@ final class MediaStorage
 
     private function directory(int $userId): string
     {
-        return $this->root . '/' . $userId;
+        return self::ROOT . '/' . $userId;
     }
 }

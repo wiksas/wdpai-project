@@ -16,7 +16,6 @@ $pageScripts = ['studio-vision', 'studio-scene', 'studio-bare', 'studio-skin', '
  * @var array<string, mixed> $calendar
  * @var string $monthName
  */
-$e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
 $months = $translator->group('studio.calendar.months');
 $currentMonth = $calendar['currentMonth'];

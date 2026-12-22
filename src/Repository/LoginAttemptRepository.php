@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use DateInterval;
-use DateTimeImmutable;
 use PDO;
 
 /**
@@ -51,18 +49,14 @@ final class LoginAttemptRepository
     }
 
     /**
-     * Usuwa próby starsze niż podany wiek (sekundy albo DateInterval); zwraca liczbę usuniętych wierszy.
+     * Usuwa próby starsze niż podany wiek w sekundach; zwraca liczbę usuniętych wierszy.
      * Wywołuje to LoginThrottle przy okazji zapisu, a docelowo zadanie CRON.
      */
-    public function purgeOlderThan(DateInterval|int $age): int
+    public function purgeOlderThan(int $seconds): int
     {
-        $seconds = $age instanceof DateInterval
-            ? (new DateTimeImmutable('@0'))->add($age)->getTimestamp()
-            : $age;
-
         return Database::withMigration(self::MIGRATION, function () use ($seconds): int {
             $statement = $this->db->prepare('DELETE FROM login_attempts WHERE attempted_at < now() - make_interval(secs => :age)');
-            $statement->execute(['age' => max(0, $seconds)]);
+            $statement->execute(['age' => $seconds]);
 
             return $statement->rowCount();
         });

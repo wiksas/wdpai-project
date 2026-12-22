@@ -10,20 +10,11 @@
 //   node Marketing/_shared/render.mjs Marketing/<film> --beats        -> <film>/preview/beat-NN.png + beats.png
 //   node Marketing/_shared/render.mjs Marketing/<film>                -> <film>/out/<film>.mp4 (+ audio.wav)
 // Opcje: --out plik.mp4, --fps 60, --sub 3, --shutter 0.5, --workers 4, --from s, --to s, --every s (dla --beats)
-import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { createReadStream } from 'node:fs';
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, '../..');
-const require = createRequire(path.join(here, '../_tools/package.json'));
-const { chromium } = require('playwright');
-const ffmpeg = require('ffmpeg-static');
+import { chromium, ffmpeg, runFfmpeg, serve } from './composition.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -33,42 +24,12 @@ const flag = (name, fallback) => {
     return value === undefined || value.startsWith('--') ? true : value;
 };
 const target = args.find((arg, index) => !arg.startsWith('--') && !(args[index - 1] ?? '').match(/^--(out|fps|sub|shutter|workers|from|to|every|frame)$/));
-if (!target) {
-    console.error('Podaj katalog filmu albo plik HTML.');
-    process.exit(1);
-}
-
-const absolute = path.resolve(target);
-const html = (await stat(absolute)).isDirectory() ? path.join(absolute, 'index.html') : absolute;
-const dir = path.dirname(html);
+const { server, dir, url } = await serve(target);
 const name = path.basename(dir);
 const fps = Number(flag('fps', 60));
 const sub = Number(flag('sub', 3));
 const shutter = Number(flag('shutter', 0.5));
 const workers = Number(flag('workers', 4));
-
-const MIME = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
-    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg',
-};
-
-// Serwer plików tylko dla Marketing/ i public/ (reszta repozytorium, w tym .env, zostaje niedostępna).
-const server = createServer(async (request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-    const file = path.join(repo, pathname);
-    const allowed = [path.join(repo, 'Marketing'), path.join(repo, 'public')].some((root) => file.startsWith(root + path.sep));
-    try {
-        if (!allowed || !(await stat(file)).isFile()) throw new Error('not found');
-        response.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
-        createReadStream(file).pipe(response);
-    } catch {
-        response.writeHead(404).end('404');
-    }
-});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const url = `http://127.0.0.1:${server.address().port}/${path.relative(repo, html).split(path.sep).join('/')}`;
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--force-color-profile=srgb'] });
 
@@ -104,12 +65,6 @@ const warm = async (tab) => {
     for (let t = 0; t <= comp.duration; t += beat / 2) await capture(tab, t);
     await tab.page.evaluate(() => Promise.all([...document.images].map((image) => image.decode().catch(() => null))));
 };
-const run = (argv) => new Promise((resolve, reject) => {
-    const child = spawn(ffmpeg, argv, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let log = '';
-    child.stderr.on('data', (chunk) => { log += chunk; });
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(log.slice(-2000)))));
-});
 
 const preview = path.join(dir, 'preview');
 
@@ -135,7 +90,7 @@ if (flag('frame') !== undefined) {
     // Arkusz stykowy: 4 kolumny w poziomie, 6 w pionie; etykieta = numer taktu i czas.
     const columns = comp.width >= comp.height ? 4 : 6;
     const tileWidth = comp.width >= comp.height ? 640 : 360;
-    await run(['-y', '-framerate', '1', '-i', path.join(preview, 'beat-%02d.png'), '-vf',
+    await runFfmpeg(['-y', '-framerate', '1', '-i', path.join(preview, 'beat-%02d.png'), '-vf',
         `scale=${tileWidth}:-2,drawtext=text='%{n} / %{eif\\:n*${Math.round(step * 1000)}\\:d} ms':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6,tile=${columns}x${Math.ceil(count / columns)}`,
         '-frames:v', '1', path.join(preview, 'beats.png')]);
     console.log(path.join(preview, 'beats.png'), `(${count} klatek co ${step.toFixed(3)} s)`);

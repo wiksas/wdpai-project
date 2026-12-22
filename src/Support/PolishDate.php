@@ -65,12 +65,9 @@ final class PolishDate
         }
 
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone(self::TIMEZONE));
-        $errors = DateTimeImmutable::getLastErrors();
-        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
-            return null;
-        }
 
-        return $date;
+        // Nieistniejący dzień (2026-02-30) przechodzi na następny miesiąc, więc data różni się wtedy od wpisanej.
+        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
     }
 
     public static function dayName(DateTimeImmutable $date): string
@@ -120,19 +117,6 @@ final class PolishDate
         return self::dayName($date) . ', ' . self::dayMonth($date);
     }
 
-    /** Odmiana rzeczownika po liczbie: 1 zabieg, 2 zabiegi, 5 zabiegów. */
-    public static function plural(int $count, string $one, string $few, string $many): string
-    {
-        if ($count === 1) {
-            return $one;
-        }
-
-        $lastTwo = $count % 100;
-        $last = $count % 10;
-
-        return ($last >= 2 && $last <= 4 && ($lastTwo < 12 || $lastTwo > 14)) ? $few : $many;
-    }
-
     /** „dziś”, „wczoraj”, „5 dni temu” (today, yesterday, 5 days ago) dla znacznika czasu z przeszłości. */
     public static function ago(int $timestamp): string
     {
@@ -168,7 +152,7 @@ final class PolishDate
         return match (true) {
             $days <= 0 => 'dziś',
             $days === 1 => 'jutro',
-            default => 'za ' . $days . ' ' . self::plural($days, 'dzień', 'dni', 'dni'),
+            default => 'za ' . $days . ' dni',
         };
     }
 }

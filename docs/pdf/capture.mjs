@@ -2,13 +2,11 @@
 // Użycie (z katalogu repozytorium, aplikacja musi działać): node docs/pdf/capture.mjs
 // Poza listą zostają kadry docinane ręcznie (user-stories/img/model.jpg, use-cases/img/consultant.jpg) i user-stories/img/profile.jpg,
 // bo konto demonstracyjne ma pusty profil (zrzut z wpisanym opisem, miejscem i rokiem).
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BASE, launch, logIn, openPage, ready } from '../../Marketing/_shared/app.mjs';
 
 const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(path.join(docs, '../Marketing/_tools/package.json'))('playwright');
-const BASE = process.env.APP_URL ?? 'http://localhost:8080';
 
 const desktop = (scale = 1) => ({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
 const mobile = (scale = 2) => ({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
@@ -32,34 +30,19 @@ const sessions = [
     { user: 'hodowca', theme: 'dark', lang: 'en', options: mobile(), shots: [['user-stories/img/m-collection-dark-en.jpg', '/collection']] },
 ];
 
-const browser = await chromium.launch();
+const browser = await launch();
 for (const { user, theme = 'light', lang = 'pl', options, shots } of sessions) {
-    const context = await browser.newContext({ ...options, reducedMotion: 'reduce', colorScheme: theme });
-    await context.addCookies([{ name: 'theme', value: theme, url: BASE }]);
-    // Tylko odczyt: jedyny zapis to formularz logowania.
-    await context.route('**/*', (route) => (route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()));
-    const page = await context.newPage();
-    if (user) {
-        await page.goto(`${BASE}/login`);
-        await page.fill('#login-login', user);
-        await page.fill('#login-password', user);
-        await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.press('#login-password', 'Enter')]);
-    }
+    const page = await openPage(browser, { ...options, theme });
+    if (user) await logIn(page, user);
     // Język dopiero po logowaniu, bo logowanie zapisuje go na koncie.
-    await context.addCookies([{ name: 'lang', value: lang, url: BASE }]);
+    await page.context().addCookies([{ name: 'lang', value: lang, url: BASE }]);
     for (const [file, url] of shots) {
         const response = await page.goto(BASE + url, { waitUntil: 'networkidle' });
         if (!response.ok() || new URL(page.url()).pathname !== url.split('?')[0]) throw new Error(`${url}: ${response.status()} ${page.url()}`);
-        await page.evaluate(async () => {
-            await document.fonts.ready;
-            await Promise.all([...document.images].filter((image) => image.getBoundingClientRect().top < innerHeight)
-                .map((image) => { image.loading = 'eager'; return image.decode().catch(() => null); }));
-        });
-        if (url === '/studio') await page.waitForSelector('.workshop-stage__loading', { state: 'hidden', timeout: 30000 });
-        await page.waitForTimeout(url === '/studio' ? 1500 : 300);
+        await ready(page);
         await page.screenshot({ path: path.join(docs, file), ...(file.endsWith('.jpg') ? { type: 'jpeg', quality: 88 } : {}) });
         console.log(file);
     }
-    await context.close();
+    await page.context().close();
 }
 await browser.close();

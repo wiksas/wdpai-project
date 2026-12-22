@@ -19,12 +19,8 @@ final class Csrf
     public function token(): string
     {
         $token = $this->session->get(self::KEY);
-        if (!is_string($token) || $token === '') {
-            $token = bin2hex(random_bytes(32));
-            $this->session->set(self::KEY, $token);
-        }
 
-        return $token;
+        return is_string($token) && $token !== '' ? $token : $this->rotate();
     }
 
     public function isValid(?string $candidate): bool

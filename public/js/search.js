@@ -32,7 +32,7 @@
     let shownQuery = null; // fraza, której wynik jest w panelu (ponowne otwarcie bez nowego żądania)
     let active = -1;
 
-    const t = K.t;
+    const { t, el, icon } = K;
     const queryOf = () => input.value.trim();
     const allResultsUrl = (query) => `${form.getAttribute('action')}?${new URLSearchParams({ q: query })}`;
     const options = () => [...list.querySelectorAll('[role="option"]')];
@@ -41,23 +41,6 @@
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', list.id);
     input.setAttribute('aria-expanded', 'false');
-
-    function el(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) {
-            node.className = className;
-        }
-        if (text !== undefined) {
-            node.textContent = text;
-        }
-        return node;
-    }
-
-    function icon(name, className = 'ms') {
-        const node = el('span', className, name);
-        node.setAttribute('aria-hidden', 'true');
-        return node;
-    }
 
     function open() {
         if (panel.hidden) {
@@ -104,12 +87,10 @@
         nodes.forEach((node, index) => {
             node.id = `${list.id}-option-${index}`;
             node.setAttribute('role', 'option');
-            node.setAttribute('aria-selected', 'false');
             node.tabIndex = -1;
         });
         list.replaceChildren(...nodes);
-        active = -1;
-        input.removeAttribute('aria-activedescendant');
+        setActive(-1);
     }
 
     function setTotal(text) {
@@ -192,10 +173,9 @@
         }
         setStatus('', null);
         setOptions(nodes);
-        const summary = count > items.length
+        setTotal(count > items.length
             ? t('app.search.partial', { shown: items.length, count })
-            : t('app.search.total', { count });
-        setTotal(summary);
+            : t('app.search.total', { count }));
         announce(t('app.search.found', { count }));
     }
 

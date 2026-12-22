@@ -13,7 +13,7 @@
  * `[data-send-state]` na formularzu dostaje wartość `sending` na czas wysyłania strony (także bez `data-validate`).
  *
  * API dla kolejnych skryptów: `Komorebi.validation.addRule(selector, fn)`, gdzie `fn(field)` zwraca '' albo
- * komunikat (może zwrócić Promise, np. sprawdzenie dostępności loginu), oraz `validateField`, `setError`, `clearError`.
+ * komunikat (może zwrócić Promise, np. sprawdzenie dostępności loginu), oraz `validateField`.
  */
 (() => {
     'use strict';
@@ -29,20 +29,7 @@
     // Ten sam warunek co FILTER_VALIDATE_EMAIL w PHP dla typowych adresów: kropka w domenie, bez polskich znaków.
     const EMAIL = /^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 
-    // Komunikaty z katalogu tłumaczeń (Komorebi.t, gałąź js.validation); pole może je nadpisać atrybutem data-msg.
-    const t = K.t;
-    const DEFAULT_MESSAGES = {
-        required: () => t('validation.required'),
-        minlength: (field) => t('validation.minlength', { count: field.minLength }),
-        maxlength: (field) => t('validation.maxlength', { count: field.maxLength }),
-        pattern: () => t('validation.pattern'),
-        email: () => t('validation.email'),
-        number: () => t('validation.number'),
-        min: (field) => t('validation.min', { min: field.min }),
-        max: (field) => t('validation.max', { max: field.max }),
-        match: () => t('validation.match'),
-        bad: () => t('validation.bad'),
-    };
+    const { t, el, icon } = K;
 
     const customRules = [];
     const live = new WeakSet();        // pole pokazało już błąd: sprawdzamy je przy każdym wpisanym znaku
@@ -159,9 +146,11 @@
         return '';
     }
 
+    /** Komunikat z atrybutu pola albo z katalogu tłumaczeń (gałąź js.validation, klucz = nazwa reguły). */
     function messageFor(control, rule) {
         const key = `msg${rule.charAt(0).toUpperCase()}${rule.slice(1)}`;
-        return control.dataset[key] ?? control.dataset.msg ?? DEFAULT_MESSAGES[rule](control);
+        const { min, max } = control;
+        return control.dataset[key] ?? control.dataset.msg ?? t(`validation.${rule}`, { min, max, count: rule === 'minlength' ? control.minLength : control.maxLength });
     }
 
     /** Komunikat błędu albo '' (string) lub Promise z nim, gdy pasuje reguła asynchroniczna. */
@@ -225,22 +214,16 @@
         extra ? extra.before(error) : container.append(error);
     }
 
-    function setError(field, message) {
-        const control = controlOf(field);
+    function setError(control, message) {
         const id = `${control.id}-error`;
         let error = doc.getElementById(id);
         if (!error) {
-            error = doc.createElement('p');
+            error = el('p', control.closest(FORM)?.dataset.errorClass ?? 'field-error');
             error.id = id;
-            error.className = control.closest(FORM)?.dataset.errorClass ?? 'field-error';
             placeError(control, error);
         }
 
-        const icon = doc.createElement('span');
-        icon.className = 'ms';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = 'error';
-        error.replaceChildren(icon, doc.createTextNode(String(message)));
+        error.replaceChildren(icon('error'), message);
         error.hidden = false;
 
         describe(control, id, true);
@@ -249,8 +232,7 @@
         live.add(control);
     }
 
-    function clearError(field) {
-        const control = controlOf(field);
+    function clearError(control) {
         const id = `${control.id}-error`;
         doc.getElementById(id)?.remove();
         describe(control, id, false);
@@ -307,11 +289,10 @@
         }
 
         list.replaceChildren(...failures.map(({ control, message }) => {
-            const item = doc.createElement('li');
-            const link = doc.createElement('a');
+            const item = el('li');
+            const link = el('a', '', `${labelOf(control)}:`);
             link.href = `#${control.id}`;
-            link.textContent = `${labelOf(control)}:`;
-            item.append(link, doc.createTextNode(` ${message}`));
+            item.append(link, ` ${message}`);
             return item;
         }));
 
@@ -504,15 +485,11 @@
             return;
         }
 
-        const counter = doc.createElement('p');
-        counter.className = 'field-counter';
+        const counter = el('p', 'field-counter');
         counter.id = `${field.id}-counter`;
-        const value = doc.createElement('span');
+        const value = el('span');
         value.dataset.counterValue = '';
-        const unit = doc.createElement('span');
-        unit.className = 'visually-hidden';
-        unit.textContent = ` ${t('validation.counterUnit')}`;
-        counter.append(value, unit);
+        counter.append(value, el('span', 'visually-hidden', ` ${t('validation.counterUnit')}`));
         field.after(counter);
         describe(field, counter.id, true);
         updateCounter(field);
@@ -529,31 +506,22 @@
 
     function addStrength(field) {
         const block = field.dataset.strength || 'strength';
-        const meter = doc.createElement('div');
-        meter.className = block;
+        const meter = el('div', block);
         meter.id = `${field.id}-strength`;
         meter.dataset.validationExtra = '';
         meter.dataset.level = '0';
 
-        const bar = doc.createElement('span');
-        bar.className = `${block}__bar`;
+        const bar = el('span', `${block}__bar`);
         bar.setAttribute('aria-hidden', 'true');
-        bar.append(...[1, 2, 3].map(() => doc.createElement('span')));
+        bar.append(el('span'), el('span'), el('span'));
 
-        const label = doc.createElement('p');
-        label.className = `${block}__label`;
+        const label = el('p', `${block}__label`);
         label.setAttribute('aria-live', 'polite');
 
-        const list = doc.createElement('ul');
-        list.className = `${block}__list`;
+        const list = el('ul', `${block}__list`);
         list.append(...STRENGTH_CRITERIA.map(([key]) => {
-            const item = doc.createElement('li');
-            const icon = doc.createElement('span');
-            icon.className = 'ms';
-            icon.setAttribute('aria-hidden', 'true');
-            const state = doc.createElement('span');
-            state.className = 'visually-hidden';
-            item.append(icon, state, doc.createTextNode(t(`strength.criteria.${key}`)));
+            const item = el('li');
+            item.append(icon(''), el('span', 'visually-hidden'), t(`strength.criteria.${key}`));
             return item;
         }));
 
@@ -592,12 +560,11 @@
 
     // Podgląd zapisu małymi literami (np. login): widoczny tylko, gdy wpisano wielkie litery.
     function addLowercase(field) {
-        const hint = doc.createElement('p');
-        hint.className = doc.getElementById(`${field.id}-hint`)?.className || 'field-hint';
+        const hint = el('p', doc.getElementById(`${field.id}-hint`)?.className || 'field-hint');
         hint.id = `${field.id}-normalized`;
         hint.dataset.validationExtra = '';
         hint.hidden = true;
-        hint.append(doc.createTextNode(`${field.dataset.lowercaseHint} `), doc.createElement('strong'));
+        hint.append(`${field.dataset.lowercaseHint} `, el('strong'));
         (field.closest('.field') ?? field.parentElement).append(hint);
         updateLowercase(field);
     }
@@ -644,5 +611,5 @@
         }
     });
 
-    K.validation = { validateField, setError, clearError, addRule };
+    K.validation = { validateField, addRule };
 })();

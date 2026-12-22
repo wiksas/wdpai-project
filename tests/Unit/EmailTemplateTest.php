@@ -43,6 +43,16 @@ final class EmailTemplateTest extends TestCase
         $this->assertStringContains('5 drzewek czeka dziś', EmailTemplate::watering('Jan', array_fill(0, 5, self::tree()), '')['text']);
     }
 
+    public function testPolishPluralCategories(): void
+    {
+        $counts = ['one' => [1], 'few' => [2, 3, 4, 22, 34, 104], 'many' => [0, 5, 9, 11, 12, 13, 14, 20, 21, 25, 101, 112, 114]];
+        foreach ($counts as $category => $numbers) {
+            foreach ($numbers as $count) {
+                $this->assertSame($category, Translator::pluralCategory('pl', $count), (string) $count);
+            }
+        }
+    }
+
     public function testEnglishMailsHaveNoPolishText(): void
     {
         $english = new Translator('en');

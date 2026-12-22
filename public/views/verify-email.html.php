@@ -9,7 +9,6 @@ $pageScripts = ['form-validation']; // tylko wskaźnik wysyłania (data-send-sta
  * @var string $email
  * @var string $mailPreviewUrl
  */
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $verifyIcon = [
     'sent' => 'mark_email_unread',
     'resend' => 'forward_to_inbox',
@@ -18,21 +17,6 @@ $verifyIcon = [
 ][$state];
 $verifyEmail = '<strong class="auth-verify__email">' . $e($email) . '</strong>';
 ?>
-<div class="auth-card__top">
-    <a href="/" class="brand auth-logo" aria-label="<?= $t('chrome.brandHome') ?>">
-        <?php include __DIR__ . '/components/logo-mark.html.php'; ?>
-        <span class="brand__name">KOMOREBI</span>
-    </a>
-    <nav class="auth-tabs" aria-label="<?= $t('auth.tabs.label') ?>">
-        <a href="/login" class="auth-tab"><?= $t('auth.tabs.login') ?></a>
-        <a href="/register" class="auth-tab"><?= $t('auth.tabs.register') ?></a>
-    </nav>
-    <div class="auth-card__tools">
-        <?php include __DIR__ . '/components/language-switch.html.php'; ?>
-        <?php include __DIR__ . '/components/theme-toggle.html.php'; ?>
-    </div>
-</div>
-
 <span class="auth-verify__icon<?= ['sent' => ' auth-verify__icon--sent', 'expired' => ' auth-verify__icon--warn', 'invalid' => ' auth-verify__icon--warn'][$state] ?? '' ?>" aria-hidden="true"><span class="ms"><?= $verifyIcon ?></span></span>
 <h1 class="auth-title"><?= $t('verify.' . $state . '.title') ?></h1>
 

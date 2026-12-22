@@ -14,7 +14,6 @@ $clinicFilters = $translator->group('clinic.guide.filters');
 $clinicProtocol = array_values($translator->group('clinic.protocol.steps'));
 $clinicFaq = array_values($translator->group('clinic.consult.faq'));
 $clinicExam = $translator->group('clinic.exam.parts');
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 
 
@@ -55,22 +54,12 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
             <fieldset class="clinic-parts">
                 <legend class="clinic-parts__legend"><?= $t('clinic.scanner.partsLegend') ?></legend>
                 <div class="clinic-parts__grid">
-                    <label class="clinic-part">
-                        <input class="clinic-part__input" type="radio" name="part" value="leaves" checked>
-                        <span class="clinic-part__name"><?= $t('clinic.parts.leaves') ?></span>
-                    </label>
-                    <label class="clinic-part">
-                        <input class="clinic-part__input" type="radio" name="part" value="bark">
-                        <span class="clinic-part__name"><?= $t('clinic.parts.bark') ?></span>
-                    </label>
-                    <label class="clinic-part">
-                        <input class="clinic-part__input" type="radio" name="part" value="roots">
-                        <span class="clinic-part__name"><?= $t('clinic.parts.roots') ?></span>
-                    </label>
-                    <label class="clinic-part">
-                        <input class="clinic-part__input" type="radio" name="part" value="wiring">
-                        <span class="clinic-part__name"><?= $t('clinic.parts.wiring') ?></span>
-                    </label>
+                    <?php foreach (['leaves', 'bark', 'roots', 'wiring'] as $part): ?>
+                        <label class="clinic-part">
+                            <input class="clinic-part__input" type="radio" name="part" value="<?= $part ?>"<?= $part === 'leaves' ? ' checked' : '' ?>>
+                            <span class="clinic-part__name"><?= $t('clinic.parts.' . $part) ?></span>
+                        </label>
+                    <?php endforeach; ?>
                 </div>
             </fieldset>
 
@@ -198,8 +187,8 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
                 <?php $isUser = $message['role'] === 'user'; ?>
                 <div class="clinic-chat__row<?= $isUser ? ' clinic-chat__row--user' : '' ?>">
                     <div class="clinic-chat__message">
-                        <p class="clinic-chat__meta"><?= $isUser ? $t('clinic.consult.you') : $t('clinic.consult.name') ?>, <?= htmlspecialchars(\App\Support\PolishDate::now()->setTimestamp((int) $message['at'])->format('H:i'), ENT_QUOTES, 'UTF-8') ?></p>
-                        <p class="clinic-chat__bubble"><?= htmlspecialchars((string) $message['text'], ENT_QUOTES, 'UTF-8') ?></p>
+                        <p class="clinic-chat__meta"><?= $isUser ? $t('clinic.consult.you') : $t('clinic.consult.name') ?>, <?= $e(\App\Support\PolishDate::now()->setTimestamp((int) $message['at'])->format('H:i')) ?></p>
+                        <p class="clinic-chat__bubble"><?= $e($message['text']) ?></p>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -238,8 +227,8 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
         <?php foreach ($clinicProtocol as $index => $step): ?>
             <li class="clinic-protocol__step">
                 <span class="clinic-protocol__num" aria-hidden="true"><?= $index + 1 ?></span>
-                <h3 class="clinic-protocol__step-title"><?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-                <p class="clinic-protocol__step-text"><?= htmlspecialchars($step['text'], ENT_QUOTES, 'UTF-8') ?></p>
+                <h3 class="clinic-protocol__step-title"><?= $e($step['title']) ?></h3>
+                <p class="clinic-protocol__step-text"><?= $e($step['text']) ?></p>
             </li>
         <?php endforeach; ?>
     </ol>
@@ -251,7 +240,7 @@ $e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_Q
         <?php endif; ?>
         <input type="hidden" name="source" value="protocol">
         <?php foreach ($clinicProtocol as $step): ?>
-            <input type="hidden" name="steps[]" value="<?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="steps[]" value="<?= $e($step['title']) ?>">
         <?php endforeach; ?>
         <button type="submit" class="btn clinic-protocol__button">
             <span class="ms" aria-hidden="true">event_available</span>

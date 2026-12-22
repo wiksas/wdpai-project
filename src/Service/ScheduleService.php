@@ -63,11 +63,8 @@ final class ScheduleService
         ['12-01', '02-28'],
     ];
 
-    private readonly Translator $translator;
-
-    public function __construct(private readonly CollectionService $collection, ?Translator $translator = null)
+    public function __construct(private readonly CollectionService $collection, private readonly Translator $translator = new Translator())
     {
-        $this->translator = $translator ?? new Translator();
     }
 
     /**
@@ -192,15 +189,13 @@ final class ScheduleService
         for ($i = 0; $i < 7; $i++) {
             $date = $monday->add(new DateInterval('P' . $i . 'D'));
             $tasks = $this->tasksFor($userId, $date, $state, $trees);
-            $types = array_values(array_unique(array_column($tasks, 'type')));
-            usort($types, static fn (string $a, string $b): int => array_search($a, array_keys(self::TYPE_TONES), true) <=> array_search($b, array_keys(self::TYPE_TONES), true));
 
             $days[] = [
                 'date' => $date->format('Y-m-d'),
                 'label' => PolishDate::dayShort($date),
                 'name' => PolishDate::dayName($date),
                 'day' => (int) $date->format('j'),
-                'types' => $types,
+                'types' => array_values(array_intersect(array_keys(self::TYPE_TONES), array_column($tasks, 'type'))),
                 'total' => count($tasks),
                 'open' => count(array_filter($tasks, static fn (array $t): bool => !$t['done'])),
                 'isToday' => $date->format('Y-m-d') === $today,
@@ -247,7 +242,6 @@ final class ScheduleService
                     'type' => $task['type'],
                     'image' => $task['image'],
                     'title' => $task['title'],
-                    'text' => $task['meta'],
                     'in' => PolishDate::inDays($i),
                     'date' => PolishDate::dayMonth($date),
                     'iso' => $date->format('Y-m-d'),
@@ -307,7 +301,6 @@ final class ScheduleService
             'romaji' => $entry[3],
             'name' => $this->t('sekki.' . $current['index']),
             'blurb' => $this->t('season_blurbs.' . $entry[4]),
-            'month' => PolishDate::month($date) . ' ' . $date->format('Y'),
             'dayNumber' => $dayNumber,
             'length' => $length,
             'progress' => ($current['index'] + min(1, ($dayNumber - 1) / $length)) / 24,
@@ -332,33 +325,31 @@ final class ScheduleService
                 $end = DateTimeImmutable::createFromFormat('!Y-m-d', $endYear . '-' . $to, $date->getTimezone());
 
                 if ($start <= $date && $date <= $end) {
-                    $days = (int) $date->diff($end)->days;
-
-                    return [
-                        'key' => $from,
-                        'state' => 'open',
-                        'days' => $days,
-                        'title' => $this->t('windows.' . $index . '.title'),
-                        'species' => $this->t('windows.' . $index . '.species'),
-                        'text' => $this->t('window.ends', ['date' => PolishDate::dayMonth($end), 'text' => $this->t('windows.' . $index . '.text')]),
-                    ];
+                    return $this->describeWindow($index, true, $date, $end);
                 }
 
                 if ($start > $date && ($best === null || $start < $best['start'])) {
-                    $best = ['start' => $start, 'index' => $index, 'from' => $from];
+                    $best = ['start' => $start, 'index' => $index];
                 }
             }
         }
 
-        $days = (int) $date->diff($best['start'])->days;
+        return $this->describeWindow($best['index'], false, $date, $best['start']);
+    }
 
+    /**
+     * @param DateTimeImmutable $limit koniec otwartego okna albo początek najbliższego
+     * @return array<string, mixed>
+     */
+    private function describeWindow(int $index, bool $open, DateTimeImmutable $date, DateTimeImmutable $limit): array
+    {
         return [
-            'key' => $best['from'],
-            'state' => 'soon',
-            'days' => $days,
-            'title' => $this->t('windows.' . $best['index'] . '.title'),
-            'species' => $this->t('windows.' . $best['index'] . '.species'),
-            'text' => $this->t('window.opens', ['date' => PolishDate::dayMonth($best['start']), 'text' => $this->t('windows.' . $best['index'] . '.text')]),
+            'key' => self::WINDOWS[$index][0],
+            'state' => $open ? 'open' : 'soon',
+            'days' => (int) $date->diff($limit)->days,
+            'title' => $this->t('windows.' . $index . '.title'),
+            'species' => $this->t('windows.' . $index . '.species'),
+            'text' => $this->t($open ? 'window.ends' : 'window.opens', ['date' => PolishDate::dayMonth($limit), 'text' => $this->t('windows.' . $index . '.text')]),
         ];
     }
 
@@ -411,63 +402,19 @@ final class ScheduleService
             }
 
             if ($tree['actionType'] === 'adjust' && $weekday === 5) {
-                $tasks[] = [
-                    'key' => 'wire-' . $tree['id'],
-                    'type' => self::TYPE_SHAPE,
-                    'urgent' => false,
-                    'time' => $this->t('time.afternoon'),
-                    'title' => $this->t('rules.wire.title', ['name' => $tree['name']]),
-                    'text' => $this->t('rules.wire.text'),
-                    'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • ' . $this->t('rules.wire.meta'),
-                    'note' => '',
-                    'sort' => 15,
-                ];
+                $tasks[] = $this->treeTask($tree, 'wire', self::TYPE_SHAPE, 'time.afternoon', $this->t('rules.wire.meta'), '', 15);
             }
 
             if ($tree['id'] === 1 && ($dayOfMonth === 15 || $dayOfMonth === 16)) {
-                $tasks[] = [
-                    'key' => 'candles-' . $tree['id'],
-                    'type' => self::TYPE_SHAPE,
-                    'urgent' => false,
-                    'time' => $this->t('time.morning'),
-                    'title' => $this->t('rules.candles.title', ['name' => $tree['name']]),
-                    'text' => $this->t('rules.candles.text'),
-                    'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • Mekiri',
-                    'note' => $this->t('rules.candles.note'),
-                    'sort' => 12,
-                ];
+                $tasks[] = $this->treeTask($tree, 'candles', self::TYPE_SHAPE, 'time.morning', 'Mekiri', $this->t('rules.candles.note'), 12);
             }
 
             if ($tree['category'] === 'deciduous' && $dayOfMonth === 12) {
-                $tasks[] = [
-                    'key' => 'defoliation-' . $tree['id'],
-                    'type' => self::TYPE_SHAPE,
-                    'urgent' => false,
-                    'time' => $this->t('time.early_morning'),
-                    'title' => $this->t('rules.defoliation.title', ['name' => $tree['name']]),
-                    'text' => $this->t('rules.defoliation.text'),
-                    'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • ' . $this->t('rules.defoliation.meta'),
-                    'note' => $this->t('rules.defoliation.note'),
-                    'sort' => 13,
-                ];
+                $tasks[] = $this->treeTask($tree, 'defoliation', self::TYPE_SHAPE, 'time.early_morning', $this->t('rules.defoliation.meta'), $this->t('rules.defoliation.note'), 13);
             }
 
             if ($tree['category'] === 'conifer' && in_array($weekday, [1, 3, 6], true)) {
-                $tasks[] = [
-                    'key' => 'mist-' . $tree['id'],
-                    'type' => self::TYPE_CARE,
-                    'urgent' => false,
-                    'time' => $this->t('time.morning'),
-                    'title' => $this->t('rules.mist.title', ['name' => $tree['name']]),
-                    'text' => $this->t('rules.mist.text'),
-                    'treeId' => $tree['id'],
-                    'meta' => $tree['species'] . ' • ' . $this->t('rules.mist.meta'),
-                    'note' => $this->t('rules.mist.note'),
-                    'sort' => 30 + (int) $tree['id'],
-                ];
+                $tasks[] = $this->treeTask($tree, 'mist', self::TYPE_CARE, 'time.morning', $this->t('rules.mist.meta'), $this->t('rules.mist.note'), 30 + (int) $tree['id']);
             }
         }
 
@@ -487,5 +434,27 @@ final class ScheduleService
         }
 
         return $tasks;
+    }
+
+    /**
+     * Niepilny zabieg jednego okazu; tytuł i opis z katalogu `schedule.rules.<reguła>`.
+     *
+     * @param array<string, mixed> $tree
+     * @return array<string, mixed>
+     */
+    private function treeTask(array $tree, string $rule, string $type, string $timeKey, string $meta, string $note, int $sort): array
+    {
+        return [
+            'key' => $rule . '-' . $tree['id'],
+            'type' => $type,
+            'urgent' => false,
+            'time' => $this->t($timeKey),
+            'title' => $this->t('rules.' . $rule . '.title', ['name' => $tree['name']]),
+            'text' => $this->t('rules.' . $rule . '.text'),
+            'treeId' => $tree['id'],
+            'meta' => $tree['species'] . ' • ' . $meta,
+            'note' => $note,
+            'sort' => $sort,
+        ];
     }
 }

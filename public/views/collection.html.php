@@ -20,7 +20,6 @@ $pageScripts = ['collection'];
 use App\Service\ScheduleService;
 use App\Support\PolishDate;
 
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 $alertStatuses = ['attention', 'critical'];
 
@@ -40,10 +39,10 @@ $query = static fn (array $params): string => '/collection' . ($params === [] ? 
 $keepQ = $criteria['q'] !== '' ? ['q' => $criteria['q']] : [];
 $keepFilters = array_filter(['category' => $criteria['category'], 'status' => $criteria['status']]);
 $filters = [
-    'all' => ['label' => $t('collection.list.filters.all'), 'params' => []],
-    'conifer' => ['label' => $t('collection.list.filters.conifer'), 'params' => ['category' => 'conifer']],
-    'deciduous' => ['label' => $t('collection.list.filters.deciduous'), 'params' => ['category' => 'deciduous']],
-    'attention' => ['label' => $t('collection.list.filters.attention'), 'params' => ['status' => 'attention']],
+    'all' => [],
+    'conifer' => ['category' => 'conifer'],
+    'deciduous' => ['category' => 'deciduous'],
+    'attention' => ['status' => 'attention'],
 ];
 ?>
 <header class="dash-head">
@@ -147,9 +146,9 @@ $filters = [
 
         <div class="dash-collection" data-collection>
             <nav class="dash-filters" aria-label="<?= $t('collection.list.filtersLabel') ?>">
-                <?php foreach ($filters as $key => $filter): ?>
-                    <a href="<?= $e($query($keepQ + $filter['params'])) ?>" class="dash-filter<?= $activeFilter === $key ? ' is-active' : '' ?>" data-filter-link<?= $activeFilter === $key ? ' aria-current="page"' : '' ?>>
-                        <?= $filter['label'] ?> <span class="dash-filter__count"><?= (int) $counts[$key] ?></span>
+                <?php foreach ($filters as $key => $params): ?>
+                    <a href="<?= $e($query($keepQ + $params)) ?>" class="dash-filter<?= $activeFilter === $key ? ' is-active' : '' ?>" data-filter-link<?= $activeFilter === $key ? ' aria-current="page"' : '' ?>>
+                        <?= $t('collection.list.filters.' . $key) ?> <span class="dash-filter__count"><?= (int) $counts[$key] ?></span>
                     </a>
                 <?php endforeach; ?>
             </nav>

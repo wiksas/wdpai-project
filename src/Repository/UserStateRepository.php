@@ -25,24 +25,18 @@ final class UserStateRepository
         'studioModels' => [],
     ];
 
-    private readonly string $legacyDirectory;
-    private readonly string $migrationFile;
+    private const LEGACY_DIRECTORY = __DIR__ . '/../../storage/state';
+    private const MIGRATION = __DIR__ . '/../../docker/db/04-user-state.sql';
 
     /** @var array<int, array<string, mixed>> stan odczytany w tym żądaniu; unieważniany przez update() */
     private array $cache = [];
-
-    public function __construct(?string $legacyDirectory = null)
-    {
-        $this->legacyDirectory = $legacyDirectory ?? dirname(__DIR__, 2) . '/storage/state';
-        $this->migrationFile = dirname(__DIR__, 2) . '/docker/db/04-user-state.sql';
-    }
 
     /**
      * @return array<string, mixed>
      */
     public function get(int $userId): array
     {
-        return $this->cache[$userId] ??= $this->withTable(fn (): array => $this->read($userId));
+        return $this->cache[$userId] ??= Database::withMigration(self::MIGRATION, fn (): array => $this->read($userId));
     }
 
     /**
@@ -55,7 +49,7 @@ final class UserStateRepository
     {
         unset($this->cache[$userId]);
 
-        return $this->cache[$userId] = $this->withTable(fn (): array => $this->write($userId, $mutator));
+        return $this->cache[$userId] = Database::withMigration(self::MIGRATION, fn (): array => $this->write($userId, $mutator));
     }
 
     /**
@@ -137,11 +131,6 @@ final class UserStateRepository
         }
     }
 
-    private function withTable(callable $operation): mixed
-    {
-        return Database::withMigration($this->migrationFile, $operation);
-    }
-
     /**
      * @param array<string, mixed> $state
      */
@@ -158,11 +147,10 @@ final class UserStateRepository
         $state = is_array($state) ? $state : [];
         $result = self::DEFAULTS;
 
-        foreach (self::DEFAULTS as $key => $default) {
-            if (!array_key_exists($key, $state) || gettype($state[$key]) !== gettype($default)) {
-                continue;
+        foreach ($result as $key => $default) {
+            if (is_array($state[$key] ?? null)) {
+                $result[$key] = $state[$key];
             }
-            $result[$key] = $state[$key];
         }
 
         return $result;
@@ -170,6 +158,6 @@ final class UserStateRepository
 
     private function legacyPath(int $userId): string
     {
-        return $this->legacyDirectory . '/user-' . $userId . '.json';
+        return self::LEGACY_DIRECTORY . '/user-' . $userId . '.json';
     }
 }

@@ -9,7 +9,7 @@ $logoCrowns = '<path d="M13.5 13C14 7 19.5 4.4 25.2 4.4C31 4.4 36 7 36.6 13C29 1
     . '<path d="M26.8 23.6C27 19.6 31.4 17.4 35.8 17.4C40.2 17.4 44.4 19.6 44.6 23.6C38.6 25.2 32.8 25.2 26.8 23.6Z"/>'
     . '<path d="M3.4 29.8C3.6 25.6 7.6 23.4 11.6 23.4C15.6 23.4 19.6 25.6 20.2 29.8C14.4 31.6 9 31.6 3.4 29.8Z"/>';
 ?>
-<span class="brand__mark<?= isset($logoClass) ? ' ' . htmlspecialchars((string) $logoClass, ENT_QUOTES, 'UTF-8') : '' ?>">
+<span class="brand__mark<?= isset($logoClass) ? ' ' . $e($logoClass) : '' ?>">
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false" class="brand__glyph">
         <clipPath id="<?= $logoClip ?>"><?= $logoCrowns ?></clipPath>
         <path class="logo-ray" d="M35.3 16.4L11 26.7L9.9 23.8L35.2 16.1ZM35 15.3L12.7 16.9L12.6 14.9L35 15ZM38.3 11.4L37.2 -2.9L38.8 -3L38.6 11.4ZM40.2 11.8L46.4 -1.2L47.7 -0.6L40.4 11.9ZM41.5 12.8L51.4 5.4L52.3 6.7L41.7 13.1ZM42.2 14.6L50.5 13.7L50.6 14.6L42.2 14.9ZM42 16.3L49.8 19.4L49.3 20.4L41.8 16.6Z"/>

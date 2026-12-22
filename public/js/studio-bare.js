@@ -6,7 +6,7 @@
 (() => {
     'use strict';
 
-    const { clamp, pixels, backdrop, isGreen, percentile, lum } = window.KomorebiStudio.vision;
+    const { clamp, pixels, backdrop, isGreen, percentile, lum, potFace } = window.KomorebiStudio.vision;
     const WIDTH = 560;
     const MAX_SHOOTS = 56;
     const TRUNK_POINTS = 9;
@@ -256,7 +256,7 @@
         return null;
     }
 
-    function read(image, { face } = {}) {
+    function read(image) {
         const { w, h, at } = pixels(image, WIDTH);
         const { score, mass } = objectMap(w, h, at);
         const found = findPot(mass, w, h);
@@ -266,39 +266,37 @@
         const { back, left, right } = found;
         const pot = { x: (left + right) / 2 / w, y: back / h, w: (right - left) / w, h: Math.min(0.3, 1 - back / h) };
         // Tylna krawędź też jest gładka, więc szukanie przedniej ścianki zaczyna się niżej, już od ziemi.
-        const front = face?.(at, w, h, { ...pot, y: pot.y + pot.w * (w / h) * 0.07, h: pot.h * 0.8 });
-        if (front) {
-            pot.y = front.top;
-            // Dół donicy: tam, gdzie przedmiot wyraźnie się zwęża albo zmienia kolor (stolik, blat).
-            const wall = front.color ?? [0, 0, 0];
-            let bottom = Math.round(front.top * h) + Math.round((right - left) * 0.14);
-            const limit = Math.min(h - 1, Math.round(front.top * h) + Math.round((right - left) * 0.75));
-            for (let miss = 0; bottom < limit && miss < 4; bottom++) {
-                const row = percentile(Array.from({ length: 40 }, (_, k) => at(bottom * w + Math.round(left + ((right - left) * (k + 8)) / 56))), 0.5);
-                const warm = (c) => c[0] - c[2];
-                const other = Math.abs(warm(row) - warm(wall)) > 42 || lum(row) > lum(wall) + 60 || found.wide(bottom) < (right - left) * 0.5;
-                miss = other ? miss + 1 : 0;
-            }
-            pot.h = clamp(bottom / h - front.top, 0.03, 0.6);
-            // Szerokość ze ścianki: od środka na boki, dopóki trwa jej odcień.
-            const middleX = Math.round((left + right) / 2);
-            const spans = [0.15, 0.25, 0.35, 0.45].map((k) => {
-                const y = clamp(Math.round((front.top + pot.h * k) * h), 0, h - 1);
-                return [-1, 1].map((side) => {
-                    let last = 0;
-                    for (let s = 0; s - last < 8 && s < w; s++) {
-                        const x = middleX + side * s;
-                        const c = x >= 0 && x < w ? at(y * w + x) : null;
-                        last = c && Math.abs(c[0] - c[2] - wall[0] + wall[2]) < 45 && mass[y * w + x] > 20 ? s : last;
-                    }
-                    return last;
-                });
+        const front = potFace(at, w, h, { ...pot, y: pot.y + pot.w * (w / h) * 0.07, h: pot.h * 0.8 });
+        pot.y = front.top;
+        // Dół donicy: tam, gdzie przedmiot wyraźnie się zwęża albo zmienia kolor (stolik, blat).
+        const wall = front.color ?? [0, 0, 0];
+        let bottom = Math.round(front.top * h) + Math.round((right - left) * 0.14);
+        const lowest = Math.min(h - 1, Math.round(front.top * h) + Math.round((right - left) * 0.75));
+        for (let miss = 0; bottom < lowest && miss < 4; bottom++) {
+            const row = percentile(Array.from({ length: 40 }, (_, k) => at(bottom * w + Math.round(left + ((right - left) * (k + 8)) / 56))), 0.5);
+            const warm = (c) => c[0] - c[2];
+            const other = Math.abs(warm(row) - warm(wall)) > 42 || lum(row) > lum(wall) + 60 || found.wide(bottom) < (right - left) * 0.5;
+            miss = other ? miss + 1 : 0;
+        }
+        pot.h = clamp(bottom / h - front.top, 0.03, 0.6);
+        // Szerokość ze ścianki: od środka na boki, dopóki trwa jej odcień.
+        const middle = Math.round((left + right) / 2);
+        const spans = [0.15, 0.25, 0.35, 0.45].map((k) => {
+            const y = clamp(Math.round((front.top + pot.h * k) * h), 0, h - 1);
+            return [-1, 1].map((side) => {
+                let last = 0;
+                for (let s = 0; s - last < 8 && s < w; s++) {
+                    const x = middle + side * s;
+                    const c = x >= 0 && x < w ? at(y * w + x) : null;
+                    last = c && Math.abs(c[0] - c[2] - wall[0] + wall[2]) < 45 && mass[y * w + x] > 20 ? s : last;
+                }
+                return last;
             });
-            const [toLeft, toRight] = [0, 1].map((side) => Math.max(...spans.map((item) => item[side])));
-            if (toLeft + toRight > (right - left) * 0.7 && toLeft + toRight < (right - left) * 1.15) {
-                pot.x = (middleX + (toRight - toLeft) / 2) / w;
-                pot.w = (toLeft + toRight) / w;
-            }
+        });
+        const [toLeft, toRight] = [0, 1].map((side) => Math.max(...spans.map((item) => item[side])));
+        if (toLeft + toRight > (right - left) * 0.7 && toLeft + toRight < (right - left) * 1.15) {
+            pot.x = (middle + (toRight - toLeft) / 2) / w;
+            pot.w = (toLeft + toRight) / w;
         }
 
         // Drewno: przedmiot nad donicą, który nie jest zielony ani niebieski (drut, sznurek).
@@ -312,7 +310,6 @@
         // Pień stoi w ziemi, a nie na tylnej krawędzi donicy: jego kolor prowadzi w dół aż do nasady.
         const near = [];
         const reach = Math.round((right - left) * 0.36);
-        const middle = Math.round((left + right) / 2);
         let foot = null;
         const slab = Math.round(w * 0.13);
         for (let y = back - Math.round(h * 0.015); y > back - Math.round(h * 0.085); y--) {

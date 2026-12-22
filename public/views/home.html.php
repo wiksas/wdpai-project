@@ -72,7 +72,7 @@ $appShot = static function (string $name, string $alt, int $width, int $height) 
         printf(
             '<img class="app-shot app-shot--%s" src="%s" alt="%s" width="%d" height="%d" loading="lazy">',
             $theme,
-            $asset('/images/app/' . $name . '-' . ($lang === 'en' ? 'en' : 'pl') . '-' . $theme . '.webp'),
+            $asset('/images/app/' . $name . '-' . $lang . '-' . $theme . '.webp'),
             $alt,
             $width,
             $height,
@@ -177,7 +177,7 @@ $appShot = static function (string $name, string $alt, int $width, int $height) 
             </div>
         </form>
 
-        <aside class="home-result" data-level="mid" aria-labelledby="home-result-title" data-risk-texts="<?= htmlspecialchars($riskTexts, ENT_QUOTES, 'UTF-8') ?>">
+        <aside class="home-result" data-level="mid" aria-labelledby="home-result-title" data-risk-texts="<?= $e($riskTexts) ?>">
             <div class="home-result__head">
                 <h3 class="home-result__title" id="home-result-title"><?= $t('home.risk.result') ?></h3>
                 <span class="home-result__badge" data-risk-badge><?= $t('home.risk.script.levels.mid') ?></span>
@@ -295,14 +295,14 @@ $appShot = static function (string $name, string $alt, int $width, int $height) 
     <?php foreach ($faqGroups as $groupIndex => $group): ?>
         <section class="home-faq__group" aria-labelledby="home-faq-group-<?= $groupIndex ?>">
             <div class="home-faq__label">
-                <h3 class="home-faq__group-title" id="home-faq-group-<?= $groupIndex ?>"><?= htmlspecialchars($group['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-                <p class="home-faq__group-text"><?= htmlspecialchars($group['text'], ENT_QUOTES, 'UTF-8') ?></p>
+                <h3 class="home-faq__group-title" id="home-faq-group-<?= $groupIndex ?>"><?= $e($group['title']) ?></h3>
+                <p class="home-faq__group-text"><?= $e($group['text']) ?></p>
             </div>
             <div class="home-faq__list">
                 <?php foreach ($group['items'] as $item): ?>
                     <article class="home-faq__item">
-                        <h4 class="home-faq__question"><?= htmlspecialchars($item['question'], ENT_QUOTES, 'UTF-8') ?></h4>
-                        <p class="home-faq__answer"><?= htmlspecialchars($item['answer'], ENT_QUOTES, 'UTF-8') ?></p>
+                        <h4 class="home-faq__question"><?= $e($item['question']) ?></h4>
+                        <p class="home-faq__answer"><?= $e($item['answer']) ?></p>
                     </article>
                 <?php endforeach; ?>
             </div>

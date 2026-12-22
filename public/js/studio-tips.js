@@ -457,6 +457,6 @@
     }
 
     window.KomorebiStudio.tips = {
-        copy, find, bends, family, lost, alive, pose, size, total, balance, height, wrap, bend, bendTo, resize, patch, lean, bendTrunk, between, plan, tips, proposal, MAX_CUT, MAX_BEND,
+        copy, find, bends, lost, alive, pose, size, total, balance, bend, bendTo, resize, patch, lean, bendTrunk, between, plan, tips, proposal, MAX_BEND,
     };
 })();

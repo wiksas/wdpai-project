@@ -12,13 +12,8 @@ $activeNav = 'admin';
  * @var list<array<string, mixed>> $accounts
  * @var list<array<string, mixed>> $actions
  */
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $statusBadges = ['active' => 'badge--green', 'unverified' => 'badge--neutral', 'blocked' => 'badge--terra'];
-$roleOptions = [];
-foreach (['all', 'user', 'admin'] as $roleOption) {
-    $roleOptions[$roleOption] = $translator->t('admin.filter.roles.' . $roleOption);
-}
-$back = (string) ($currentPath ?? '/admin/users');
+$roleOptions = $translator->group('admin.filter.roles');
 $adminCount = count(array_filter($accounts, static fn (array $account): bool => $account['role'] === 'admin'));
 ?>
 <header class="admin-head">
@@ -111,7 +106,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                                 <div class="admin-row__buttons">
                                     <form action="<?= $e($url) ?>/role" method="post" data-admin-form="role">
                                         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                                        <input type="hidden" name="_back" value="<?= $e($back) ?>">
+                                        <input type="hidden" name="_back" value="<?= $e($currentPath) ?>">
                                         <input type="hidden" name="role" value="<?= $account['role'] === 'admin' ? 'user' : 'admin' ?>" data-admin-next-role>
                                         <button type="submit" class="btn btn--sm btn--tonal">
                                             <span data-admin-label><?= $account['role'] === 'admin' ? $t('admin.table.revokeAdmin') : $t('admin.table.grantAdmin') ?></span><?= $loginHidden ?>
@@ -119,7 +114,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                                     </form>
                                     <form action="<?= $e($url) ?>/block" method="post" data-admin-form="block">
                                         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                                        <input type="hidden" name="_back" value="<?= $e($back) ?>">
+                                        <input type="hidden" name="_back" value="<?= $e($currentPath) ?>">
                                         <input type="hidden" name="blocked" value="<?= $account['blocked'] ? '0' : '1' ?>" data-admin-next-blocked>
                                         <button type="submit" class="btn btn--sm btn--tonal">
                                             <span data-admin-label><?= $account['blocked'] ? $t('admin.table.unblock') : $t('admin.table.block') ?></span><?= $loginHidden ?>
@@ -131,7 +126,7 @@ $adminCount = count(array_filter($accounts, static fn (array $account): bool => 
                                     <p><?= strtr($e($translator->t('admin.table.deleteWarning', ['count' => (int) $account['trees']])), ['{login}' => '<strong>' . $e($account['login']) . '</strong>']) ?></p>
                                     <form action="<?= $e($url) ?>/delete" method="post" data-admin-form="delete">
                                         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                                        <input type="hidden" name="_back" value="<?= $e($back) ?>">
+                                        <input type="hidden" name="_back" value="<?= $e($currentPath) ?>">
                                         <button type="submit" class="btn btn--sm btn--tonal admin-delete__button">
                                             <span class="ms" aria-hidden="true">delete</span>
                                             <?= $t('admin.table.deleteConfirm', ['login' => $account['login']]) ?>

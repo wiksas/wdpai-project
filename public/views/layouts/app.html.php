@@ -6,13 +6,12 @@
  * `$pageStyles` (nazwy plików z css/pages bez rozszerzenia), `$pageScripts` (nazwy plików z js bez rozszerzenia).
  * Treść widoku trafia do `$content` (renderuje ją AppController::render()).
  */
-$layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?= $layoutHtml($lang) ?>" data-theme="<?= $layoutHtml($theme ?? 'system') ?>">
+<html lang="<?= $e($lang) ?>" data-theme="<?= $e($theme) ?>">
 <head>
     <?php include __DIR__ . '/../components/head.html.php'; ?>
-    <?php foreach (($pageStyles ?? []) as $style): ?>
+    <?php foreach ($pageStyles as $style): ?>
         <link rel="stylesheet" href="<?= $asset('/css/pages/' . $style . '.css') ?>">
     <?php endforeach; ?>
 </head>
@@ -24,7 +23,7 @@ $layoutHtml = static fn (mixed $value): string => htmlspecialchars((string) $val
         <div class="app-main">
             <?php include __DIR__ . '/../components/topbar.html.php'; ?>
 
-            <main id="main-content" class="app-content <?= $layoutHtml($mainClass ?? '') ?>">
+            <main id="main-content" class="app-content <?= $e($mainClass) ?>">
                 <?= $content ?>
             </main>
         </div>

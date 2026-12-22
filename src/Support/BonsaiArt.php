@@ -22,9 +22,7 @@ final class BonsaiArt
     public static function tree(array $spec, string $seed): string
     {
         $rand = self::rng($seed);
-        $out = '';
-
-        $out .= self::ground($spec);
+        $out = self::ground($spec);
         $out .= self::pot($spec['pot'], $rand);
 
         $branches = $spec['branches'];
@@ -178,15 +176,14 @@ final class BonsaiArt
         $rot = (float) ($pad['rot'] ?? 0);
         $tone = preg_replace('/[^a-z]/', '', (string) ($pad['tone'] ?? 'leaf'));
 
-        $out = '<g class="studio-pad studio-pad--' . $tone . '">'
+        return '<g class="studio-pad studio-pad--' . $tone . '">'
             . '<path class="studio-pad__shadow" d="' . self::blob($cx + 3, $cy + $ry * 0.42, $rx * 0.94, $ry * 0.7, $rot, $rand) . '"/>'
             . '<path class="studio-pad__deep" d="' . self::lobed($cx, $cy, $rx, $ry, $rot, $rand, 1.0) . '"/>'
             . '<path class="studio-pad__mid" d="' . self::lobed($cx - $rx * 0.04, $cy - $ry * 0.16, $rx * 0.86, $ry * 0.8, $rot, $rand, 0.8) . '"/>'
             . '<path class="studio-pad__light" d="' . self::lobed($cx - $rx * 0.12, $cy - $ry * 0.36, $rx * 0.56, $ry * 0.46, $rot, $rand, 0.6) . '"/>'
-            . '<path class="studio-pad__tufts studio-pad__tufts--dark" d="' . self::tufts($cx, $cy, $rx, $ry, $rot, $rand, (int) round($rx * 1.6), false, 3.5, 4.5) . '"/>'
-            . '<path class="studio-pad__tufts studio-pad__tufts--light" d="' . self::tufts($cx, $cy - $ry * 0.2, $rx * 0.85, $ry * 0.7, $rot, $rand, (int) round($rx * 1.2), true, 3.5, 4) . '"/>';
-
-        return $out . '</g>';
+            . '<path class="studio-pad__tufts studio-pad__tufts--dark" d="' . self::tufts($cx, $cy, $rx, $ry, $rot, $rand, (int) round($rx * 1.6), false, 4.5) . '"/>'
+            . '<path class="studio-pad__tufts studio-pad__tufts--light" d="' . self::tufts($cx, $cy - $ry * 0.2, $rx * 0.85, $ry * 0.7, $rot, $rand, (int) round($rx * 1.2), true, 4) . '"/>'
+            . '</g>';
     }
 
     /**
@@ -325,7 +322,7 @@ final class BonsaiArt
     /**
      * Kępki igieł: krótkie, lekko wygięte kreski rozchodzące się ku górze i na boki.
      */
-    private static function tufts(float $cx, float $cy, float $rx, float $ry, float $rot, \Closure $rand, int $count, bool $upperOnly, float $minLength, float $spread): string
+    private static function tufts(float $cx, float $cy, float $rx, float $ry, float $rot, \Closure $rand, int $count, bool $upperOnly, float $spread): string
     {
         $cos = cos(deg2rad($rot));
         $sin = sin(deg2rad($rot));
@@ -344,7 +341,7 @@ final class BonsaiArt
             $y = $cy + $px * $sin + $py * $cos;
 
             $angle = deg2rad(-90 + ($rand() - 0.5) * 120 + $rot);
-            $length = $minLength + $rand() * $spread;
+            $length = 3.5 + $rand() * $spread;
             $ex = $x + cos($angle) * $length;
             $ey = $y + sin($angle) * $length;
             $bend = ($rand() - 0.5) * $length * 0.5;

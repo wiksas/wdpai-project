@@ -24,7 +24,7 @@ final class LoginThrottle
     public const WINDOW = 15 * 60;
 
     /** Próby starsze niż doba są zbędne; co ~100. zapis usuwa je przy okazji (docelowo zadanie CRON). */
-    private const RETENTION = 24 * 60 * 60;
+    public const RETENTION = 24 * 60 * 60;
     private const PURGE_CHANCE = 100;
 
     private const LOGIN_MAX_LENGTH = 120;

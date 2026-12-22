@@ -1,13 +1,6 @@
 <header class="site-header">
     <div class="site-header__inner">
-        <a href="/" class="brand">
-            <?php include __DIR__ . '/logo-mark.html.php'; ?>
-            <span class="brand__text" aria-hidden="true">
-                <span class="brand__name">KOMOREBI</span>
-                <span class="brand__tag"><span lang="ja">木漏れ日</span> · Bonsai</span>
-            </span>
-            <span class="visually-hidden"><?= $t('chrome.brandHome') ?></span>
-        </a>
+        <?php include __DIR__ . '/brand.html.php'; ?>
 
         <form class="search site-header__search" action="/collection" method="GET" role="search">
             <span class="ms" aria-hidden="true">search</span>
@@ -25,7 +18,7 @@
         <div class="site-header__tools">
             <?php include __DIR__ . '/theme-toggle.html.php'; ?>
 
-            <?php if (($currentUser ?? null) !== null): ?>
+            <?php if ($currentUser !== null): ?>
                 <?php include __DIR__ . '/notifications.html.php'; ?>
                 <?php $userMenuTrigger = 'chip'; ?>
                 <?php include __DIR__ . '/user-menu.html.php'; ?>

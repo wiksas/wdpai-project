@@ -21,12 +21,9 @@ final class OllamaClient
      */
     public static function fromEnvironment(string $modelVariable = 'VISION_MODEL', string $defaultModel = 'qwen2.5vl:7b'): self
     {
-        $url = getenv('OLLAMA_URL');
-        $model = getenv($modelVariable);
-
         return new self(
-            rtrim($url !== false && $url !== '' ? $url : 'http://ollama:11434', '/'),
-            $model !== false && $model !== '' ? $model : $defaultModel,
+            rtrim(getenv('OLLAMA_URL') ?: 'http://ollama:11434', '/'),
+            getenv($modelVariable) ?: $defaultModel,
         );
     }
 

@@ -95,7 +95,7 @@ class AuthController extends AppController
             'pageDescription' => $this->t('auth.register.pageDescription'),
             'canonicalPath' => '/register',
             'errors' => [],
-            'old' => $this->registerDefaults(),
+            'old' => ['login' => '', 'name' => '', 'email' => '', 'experience' => 'beginner', 'species' => [], 'terms' => false],
         ]);
     }
 
@@ -225,13 +225,5 @@ class AuthController extends AppController
             'old' => ['login' => $login],
             'next' => $this->nextPath() ?? '',
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function registerDefaults(): array
-    {
-        return ['login' => '', 'name' => '', 'email' => '', 'experience' => 'beginner', 'species' => [], 'terms' => false];
     }
 }

@@ -20,11 +20,8 @@ final class StudioCatalog
     private const OPERATION_ROWS = ['prune' => 0, 'refine' => 1, 'wire' => 3, 'jin' => 0, 'repot' => 2];
     private const PINE_REPOT_MONTHS = [3, 4];
 
-    private readonly Translator $translator;
-
-    public function __construct(?Translator $translator = null)
+    public function __construct(private readonly Translator $translator = new Translator())
     {
-        $this->translator = $translator ?? new Translator();
     }
 
     /** Gałęzie do usunięcia (imi-eda), wspólne dla wszystkich stylów; opisy w katalogu `studio.catalog.errors` (ten sam indeks). */
@@ -159,7 +156,8 @@ final class StudioCatalog
     ];
 
     /**
-     * Kalendarze gatunków. Komórki wykresu: `best` (najlepszy termin) albo `possible` (możliwy, ostrożnie).
+     * Kalendarze gatunków. Komórki wykresu (miesiąc od 0): `best` (najlepszy termin) albo `possible` (możliwy, ostrożnie);
+     * `urgentSeason` to pora roku z ostrzeżeniem.
      *
      * @var array<string, array<string, mixed>>
      */
@@ -167,62 +165,42 @@ final class StudioCatalog
         'pine' => [
             'latin' => 'Pinus densiflora', 'jaName' => 'Akamatsu', 'jaKanji' => '赤松',
             'rows' => [
-                ['cells' => [0 => 'best', 1 => 'best', 9 => 'best', 10 => 'possible', 11 => 'best']],
-                ['cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 9 => 'possible']],
-                ['cells' => [9 => 'best', 10 => 'best']],
-                ['cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
+                [0 => 'best', 1 => 'best', 9 => 'best', 10 => 'possible', 11 => 'best'],
+                [4 => 'possible', 5 => 'best', 6 => 'best', 9 => 'possible'],
+                [9 => 'best', 10 => 'best'],
+                [0 => 'best', 1 => 'best', 2 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best'],
             ],
-            'seasons' => [
-                'winter' => ['urgent' => false],
-                'spring' => ['urgent' => false],
-                'summer' => ['urgent' => false],
-                'autumn' => ['urgent' => false],
-            ],
+            'urgentSeason' => null,
         ],
         'maple' => [
             'latin' => 'Acer palmatum', 'jaName' => 'Iroha-momiji', 'jaKanji' => 'いろは紅葉',
             'rows' => [
-                ['cells' => [0 => 'best', 1 => 'best', 10 => 'possible', 11 => 'best']],
-                ['cells' => [4 => 'possible', 5 => 'best']],
-                ['cells' => [2 => 'best', 3 => 'best']],
-                ['cells' => [4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
+                [0 => 'best', 1 => 'best', 10 => 'possible', 11 => 'best'],
+                [4 => 'possible', 5 => 'best'],
+                [2 => 'best', 3 => 'best'],
+                [4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best'],
             ],
-            'seasons' => [
-                'winter' => ['urgent' => false],
-                'spring' => ['urgent' => true],
-                'summer' => ['urgent' => false],
-                'autumn' => ['urgent' => false],
-            ],
+            'urgentSeason' => 'spring',
         ],
         'juniper' => [
             'latin' => 'Juniperus chinensis', 'jaName' => 'Shimpaku', 'jaKanji' => '真柏',
             'rows' => [
-                ['cells' => [3 => 'best', 4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best']],
-                ['cells' => [4 => 'possible', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best']],
-                ['cells' => [2 => 'best', 3 => 'best']],
-                ['cells' => [0 => 'best', 1 => 'best', 2 => 'possible', 8 => 'best', 9 => 'best', 10 => 'best', 11 => 'best']],
+                [3 => 'best', 4 => 'best', 5 => 'best', 6 => 'best', 7 => 'best'],
+                [4 => 'possible', 5 => 'best', 6 => 'best', 7 => 'best', 8 => 'best'],
+                [2 => 'best', 3 => 'best'],
+                [0 => 'best', 1 => 'best', 2 => 'possible', 8 => 'best', 9 => 'best', 10 => 'best', 11 => 'best'],
             ],
-            'seasons' => [
-                'winter' => ['urgent' => false],
-                'spring' => ['urgent' => false],
-                'summer' => ['urgent' => false],
-                'autumn' => ['urgent' => false],
-            ],
+            'urgentSeason' => null,
         ],
         'azalea' => [
             'latin' => 'Rhododendron indicum', 'jaName' => 'Satsuki', 'jaKanji' => '皐月',
             'rows' => [
-                ['cells' => [5 => 'best', 6 => 'best']],
-                ['cells' => [4 => 'possible', 5 => 'best']],
-                ['cells' => [5 => 'best', 6 => 'best']],
-                ['cells' => [0 => 'best', 1 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best']],
+                [5 => 'best', 6 => 'best'],
+                [4 => 'possible', 5 => 'best'],
+                [5 => 'best', 6 => 'best'],
+                [0 => 'best', 1 => 'possible', 9 => 'best', 10 => 'best', 11 => 'best'],
             ],
-            'seasons' => [
-                'winter' => ['urgent' => false],
-                'spring' => ['urgent' => false],
-                'summer' => ['urgent' => true],
-                'autumn' => ['urgent' => false],
-            ],
+            'urgentSeason' => 'summer',
         ],
     ];
 
@@ -272,7 +250,7 @@ final class StudioCatalog
         foreach (self::OPERATION_ROWS as $operation => $row) {
             // Trzeci wiersz sosny to przerzedzanie igieł, a nie przesadzanie.
             $row = $speciesId === 'pine' && $operation === 'refine' ? 2 : $row;
-            $cells = self::SPECIES[$speciesId]['rows'][$row]['cells'];
+            $cells = self::SPECIES[$speciesId]['rows'][$row];
             $months[$operation] = $speciesId === 'pine' && $operation === 'repot'
                 ? self::PINE_REPOT_MONTHS
                 : array_map(static fn (int $month): int => $month + 1, array_keys($cells, 'best', true));
@@ -367,8 +345,8 @@ final class StudioCatalog
         };
 
         $rows = [];
-        foreach ($species['rows'] as $index => $row) {
-            $rows[] = $text['rows'][$index] + $row;
+        foreach ($species['rows'] as $index => $cells) {
+            $rows[] = $text['rows'][$index] + ['cells' => $cells];
         }
 
         return [
@@ -380,7 +358,7 @@ final class StudioCatalog
             'subtitle' => $text['subtitle'],
             'rows' => $rows,
             'currentMonth' => $month,
-            'season' => $text['seasons'][$season] + $species['seasons'][$season],
+            'season' => $text['seasons'][$season] + ['urgent' => $season === $species['urgentSeason']],
         ];
     }
 }

@@ -1,34 +1,20 @@
 <?php
 $layout = 'auth';
 $pageScripts = ['form-validation'];
+$activeNav = 'login';
 ?>
-<div class="auth-card__top">
-    <a href="/" class="brand auth-logo" aria-label="<?= $t('chrome.brandHome') ?>">
-        <?php include __DIR__ . '/components/logo-mark.html.php'; ?>
-        <span class="brand__name">KOMOREBI</span>
-    </a>
-    <nav class="auth-tabs" aria-label="<?= $t('auth.tabs.label') ?>">
-        <a href="/login" class="auth-tab is-active" aria-current="page"><?= $t('auth.tabs.login') ?></a>
-        <a href="/register" class="auth-tab"><?= $t('auth.tabs.register') ?></a>
-    </nav>
-    <div class="auth-card__tools">
-        <?php include __DIR__ . '/components/language-switch.html.php'; ?>
-        <?php include __DIR__ . '/components/theme-toggle.html.php'; ?>
-    </div>
-</div>
-
 <h1 class="auth-title"><?= $t('auth.login.title') ?></h1>
 <p class="auth-lead"><?= $t('auth.login.lead') ?></p>
 
 <form action="/login" method="POST" class="auth-form" data-validate data-error-class="auth-error" data-send-state>
     <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-    <?php if (($next ?? '') !== ''): ?>
-        <input type="hidden" name="next" value="<?= htmlspecialchars((string) $next, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if ($next !== ''): ?>
+        <input type="hidden" name="next" value="<?= $e($next) ?>">
     <?php endif; ?>
     <?php if (isset($errors['form'])): ?>
         <p class="auth-alert" role="alert">
             <span class="ms" aria-hidden="true">error</span>
-            <?= htmlspecialchars((string) $errors['form'], ENT_QUOTES, 'UTF-8') ?>
+            <?= $e($errors['form']) ?>
         </p>
     <?php endif; ?>
     <div class="auth-alert auth-alert--list" role="alert" tabindex="-1" data-error-summary data-lead="<?= $t('auth.login.summaryLead') ?>" hidden>
@@ -43,7 +29,7 @@ $pageScripts = ['form-validation'];
         <label class="field__label auth-field__label" for="login-login"><?= $t('auth.login.identifier') ?></label>
         <div class="input-group auth-input">
             <span class="ms" aria-hidden="true">person</span>
-            <input class="input" type="text" id="login-login" name="login" value="<?= htmlspecialchars((string) ($old['login'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required data-msg-required="<?= $t('auth.login.identifierRequired') ?>"<?= isset($errors['form']) ? ' aria-invalid="true"' : '' ?>>
+            <input class="input" type="text" id="login-login" name="login" value="<?= $e($old['login']) ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required data-msg-required="<?= $t('auth.login.identifierRequired') ?>"<?= isset($errors['form']) ? ' aria-invalid="true"' : '' ?>>
         </div>
     </div>
 
@@ -64,7 +50,7 @@ $pageScripts = ['form-validation'];
 <?php if (!empty($unverified)): ?>
     <form action="/verify-email/resend" method="POST" class="auth-verify__form auth-verify__form--login" data-send-state>
         <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-        <input type="hidden" name="identifier" value="<?= htmlspecialchars((string) ($old['login'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="identifier" value="<?= $e($old['login']) ?>">
         <button type="submit" class="btn btn--secondary btn--block">
             <span class="ms" aria-hidden="true">send</span>
             <?= $t('auth.login.resend') ?>

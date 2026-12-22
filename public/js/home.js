@@ -33,7 +33,6 @@
         actionTitle: document.querySelector('[data-risk-action-title]'),
         action: document.querySelector('[data-risk-action]'),
         parts: document.querySelectorAll('[data-risk-part]'),
-        result,
     };
     let frame = 0;
 
@@ -74,7 +73,7 @@
         const level = score < 30 ? 'low' : score < 60 ? 'mid' : 'high';
 
         els.badge.textContent = texts.levels[level];
-        els.result.dataset.level = level;
+        result.dataset.level = level;
         els.bar.style.setProperty('--value', `${score}%`);
         els.progress.setAttribute('aria-valuenow', String(score));
         tween(score);

@@ -108,12 +108,7 @@
     }
 
     function fillList(selector, items) {
-        const list = resultPanel.querySelector(selector);
-        list.replaceChildren(...items.map((text) => {
-            const item = doc.createElement('li');
-            item.textContent = text;
-            return item;
-        }));
+        resultPanel.querySelector(selector).replaceChildren(...items.map((text) => K.el('li', '', text)));
     }
 
     function showResult(analysis) {
@@ -419,13 +414,10 @@
         const label = result.data.source === 'knowledge' ? t('fromKnowledge') : t('consultant');
         answerPending(reply, { text: result.data.answer, meta: `${label}, ${result.data.time}` });
         if (!result.data.matched && result.data.topics?.length) {
-            const topics = doc.createElement('div');
-            topics.className = 'clinic-chat__topics fx-in';
+            const topics = K.el('div', 'clinic-chat__topics fx-in');
             result.data.topics.forEach((topic) => {
-                const chip = doc.createElement('button');
+                const chip = K.el('button', 'clinic-chat__topic', topic);
                 chip.type = 'button';
-                chip.className = 'clinic-chat__topic';
-                chip.textContent = topic;
                 chip.addEventListener('click', () => {
                     input.value = topic;
                     chatForm.requestSubmit();
@@ -456,11 +448,9 @@
         }
         K.toast(result.data.message, 'success');
         // Kroki są już w harmonogramie; przycisk zamienia się w link, żeby nie dodać ich drugi raz.
-        const link = doc.createElement('a');
-        link.className = 'btn clinic-protocol__button is-done';
+        const link = K.el('a', 'btn clinic-protocol__button is-done');
         link.href = result.data.href ?? '/schedule';
-        link.innerHTML = '<span class="ms" aria-hidden="true">check</span><span></span>';
-        link.lastChild.textContent = t('protocolDone');
+        link.append(K.icon('check'), K.el('span', '', t('protocolDone')));
         button.replaceWith(link);
         K.play(link.firstChild, 'clinic-tick');
         link.focus();

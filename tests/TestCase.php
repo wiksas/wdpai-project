@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use Throwable;
-
 /**
  * Baza testów jednostkowych uruchamianych przez `tests/run.php` (bez PHPUnit: projekt nie ma zależności zewnętrznych).
  * Każda metoda `test…` dostaje nowy obiekt klasy testowej, więc testy nie dzielą stanu.
@@ -70,14 +68,6 @@ abstract class TestCase
     /**
      * @param array<mixed> $array
      */
-    protected function assertContains(mixed $needle, array $array, string $message = ''): void
-    {
-        $this->check(in_array($needle, $array, true), $message, self::export($array) . ' nie zawiera ' . self::export($needle));
-    }
-
-    /**
-     * @param array<mixed> $array
-     */
     protected function assertNotContains(mixed $needle, array $array, string $message = ''): void
     {
         $this->check(!in_array($needle, $array, true), $message, self::export($array) . ' zawiera ' . self::export($needle));
@@ -89,21 +79,6 @@ abstract class TestCase
     protected function assertArrayNotHasKey(string|int $key, array $array, string $message = ''): void
     {
         $this->check(!array_key_exists($key, $array), $message, 'Tablica ma klucz ' . self::export($key));
-    }
-
-    /**
-     * @param class-string<Throwable> $class
-     */
-    protected function assertThrows(string $class, callable $operation, string $message = ''): void
-    {
-        try {
-            $operation();
-        } catch (Throwable $exception) {
-            $this->check($exception instanceof $class, $message, 'Oczekiwano ' . $class . ', rzucono ' . $exception::class);
-            return;
-        }
-
-        $this->check(false, $message, 'Oczekiwano wyjątku ' . $class . ', nic nie rzucono');
     }
 
     private function check(bool $passed, string $message, string $detail): void

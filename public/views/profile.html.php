@@ -12,7 +12,6 @@ $pageStyles = ['profile'];
  * @var int|null $years  pełne lata z bonsai (0 = pierwszy rok), null = nie podano
  * @var list<array<string, mixed>> $trees  okazy z kolekcji, od najstarszego
  */
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 $portrait = [
     'initials' => $profile->initials(),

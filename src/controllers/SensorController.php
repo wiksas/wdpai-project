@@ -13,7 +13,7 @@ class SensorController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-        $tree = $this->ownedTree($user['id'], $id);
+        $tree = $this->ownTree($user['id'], $id);
 
         $name = mb_substr(trim(is_string($_POST['name'] ?? null) ? $_POST['name'] : ''), 0, 40);
         $token = (new SensorRepository())->issueToken($user['id'], $tree['id'], $name);
@@ -29,7 +29,7 @@ class SensorController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-        $tree = $this->ownedTree($user['id'], $id);
+        $tree = $this->ownTree($user['id'], $id);
 
         (new SensorRepository())->delete($user['id'], $tree['id']);
         $this->session()->forget('sensor_token_' . $tree['id']);
@@ -42,7 +42,7 @@ class SensorController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-        $tree = $this->ownedTree($user['id'], $id);
+        $tree = $this->ownTree($user['id'], $id);
         $back = '/collection/' . $tree['id'] . '#passport-sensor';
 
         $point = (string) ($_POST['point'] ?? '');
@@ -79,19 +79,6 @@ class SensorController extends AppController
         }
 
         $this->json(['ok' => true, 'percent' => $result['percent']]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function ownedTree(int $userId, string $id): array
-    {
-        $tree = ctype_digit($id) ? $this->collection()->find($userId, (int) $id) : null;
-        if ($tree === null) {
-            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
-        }
-
-        return $tree;
     }
 
     /** Token z nagłówka `Authorization: Bearer …`, `X-Sensor-Token` albo pola `token` (proste urządzenia). */

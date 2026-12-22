@@ -24,14 +24,7 @@ $photoLicenses = [
     <div class="site-footer__inner">
         <div class="site-footer__main">
             <div class="site-footer__about">
-                <a href="/" class="brand">
-                    <?php include __DIR__ . '/logo-mark.html.php'; ?>
-                    <span class="brand__text" aria-hidden="true">
-                        <span class="brand__name">KOMOREBI</span>
-                        <span class="brand__tag"><span lang="ja">木漏れ日</span> · Bonsai</span>
-                    </span>
-                    <span class="visually-hidden"><?= $t('chrome.brandHome') ?></span>
-                </a>
+                <?php include __DIR__ . '/brand.html.php'; ?>
                 <p class="site-footer__lead"><?= $t('chrome.footer.lead') ?></p>
                 <?php $languageSwitchClass = 'site-footer__lang'; include __DIR__ . '/language-switch.html.php'; ?>
             </div>
@@ -63,7 +56,7 @@ $photoLicenses = [
             <p><?= $t('chrome.footer.photosLead') ?></p>
             <ul>
                 <?php foreach ($photoCredits as [$title, $author, $license, $file]): ?>
-                    <li><a href="https://commons.wikimedia.org/wiki/File:<?= htmlspecialchars($file, ENT_QUOTES, 'UTF-8') ?>" rel="noopener"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></a>, <?= $author ?>,
+                    <li><a href="https://commons.wikimedia.org/wiki/File:<?= $e($file) ?>" rel="noopener"><?= $e($title) ?></a>, <?= $author ?>,
                         <?php if (isset($photoLicenses[$license])): ?><a href="<?= $photoLicenses[$license] ?>" rel="license noopener"><?= $license ?></a><?php else: ?><?= $license ?><?php endif; ?></li>
                 <?php endforeach; ?>
             </ul>

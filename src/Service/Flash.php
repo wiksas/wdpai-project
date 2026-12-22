@@ -30,8 +30,6 @@ final class Flash
      */
     public function pull(): array
     {
-        $messages = $this->session->pull(self::KEY, []);
-
-        return is_array($messages) ? array_values($messages) : [];
+        return $this->session->pull(self::KEY, []);
     }
 }

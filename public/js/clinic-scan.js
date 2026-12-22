@@ -173,7 +173,7 @@
         zoom?.classList.add('is-scanning');
 
         try {
-            const result = await K.request(form.action, { method: 'POST', body: new FormData(form) });
+            const result = await K.post(form);
             if (!result.ok) {
                 K.toast(result.data.message ?? K.t('clinic.reassessFailed'), 'error');
                 return;

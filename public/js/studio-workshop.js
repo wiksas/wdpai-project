@@ -15,6 +15,7 @@
 
     const { vision, scene: scenes, bare, skin, tips: T } = window.KomorebiStudio;
     const { clamp } = vision;
+    const { el: make, icon } = K;
     const $ = (selector, root = workshop) => root.querySelector(selector);
     const $$ = (selector, root = workshop) => [...root.querySelectorAll(selector)];
     const t = (key, params) => K.t(`studio.workshop.${key}`, params);
@@ -48,23 +49,6 @@
         return;
     }
 
-    function make(tag, className, text) {
-        const element = doc.createElement(tag);
-        if (className) {
-            element.className = className;
-        }
-        if (text !== undefined) {
-            element.textContent = text;
-        }
-        return element;
-    }
-
-    function icon(name) {
-        const element = make('span', 'ms', name);
-        element.setAttribute('aria-hidden', 'true');
-        return element;
-    }
-
     const label = (branch) => (branch.apex ? t('apex') : t('branch', { n: branch.n }));
     const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -75,15 +59,15 @@
         scene.set(model, { wired, trunkWired: steps.some((item) => item.op === 'wire' && !item.branch) });
     }
 
-    function animate(from, to, ms = 420) {
+    function animate(from, to) {
         cancelAnimationFrame(tween);
-        if (K.reduceMotion || ms === 0) {
+        if (K.reduceMotion) {
             paint(to);
             return;
         }
         const start = performance.now();
         const frame = (time) => {
-            const k = clamp((time - start) / ms, 0, 1);
+            const k = clamp((time - start) / 420, 0, 1);
             paint(k < 1 ? T.between(from, to, 1 - (1 - k) ** 3) : to);
             if (k < 1) {
                 tween = requestAnimationFrame(frame);
@@ -168,7 +152,7 @@
 
     // ---------- Historia i zapis ----------
     /** `merge`: kolejne małe zmiany tej samej rzeczy (suwak, strzałki) to jeden krok do cofnięcia. */
-    function commit(next, { animated = true, from = now, merge = '' } = {}) {
+    function commit(next, { animated = true, merge = '' } = {}) {
         const time = performance.now();
         const same = merge !== '' && merge === lastMerge.key && time - lastMerge.time < 1500 && step === history.length - 1 && step > 0;
         lastMerge = { key: merge, time };
@@ -177,7 +161,7 @@
             history.shift();
         }
         step = history.length - 1;
-        show(next, animated ? from : null);
+        show(next, animated ? now : null);
         queueSave();
     }
 
@@ -287,12 +271,10 @@
     }
 
     function season(op) {
-        const months = data.months[op];
-        if (months.includes(data.month)) {
+        if (data.months[op].includes(data.month)) {
             return { good: true, text: t('season_now') };
         }
-        const next = [...months].sort((a, b) => ((a - data.month + 12) % 12) - ((b - data.month + 12) % 12))[0];
-        return { good: false, text: t('season_later', { month: t(`month.${next}`) }) };
+        return { good: false, text: t('season_later', { month: t(`month.${nextMonth(op)}`) }) };
     }
 
     function renderTips() {
@@ -570,12 +552,12 @@
         top: () => turnCamera(scene.camera.yaw, 1.2),
         closer: () => zoom(1.2),
         further: () => zoom(1 / 1.2),
-        fit: () => openFit(),
-        'fit-build': () => build(),
-        'fit-cancel': () => closeFit(),
+        fit: openFit,
+        'fit-build': build,
+        'fit-cancel': closeFit,
         'fit-auto': () => rereadFit('auto'),
-        'fit-add': () => addPad(),
-        'fit-remove': () => removePad(),
+        'fit-add': addPad,
+        'fit-remove': removePad,
         schedule,
     };
 
@@ -856,7 +838,7 @@
     }
 
     // ---------- Start ----------
-    function start(first, current = null, silent = false) {
+    function start(first, current = null) {
         base = first;
         now = current ?? T.copy(first);
         history = current ? [T.copy(first), current] : [now];
@@ -865,16 +847,14 @@
         scene.select(0);
         scene.frameModel(base);
         scene.dress(image ? skin.build(image, sketch, base) : null, base);
-        Object.assign(scene.camera, { yaw: silent || K.reduceMotion ? 0 : -0.7, pitch: 0.1, zoom: 1 });
+        Object.assign(scene.camera, { yaw: K.reduceMotion ? 0 : -0.7, pitch: 0.1, zoom: 1 });
         buildMarks();
         paint(now);
         refresh();
         workshop.classList.toggle('is-bare', base.bare === true);
         $('[data-metric-label]').textContent = t(base.bare ? 'wood_left' : 'foliage_left');
         workshop.classList.add('is-ready');
-        if (!silent) {
-            turnCamera(0, 0.1);
-        }
+        turnCamera(0, 0.1);
     }
 
     function markPhoto() {
@@ -889,7 +869,7 @@
      */
     function analyze(mode = 'auto') {
         const leafy = mode === 'bare' ? null : vision.analyze(image);
-        const found = mode === 'bare' || (mode === 'auto' && leafy.leafless) ? bare.read(image, { face: vision.potFace }) : null;
+        const found = mode === 'bare' || (mode === 'auto' && leafy.leafless) ? bare.read(image) : null;
         if (mode === 'bare' && (found === null || found.shoots.length < 2)) {
             return null;
         }

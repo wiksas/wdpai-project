@@ -51,11 +51,11 @@ class MediaController extends AppController
             http_response_code(206);
             header('Content-Range: bytes ' . $start . '-' . $end . '/' . $size);
         }
-        header('Content-Length: ' . (string) ($end - $start + 1));
+        $left = $end - $start + 1;
+        header('Content-Length: ' . $left);
 
         $handle = fopen($path, 'rb');
         fseek($handle, $start);
-        $left = $end - $start + 1;
         while ($left > 0 && !feof($handle)) {
             $chunk = fread($handle, min(self::CHUNK, $left));
             echo $chunk;

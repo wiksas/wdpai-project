@@ -21,7 +21,6 @@ $pageScripts = ['form-validation', 'schedule'];
 use App\Service\ScheduleService;
 use App\Support\PolishDate;
 
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $typeIcons = ScheduleService::TYPE_ICONS;
 $doneCount = count(array_filter($tasks, static fn (array $task): bool => $task['done']));
 $taskCount = count($tasks);

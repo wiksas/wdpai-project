@@ -11,7 +11,6 @@ use App\Support\PolishDate;
 
 class StudioController extends AppController
 {
-    private const MAX_CUSTOM_TASKS = 100;
     private const MAX_STEPS = 20;
     private const MAX_PHOTOS = 12;
 
@@ -24,23 +23,12 @@ class StudioController extends AppController
 
         $trees = $this->collection()->all($user['id']);
         $models = $this->states()->get($user['id'])['studioModels'];
-        $chosen = is_string($_GET['tree'] ?? null) && ctype_digit($_GET['tree']) ? (int) $_GET['tree'] : null;
-        $tree = null;
-        foreach ($trees as $item) {
-            if ($item['id'] === $chosen) {
-                $tree = $item;
-            }
-        }
+        $chosen = is_string($_GET['tree'] ?? null) && ctype_digit($_GET['tree']) ? (int) $_GET['tree'] : 0;
         // Bez wyboru: drzewko ostatnio formowane, a przy pierwszej wizycie pierwsze z kolekcji.
         $saved = array_map(static fn (array $model): string => (string) ($model['savedAt'] ?? ''), $models);
         arsort($saved);
-        $last = array_key_first($saved);
-        foreach ($tree === null ? $trees : [] as $item) {
-            if ($item['id'] === $last) {
-                $tree = $item;
-            }
-        }
-        $tree ??= $trees[0] ?? null;
+        $byId = array_column($trees, null, 'id');
+        $tree = $byId[$chosen] ?? $byId[array_key_first($saved) ?? 0] ?? $trees[0] ?? null;
 
         $species = $tree === null ? StudioCatalog::DEFAULT_SPECIES : $catalog->speciesFor($tree);
         $styleId = $catalog->normalizeStyle($_GET['style'] ?? ($tree === null ? null : strtolower((string) $tree['style'])));
@@ -82,7 +70,7 @@ class StudioController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-        $tree = $this->ownTree($user['id'], $id);
+        $tree = $this->ownTree($user['id'], $id, 'studio.messages.treeMissing', '/studio');
 
         $json = is_string($_POST['model'] ?? null) ? $_POST['model'] : '';
         $model = $json === '' || strlen($json) > StudioModel::MAX_BYTES ? null : StudioModel::normalize(json_decode($json, true, 8));
@@ -105,7 +93,7 @@ class StudioController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-        $tree = $this->ownTree($user['id'], $id);
+        $tree = $this->ownTree($user['id'], $id, 'studio.messages.treeMissing', '/studio');
         $back = '/studio?tree=' . $tree['id'];
 
         $steps = [];
@@ -134,7 +122,7 @@ class StudioController extends AppController
                 if (in_array($title, array_column($state['customTasks'], 'title'), true)) {
                     continue;
                 }
-                if (count($state['customTasks']) >= self::MAX_CUSTOM_TASKS) {
+                if (count($state['customTasks']) >= ScheduleController::MAX_CUSTOM_TASKS) {
                     $full = true;
                     break;
                 }
@@ -157,17 +145,6 @@ class StudioController extends AppController
             $this->respond($this->t($full ? 'schedule.messages.limit' : 'studio.messages.planDuplicate'), $back, [], !$full, $full ? 422 : 200);
         }
         $this->respond($this->t('studio.messages.planAdded', ['count' => $added]), $back, ['added' => $added]);
-    }
-
-    /** @return array<string, mixed> */
-    private function ownTree(int $userId, string $id): array
-    {
-        $tree = ctype_digit($id) ? $this->collection()->find($userId, (int) $id) : null;
-        if ($tree === null) {
-            $this->respond($this->t('studio.messages.treeMissing'), '/studio', [], false, 404);
-        }
-
-        return $tree;
     }
 
     /**

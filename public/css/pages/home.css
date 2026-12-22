@@ -91,10 +91,6 @@
 }
 
 /* Zdjęcie mówi „o czym”, telefon z prawdziwym ekranem mówi „co dostajesz”. */
-.home-hero__stage {
-    position: relative;
-}
-
 .home-hero__phone {
     position: absolute;
     bottom: -28px;
@@ -138,7 +134,9 @@
     background-color: var(--c-surface-container);
 }
 
-.home-hero__media img {
+.home-hero__media img,
+.home-cause-lead__media img,
+.home-style__media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -171,7 +169,6 @@
     border-top: 1px solid var(--c-outline-variant);
     transform-origin: 0 50%;
     transition: border-color var(--transition), transform var(--press);
-    cursor: pointer;
 }
 
 .home-tools__link:active {
@@ -252,7 +249,6 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    cursor: pointer;
 }
 
 .home-choice__body {
@@ -290,7 +286,6 @@
     font-size: 15px;
     font-weight: 500;
     line-height: 1.35;
-    color: var(--c-on-surface);
 }
 
 .home-choice__hint {
@@ -349,16 +344,10 @@
     border: 1px solid var(--c-outline);
     border-radius: var(--radius-xs);
     transition: border-color var(--transition);
-    cursor: pointer;
 }
 
 .home-risk__select:hover {
     border-color: var(--c-primary);
-}
-
-.home-risk__select:focus-visible {
-    outline: 2px solid var(--c-tertiary);
-    outline-offset: 2px;
 }
 
 /* Panel wyniku: zostaje w zasięgu wzroku, gdy formularz jest dłuższy od ekranu. */
@@ -442,7 +431,6 @@
 .home-result__parts dd {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--c-on-surface);
 }
 
 .home-result__text {
@@ -552,7 +540,6 @@
 }
 
 .home-inside__screen img {
-    height: auto;
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-lg);
 }
@@ -594,12 +581,6 @@
     background-color: var(--c-surface-container);
 }
 
-.home-cause-lead__media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
 .home-cause-lead__kicker {
     font-size: 14px;
     font-weight: 500;
@@ -609,7 +590,6 @@
 .home-cause-lead__title {
     margin-top: 8px;
     font-size: 32px;
-    line-height: 1.2;
 }
 
 .home-cause-lead__text {
@@ -625,8 +605,6 @@
 
 .home-cause__symptom {
     font-size: 15px;
-    line-height: 1.5;
-    color: var(--c-on-surface);
 }
 
 .home-cause__symptom span {
@@ -698,12 +676,10 @@
     min-height: 44px;
     margin-top: 20px;
     font-weight: 500;
-    color: var(--c-on-band);
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--c-on-band) 45%, transparent);
     text-underline-offset: 5px;
     transition: text-decoration-color var(--transition);
-    cursor: pointer;
 }
 
 .home-rescue__link:hover {
@@ -770,7 +746,6 @@
     margin-top: 12px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--c-on-band);
 }
 
 /* Jedyna terakota w pasie: zakaz, którego złamanie szkodzi drzewku. */
@@ -812,12 +787,6 @@
 
 .home-style--lead .home-style__media {
     aspect-ratio: 3 / 2;
-}
-
-.home-style__media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
 }
 
 .home-style__body {
@@ -884,7 +853,6 @@
     text-decoration-color: var(--c-outline-variant);
     text-underline-offset: 5px;
     transition: text-decoration-color var(--transition);
-    cursor: pointer;
 }
 
 .home-style__link:hover {
@@ -949,8 +917,13 @@
 }
 
 /* 6. Zaproszenie na koniec */
+/* Tytuł i opis w jednej kolumnie po lewej, przyciski po prawej. */
 .home-cta {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "title actions"
+        "lead actions";
     align-items: flex-end;
     justify-content: space-between;
     gap: 48px;
@@ -960,14 +933,15 @@
 }
 
 .home-cta__title {
+    grid-area: title;
     max-width: 22ch;
     font-size: 36px;
-    line-height: 1.2;
     letter-spacing: -0.02em;
     text-wrap: balance;
 }
 
 .home-cta__lead {
+    grid-area: lead;
     max-width: 52ch;
     margin-top: 12px;
     font-size: 16px;
@@ -976,29 +950,12 @@
 }
 
 .home-cta__actions {
+    grid-area: actions;
+    align-self: end;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    flex-shrink: 0;
 }
-
-.home-cta > :not(.home-cta__actions) {
-    flex: 0 1 auto;
-}
-
-/* Tytuł i opis w jednej kolumnie po lewej, przyciski po prawej. */
-.home-cta {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-        "title actions"
-        "lead actions";
-    column-gap: 48px;
-}
-
-.home-cta__title { grid-area: title; }
-.home-cta__lead { grid-area: lead; }
-.home-cta__actions { grid-area: actions; align-self: end; }
 
 /* Responsywność */
 @media (max-width: 1180px) {
@@ -1079,7 +1036,8 @@
         font-size: 17px;
     }
 
-    .home-hero__actions .btn {
+    .home-hero__actions .btn,
+    .home-cta__actions .btn {
         flex: 1 1 100%;
     }
 
@@ -1089,7 +1047,8 @@
     }
 
     .home-risk__choices,
-    .home-risk__selects {
+    .home-risk__selects,
+    .home-result__parts {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -1099,10 +1058,6 @@
 
     .home-result {
         padding: 20px;
-    }
-
-    .home-result__parts {
-        grid-template-columns: minmax(0, 1fr);
     }
 
     .home-cause-lead {
@@ -1181,10 +1136,6 @@
 
     .home-cta__actions {
         margin-top: 24px;
-    }
-
-    .home-cta__actions .btn {
-        flex: 1 1 100%;
     }
 
     .home-cta__title {

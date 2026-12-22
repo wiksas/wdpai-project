@@ -10,6 +10,22 @@
     const csrf = () => doc.querySelector('meta[name="csrf-token"]')?.content ?? '';
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+    function el(tag, className = '', text = '') {
+        const element = doc.createElement(tag);
+        if (className) {
+            element.className = className;
+        }
+        element.textContent = text;
+        return element;
+    }
+
+    /** Ikona z fontu Material Symbols, niewidoczna dla czytnika ekranu. */
+    function icon(name) {
+        const element = el('span', 'ms', name);
+        element.setAttribute('aria-hidden', 'true');
+        return element;
+    }
+
     // Teksty skryptów w języku strony: blok JSON `#komorebi-i18n` z components/head.html.php (gałąź `js` katalogu lang/).
     const i18n = (() => {
         try {
@@ -112,19 +128,15 @@
         return new DOMParser().parseFromString(await response.text(), 'text/html');
     }
 
-    /** Podmienia fragmenty strony z `nextDoc` (po selektorach); zwraca liczbę podmian. */
+    /** Podmienia fragmenty strony z `nextDoc` (po selektorach). */
     function swap(nextDoc, selectors) {
-        let count = 0;
         selectors.forEach((selector) => {
             const current = doc.querySelector(selector);
             const next = nextDoc.querySelector(selector);
             if (current && next) {
                 current.replaceWith(next);
-                count += 1;
             }
         });
-
-        return count;
     }
 
     /** Uruchamia animację CSS przez klasę; przy ograniczonym ruchu nie czeka na jej koniec, a wariant bez przesunięć daje CSS. */
@@ -156,10 +168,8 @@
     }
 
     // Toasty
-    const toasts = () => doc.querySelector('[data-toasts]');
-
     function toast(message, type = 'success') {
-        const host = toasts();
+        const host = doc.querySelector('[data-toasts]');
         if (!host) {
             return;
         }
@@ -168,12 +178,9 @@
             host.firstElementChild.remove();
         }
 
-        const icon = type === 'error' ? 'error' : type === 'info' ? 'info' : 'check_circle';
-        const element = doc.createElement('div');
-        element.className = `toast toast--${type}`;
+        const element = el('div', `toast toast--${type}`);
         element.setAttribute('role', 'status');
-        element.innerHTML = `<span class="ms" aria-hidden="true">${icon}</span><span class="toast__text"></span>`;
-        element.querySelector('.toast__text').textContent = message;
+        element.append(icon(type === 'success' ? 'check_circle' : type), el('span', 'toast__text', message));
         host.append(element);
 
         dismissLater(element, 4600);
@@ -190,6 +197,8 @@
 
     // Powiadomienia
     const notif = () => doc.querySelector('[data-notif]');
+    // Plakietka bez nieprzeczytanych jest ukryta i ma w treści 0.
+    const unreadIn = (root) => parseInt(root?.querySelector('[data-notif-count]')?.textContent, 10) || 0;
     const UNREAD_KEY = 'komorebi-unread';
 
     /** Dzwonek dzwoni tylko, gdy przybyło powiadomień od ostatniego razu w tej karcie, a nie przy każdym wejściu na stronę. */
@@ -213,8 +222,7 @@
     }
 
     if (notif()) {
-        const badge = doc.querySelector('[data-notif-count]');
-        announceUnread(badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0);
+        announceUnread(unreadIn(doc));
     }
 
     function applyUnread(count) {
@@ -240,12 +248,7 @@
         }
 
         try {
-            const response = await fetch('/notifications', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
-            if (!response.ok) {
-                return;
-            }
-
-            const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-notif]');
+            const next = (await fetchDocument('/notifications', { ahead: true })).querySelector('[data-notif]');
             const panel = host.querySelector('.notif__panel');
             const nextPanel = next?.querySelector('.notif__panel');
             // Podmiana samej zawartości: nowy element panelu odegrałby wejście drugi raz.
@@ -253,8 +256,7 @@
                 panel.replaceChildren(...nextPanel.childNodes);
             }
 
-            const nextBadge = next?.querySelector('[data-notif-count]');
-            applyUnread(nextBadge && !nextBadge.hidden ? parseInt(nextBadge.textContent, 10) || 0 : 0);
+            applyUnread(unreadIn(next));
         } catch {
             /* odświeżenie jest opcjonalne */
         }
@@ -338,6 +340,12 @@
     doc.addEventListener('click', markOnOpen);
     doc.addEventListener('auxclick', markOnOpen);
 
+    doc.addEventListener('click', (event) => {
+        if (event.target.closest('[data-print]')) {
+            window.print();
+        }
+    });
+
     // Pokaż hasło
     doc.addEventListener('click', (event) => {
         const button = event.target.closest('.auth-input__action');
@@ -387,7 +395,7 @@
      * Zmniejsza zdjęcie przed wysłaniem (maks. `maxSide` px, JPEG): serwer przyjmuje do 2 MB.
      * Przy błędzie dekodowania zwraca oryginalny plik.
      */
-    async function resizeImage(file, maxSide = 1600, quality = 0.86) {
+    async function resizeImage(file, maxSide = 1600) {
         if (!file.type.startsWith('image/')) {
             return file;
         }
@@ -401,7 +409,7 @@
             canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
             bitmap.close?.();
 
-            return await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), 'image/jpeg', quality));
+            return await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? file), 'image/jpeg', 0.86));
         } catch {
             return file;
         }
@@ -543,5 +551,5 @@
         form.submit();
     });
 
-    window.Komorebi = { request, post, fetchDocument, swap, play, toast, sleep, reduceMotion, applyUnread, refreshNotifications, resizeImage, t };
+    window.Komorebi = { request, post, fetchDocument, swap, play, toast, sleep, reduceMotion, applyUnread, refreshNotifications, resizeImage, t, el, icon };
 })();

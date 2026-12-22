@@ -126,32 +126,20 @@ final class CollectionService
     }
 
     /**
-     * Podsumowanie do panelu bocznego i statystyk.
+     * Podsumowanie do panelu bocznego.
      *
-     * @return array{total: int, thirsty: int, wired: int, health: int, healthLabel: string, capacity: int}
+     * @return array{total: int, thirsty: int, health: int}
      */
     public function summary(int $userId): array
     {
-        return $this->summarize($this->all($userId));
-    }
-
-    /**
-     * @param list<array<string, mixed>> $trees
-     * @return array{total: int, thirsty: int, wired: int, health: int, healthLabel: string, capacity: int}
-     */
-    public function summarize(array $trees): array
-    {
+        $trees = $this->all($userId);
         $critical = count(array_filter($trees, static fn (array $t): bool => $t['status'] === 'critical'));
         $attention = count(array_filter($trees, static fn (array $t): bool => $t['status'] === 'attention'));
-        $health = max(0, 100 - 7 * $critical - 4 * $attention);
 
         return [
             'total' => count($trees),
             'thirsty' => $critical + $attention,
-            'wired' => count(array_filter($trees, static fn (array $t): bool => $t['care'] !== null)),
-            'health' => $health,
-            'healthLabel' => $this->t('state.health.' . ($health >= 90 ? 'optimal' : ($health >= 75 ? 'good' : 'attention'))),
-            'capacity' => self::CAPACITY,
+            'health' => max(0, 100 - 7 * $critical - 4 * $attention),
         ];
     }
 
@@ -342,11 +330,10 @@ final class CollectionService
      * @param array<string, mixed> $state
      * @return array<string, mixed>
      */
-    private function applyState(array $tree, array $state, DateTimeImmutable $now, ?array $sensor = null): array
+    private function applyState(array $tree, array $state, DateTimeImmutable $now, ?array $sensor): array
     {
         $tree['done'] = null;
         $care = $state['care'][(string) $tree['id']] ?? [];
-        $today = $now->format('Y-m-d');
 
         $wateredAt = $this->todayTimestamp($care['water'] ?? null, $now);
         if ($wateredAt !== null) {
@@ -381,8 +368,6 @@ final class CollectionService
             $tree = $this->applySensor($tree, $sensor['percent'], $sensor);
         }
 
-        $tree['_date'] = $today;
-
         return $tree;
     }
 
@@ -404,16 +389,14 @@ final class CollectionService
             return $tree;
         }
 
-        if ($percent < self::SENSOR_CRITICAL) {
-            $tree['status'] = 'critical';
-            $tree['statusLabel'] = $this->t('state.needsWater');
-            $tree['alert'] = ['title' => $this->t('state.sensorDryTitle'), 'text' => $this->t('state.sensorDryText', ['percent' => $percent])];
-            $tree['action'] = $this->t('state.logWater');
-            $tree['actionType'] = 'water';
-        } elseif ($percent < self::SENSOR_OK) {
-            $tree['status'] = 'attention';
-            $tree['statusLabel'] = $this->t('state.needsAction');
-            $tree['alert'] = ['title' => $this->t('state.sensorLowTitle'), 'text' => $this->t('state.sensorLowText', ['percent' => $percent])];
+        if ($percent < self::SENSOR_OK) {
+            $critical = $percent < self::SENSOR_CRITICAL;
+            $tree['status'] = $critical ? 'critical' : 'attention';
+            $tree['statusLabel'] = $this->t($critical ? 'state.needsWater' : 'state.needsAction');
+            $tree['alert'] = [
+                'title' => $this->t($critical ? 'state.sensorDryTitle' : 'state.sensorLowTitle'),
+                'text' => $this->t($critical ? 'state.sensorDryText' : 'state.sensorLowText', ['percent' => $percent]),
+            ];
             $tree['action'] = $this->t('state.logWater');
             $tree['actionType'] = 'water';
         } elseif ($tree['actionType'] === 'water') {

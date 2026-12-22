@@ -9,18 +9,19 @@ use App\Support\PolishDate;
 
 class ScheduleController extends AppController
 {
-    private const MAX_CUSTOM_TASKS = 100;
+    /** Limit własnych zadań konta; obowiązuje też kroki dodawane z Kliniki i Studia. */
+    public const MAX_CUSTOM_TASKS = 100;
 
     // Obsługa trasy: GET /schedule?date=YYYY-MM-DD, harmonogram zabiegów i zadań
     public function index(): void
     {
         $user = $this->requireLogin();
         $today = PolishDate::today();
-        $selected = PolishDate::parse(isset($_GET['date']) ? (string) $_GET['date'] : null) ?? $today;
+        $selected = PolishDate::parse((string) ($_GET['date'] ?? '')) ?? $today;
 
         $state = $this->states()->get($user['id']);
         $tasks = $this->schedule()->tasksFor($user['id'], $selected, $state);
-        $open = count(array_filter($tasks, static fn (array $t): bool => !$t['done']));
+        $progress = $this->progress($selected, $tasks);
 
         $this->render('schedule', [
             'pageTitle' => $this->t('schedule.page_title'),
@@ -30,8 +31,8 @@ class ScheduleController extends AppController
             'isToday' => $selected->format('Y-m-d') === $today->format('Y-m-d'),
             'week' => $this->schedule()->week($user['id'], $selected, $state),
             'tasks' => $tasks,
-            'summary' => $this->summary($selected, $open, count($tasks)),
-            'urgentCount' => count(array_filter($tasks, static fn (array $t): bool => $t['urgent'] && !$t['done'])),
+            'summary' => $progress['summary'],
+            'urgentCount' => $progress['urgent'],
             'sekki' => $this->schedule()->sekki($selected),
             'window' => $this->schedule()->window($today),
             'upcoming' => $this->schedule()->upcoming($user['id'], $state),
@@ -70,14 +71,15 @@ class ScheduleController extends AppController
             return $state;
         });
 
-        $tasks = $this->schedule()->tasksFor($user['id'], $date, $state);
-        $open = count(array_filter($tasks, static fn (array $t): bool => !$t['done']));
-        $week = $this->schedule()->week($user['id'], $date, $state);
-
         $this->respond(
             $done ? $this->t('schedule.messages.task_done') : $this->t('schedule.messages.task_restored'),
             '/schedule?date=' . $date->format('Y-m-d'),
-            ['done' => $done, 'open' => $open, 'total' => count($tasks), 'urgent' => count(array_filter($tasks, static fn (array $t): bool => $t['urgent'] && !$t['done'])), 'summary' => $this->summary($date, $open, count($tasks)), 'week' => $week['days'], 'unread' => $this->notifications()->forUser($user['id'])['unread']],
+            [
+                'done' => $done,
+                ...$this->progress($date, $this->schedule()->tasksFor($user['id'], $date, $state)),
+                'week' => $this->schedule()->week($user['id'], $date, $state)['days'],
+                'unread' => $this->notifications()->forUser($user['id'])['unread'],
+            ],
         );
     }
 
@@ -98,14 +100,13 @@ class ScheduleController extends AppController
             $this->respond($this->t('schedule.messages.title_length'), $back, [], false, 422);
         }
 
-        if (mb_strlen($note) > 240 || !in_array($type, array_keys(ScheduleService::TYPE_TONES), true)) {
+        if (mb_strlen($note) > 240 || !isset(ScheduleService::TYPE_TONES[$type])) {
             $this->respond($this->t('schedule.messages.note_type'), $back, [], false, 422);
         }
 
         $time = preg_match('/^\d{2}:\d{2}$/', $time) === 1 ? $time : 'Cały dzień';
 
-        $count = count($this->states()->get($user['id'])['customTasks']);
-        if ($count >= self::MAX_CUSTOM_TASKS) {
+        if (count($this->states()->get($user['id'])['customTasks']) >= self::MAX_CUSTOM_TASKS) {
             $this->respond($this->t('schedule.messages.limit'), $back, [], false, 422);
         }
 
@@ -147,11 +148,22 @@ class ScheduleController extends AppController
         $this->respond($removed ? $this->t('schedule.messages.deleted') : $this->t('schedule.messages.not_found'), $back, ['reload' => true], $removed, 404);
     }
 
-    private function summary(\DateTimeImmutable $date, int $open, int $total): string
+    /**
+     * @param list<array<string, mixed>> $tasks zadania dnia
+     * @return array{open: int, total: int, urgent: int, summary: string}
+     */
+    private function progress(\DateTimeImmutable $date, array $tasks): array
     {
-        $done = $total - $open;
+        $open = array_filter($tasks, static fn (array $t): bool => !$t['done']);
+        $total = count($tasks);
+        $done = $total - count($open);
 
-        return $this->t('schedule.summary.total', ['date' => PolishDate::full($date), 'count' => $total])
-            . ($done > 0 ? $this->t('schedule.summary.done', ['done' => $done]) : '');
+        return [
+            'open' => count($open),
+            'total' => $total,
+            'urgent' => count(array_filter($open, static fn (array $t): bool => $t['urgent'])),
+            'summary' => $this->t('schedule.summary.total', ['date' => PolishDate::full($date), 'count' => $total])
+                . ($done > 0 ? $this->t('schedule.summary.done', ['done' => $done]) : ''),
+        ];
     }
 }

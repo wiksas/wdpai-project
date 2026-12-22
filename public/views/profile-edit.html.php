@@ -16,7 +16,6 @@ $topbarBack = ['href' => '/profile', 'title' => $translator->t('profile.edit.top
  * @var bool $hasPhoto
  * @var int $maxYear
  */
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $label = static fn (string $field): string => $t('profile.labels.' . $field);
 $optional = '<span class="treeform-optional">' . $t('profile.edit.optional') . '</span>';
 $fieldError = static fn (string $field): string => isset($errors[$field])

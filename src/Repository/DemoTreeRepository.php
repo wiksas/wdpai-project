@@ -14,7 +14,7 @@ use App\Service\Translator;
 final class DemoTreeRepository
 {
     private const TREES = [
-        1 => [
+        [
             'id' => 1,
             'name' => 'Matsu',
             'kanji' => '松',
@@ -52,7 +52,6 @@ final class DemoTreeRepository
             'inCollectionSince' => 2018,
             'alert' => null,
             'care' => null,
-            'reminder' => 'Uszczykiwanie świeczek za 3 dni',
             'action' => null,
             'actionType' => null,
             'vitality' => [
@@ -86,7 +85,7 @@ final class DemoTreeRepository
                 ],
             ],
         ],
-        2 => [
+        [
             'id' => 2,
             'name' => 'Momiji',
             'kanji' => '紅葉',
@@ -128,7 +127,6 @@ final class DemoTreeRepository
                 'text' => 'Zalecane natychmiastowe zraszanie miękką wodą zebraną z deszczówki oraz przestawienie z ostrego słońca.',
             ],
             'care' => null,
-            'reminder' => 'Nawożenie Biogold: za 4 dni • Przygotuj koszyczki nawozowe',
             'action' => 'Zapisz podlanie',
             'actionType' => 'water',
             'vitality' => [
@@ -153,7 +151,7 @@ final class DemoTreeRepository
                 ],
             ],
         ],
-        3 => [
+        [
             'id' => 3,
             'name' => 'Shimpaku',
             'kanji' => '真柏',
@@ -195,7 +193,6 @@ final class DemoTreeRepository
                 'meta' => 'Drut miedziany #2.5',
                 'text' => '14. tydzień po założeniu. Sprawdź, czy drut nie wrasta w kambium na dolnym załamaniu shari.',
             ],
-            'reminder' => null,
             'action' => 'Zapisz korektę drutu',
             'actionType' => 'adjust',
             'vitality' => [
@@ -222,7 +219,7 @@ final class DemoTreeRepository
                 ],
             ],
         ],
-        4 => [
+        [
             'id' => 4,
             'name' => 'Zelkova',
             'kanji' => '欅',
@@ -263,7 +260,6 @@ final class DemoTreeRepository
                 'text' => 'Przeschnięty rdzeń podłoża Kiryu. Zanurzyć donicę w wodzie po brzeg na 12 minut.',
             ],
             'care' => null,
-            'reminder' => null,
             'action' => 'Zapisz kąpiel korzeni',
             'actionType' => 'water',
             'vitality' => [
@@ -288,24 +284,8 @@ final class DemoTreeRepository
      */
     public function findAll(Translator $translator = new Translator()): array
     {
-        $overlay = $this->overlay($translator);
+        $overlay = $translator->language() === Translator::DEFAULT_LANGUAGE ? [] : $translator->group('collection.demo');
 
-        return array_values(array_map(static fn (array $tree): array => array_replace_recursive($tree, $overlay[$tree['id']] ?? []), self::TREES));
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    public function findById(int $id, Translator $translator = new Translator()): ?array
-    {
-        return isset(self::TREES[$id]) ? array_replace_recursive(self::TREES[$id], $this->overlay($translator)[$id] ?? []) : null;
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function overlay(Translator $translator): array
-    {
-        return $translator->language() === Translator::DEFAULT_LANGUAGE ? [] : $translator->group('collection.demo');
+        return array_map(static fn (array $tree): array => array_replace_recursive($tree, $overlay[$tree['id']] ?? []), self::TREES);
     }
 }

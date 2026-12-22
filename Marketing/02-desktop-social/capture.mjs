@@ -1,16 +1,12 @@
 // Zrzuty do zestawu 02-desktop-social: każdy w skali, w jakiej trafia na planszę (1:1, bez powiększania).
 // Uruchom z katalogu repozytorium: node Marketing/02-desktop-social/capture.mjs  (aplikacja na http://localhost:8080)
 // Jedyny POST to formularz logowania; reszta to odczyt stron konta demonstracyjnego.
-import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BASE, launch, logIn, openPage, ready } from '../_shared/app.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(path.join(here, '../_tools/package.json'));
-const { chromium } = require('playwright');
-
-const BASE = process.env.APP_URL ?? 'http://localhost:8080';
 const OUT = path.join(here, 'shots');
 const DESKTOP = 1280;
 
@@ -36,25 +32,10 @@ const SHOTS = [
 ];
 
 await mkdir(OUT, { recursive: true });
-// Studio zapisuje model przy wejściu na stronę, więc każdy zapis poza logowaniem jest blokowany.
-const readOnly = (context) => context.route('**/*', (route) => (
-    route.request().method() === 'POST' && !route.request().url().endsWith('/login') ? route.abort() : route.continue()
-));
-// Model 3D powstaje ze zdjęcia w przeglądarce: czekamy, aż zniknie napis o wczytywaniu.
-const studioReady = async (page) => {
-    if (!page.url().includes('/studio')) return;
-    await page.waitForSelector('.workshop-stage__loading', { state: 'hidden', timeout: 30000 });
-    await page.waitForTimeout(1500);
-};
+const browser = await launch();
 
-const browser = await chromium.launch();
-
-const login = await browser.newContext({ locale: 'pl-PL' });
-const loginPage = await login.newPage();
-await loginPage.goto(BASE + '/login', { waitUntil: 'networkidle' });
-await loginPage.fill('#login-login', 'hodowca');
-await loginPage.fill('#login-password', 'hodowca');
-await Promise.all([loginPage.waitForURL((url) => !url.pathname.startsWith('/login')), loginPage.press('#login-password', 'Enter')]);
+const loginPage = await openPage(browser, {});
+await logIn(loginPage);
 await loginPage.goto(BASE + '/collection', { waitUntil: 'networkidle' });
 // Karta okazu, który stoi pierwszy na liście „Wymaga zabiegu teraz” (Zelkova).
 const specimen = await loginPage.evaluate(() => {
@@ -63,28 +44,19 @@ const specimen = await loginPage.evaluate(() => {
         .find((a) => /^\/collection\/\d+$/.test(a.getAttribute('href')) && a.closest('li')?.textContent.includes(name))?.getAttribute('href');
 });
 console.log('specimen', specimen);
-const storageState = await login.storageState();
-await login.close();
+const storageState = await loginPage.context().storageState();
+await loginPage.context().close();
 
 // Opcjonalny argument: fragmenty nazw rozdzielone przecinkami, np. `capture.mjs specimen,c-status`.
 const only = process.argv[2]?.split(',');
 for (const shot of SHOTS.filter((item) => !only || only.some((part) => item.name.includes(part)))) {
-    const theme = shot.theme ?? 'light';
     const viewport = shot.mobile ? { width: 390, height: 844 } : { width: shot.width ?? DESKTOP, height: shot.height ?? 1400 };
-    const context = await browser.newContext({
-        viewport, deviceScaleFactor: shot.scale, locale: 'pl-PL', reducedMotion: 'reduce', colorScheme: theme, storageState,
+    const page = await openPage(browser, {
+        viewport, deviceScaleFactor: shot.scale, storageState, theme: shot.theme,
         ...(shot.mobile ? { isMobile: true, hasTouch: true } : {}),
     });
-    await context.addCookies([{ name: 'theme', value: theme, url: BASE }]);
-    await readOnly(context);
-    const page = await context.newPage();
     await page.goto(BASE + (shot.route === 'specimen' ? specimen : shot.route), { waitUntil: 'networkidle' });
-    await page.evaluate(async () => {
-        document.querySelectorAll('img[loading="lazy"]').forEach((image) => { image.loading = 'eager'; });
-        await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
-        await document.fonts.ready;
-    });
-    await studioReady(page);
+    await ready(page);
     const file = path.join(OUT, `${shot.name}.png`);
     if (shot.crop) {
         // Element ustawiony pod przyklejonym paskiem górnym, wycinany prostokątem (bez zmian w DOM).
@@ -100,6 +72,6 @@ for (const shot of SHOTS.filter((item) => !only || only.some((part) => item.name
         await page.screenshot({ path: file });
         console.log(shot.name, `${Math.round(viewport.width * shot.scale)}x${Math.round(viewport.height * shot.scale)}`);
     }
-    await context.close();
+    await page.context().close();
 }
 await browser.close();

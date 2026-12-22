@@ -26,20 +26,12 @@ use App\Support\PolishDate;
  */
 final class PlantVision
 {
-    /** Klucze przyczyn (z polskimi nazwami); teksty w języku interfejsu daje causeLabel(). */
-    public const CAUSES = [
-        'healthy' => 'Brak widocznych problemów',
-        'underwatering' => 'Podejrzenie przesuszenia',
-        'overwatering' => 'Podejrzenie przelania',
-        'pests_or_disease' => 'Podejrzenie szkodników lub choroby',
-        'light_or_heat' => 'Podejrzenie poparzenia słońcem lub upału',
-        'nutrients' => 'Podejrzenie niedoboru składników',
-        'unclear' => 'Przyczyna niejasna',
-    ];
+    /** Klucze przyczyn; teksty w języku interfejsu daje causeLabel(). */
+    private const CAUSES = ['healthy', 'underwatering', 'overwatering', 'pests_or_disease', 'light_or_heat', 'nutrients', 'unclear'];
 
     public const CONDITIONS = ['good', 'watch', 'warning', 'critical'];
-    /** Klucze pewności (z polskimi nazwami); teksty w języku interfejsu daje confidenceLabel(). */
-    public const CONFIDENCE = ['low' => 'niska', 'medium' => 'średnia', 'high' => 'wysoka'];
+    /** Klucze pewności; teksty w języku interfejsu daje confidenceLabel(). */
+    private const CONFIDENCE = ['low', 'medium', 'high'];
     public const MAX_NOTE = 500;
 
     private const FOCUS = [
@@ -158,21 +150,21 @@ final class PlantVision
     ) {
     }
 
-    public static function fromEnvironment(?Translator $translator = null): self
+    public static function fromEnvironment(Translator $translator): self
     {
-        return new self(OllamaClient::fromEnvironment(), $translator ?? new Translator());
+        return new self(OllamaClient::fromEnvironment(), $translator);
     }
 
     /** Nazwa przyczyny w języku interfejsu (pusta dla nieznanego klucza). */
-    public static function causeLabel(string $cause, ?Translator $translator = null): string
+    public static function causeLabel(string $cause, Translator $translator): string
     {
-        return isset(self::CAUSES[$cause]) ? ($translator ?? new Translator())->t('clinic.vision.causes.' . $cause) : '';
+        return in_array($cause, self::CAUSES, true) ? $translator->t('clinic.vision.causes.' . $cause) : '';
     }
 
     /** Nazwa pewności wyniku w języku interfejsu; nieznany klucz daje „niska”. */
-    public static function confidenceLabel(string $confidence, ?Translator $translator = null): string
+    public static function confidenceLabel(string $confidence, Translator $translator): string
     {
-        return ($translator ?? new Translator())->t('clinic.vision.confidence.' . (isset(self::CONFIDENCE[$confidence]) ? $confidence : 'low'));
+        return $translator->t('clinic.vision.confidence.' . (in_array($confidence, self::CONFIDENCE, true) ? $confidence : 'low'));
     }
 
     /**
@@ -211,9 +203,8 @@ final class PlantVision
      * @param array<string, bool> $answers pytanie (klucz z QUESTIONS) => odpowiedź
      * @return Analysis
      */
-    public static function diagnose(array $answers, string $note = '', ?Translator $translator = null): array
+    public static function diagnose(array $answers, string $note = '', Translator $t = new Translator()): array
     {
-        $t = $translator ?? new Translator();
         if (($answers['plant'] ?? false) !== true) {
             return [
                 'plantVisible' => false,
@@ -313,7 +304,7 @@ final class PlantVision
         $cause = (string) $raw['cause'];
         $condition = (string) $raw['condition'];
         $confidence = (string) ($raw['confidence'] ?? 'low');
-        if (!isset(self::CAUSES[$cause]) || !in_array($condition, self::CONDITIONS, true)) {
+        if (!in_array($cause, self::CAUSES, true) || !in_array($condition, self::CONDITIONS, true)) {
             return null;
         }
 
@@ -322,7 +313,7 @@ final class PlantVision
             'condition' => $condition,
             'vitality' => max(0, min(100, (int) ($raw['vitality'] ?? 0))),
             'cause' => $cause,
-            'confidence' => isset(self::CONFIDENCE[$confidence]) ? $confidence : 'low',
+            'confidence' => in_array($confidence, self::CONFIDENCE, true) ? $confidence : 'low',
             'summary' => self::text($raw['summary'] ?? '', 320),
             'observations' => self::list($raw['observations'] ?? [], 6, 160),
             'actions' => self::list($raw['actions'] ?? [], 5, 80),
@@ -340,9 +331,8 @@ final class PlantVision
      * @param Analysis $current
      * @return array{status: string, label: string, text: string, previousAt: int, previousVitality: int, vitalityDelta: int}
      */
-    public static function progress(array $previous, array $current, int $previousAt, ?Translator $translator = null): array
+    public static function progress(array $previous, array $current, int $previousAt, Translator $t): array
     {
-        $t = $translator ?? new Translator();
         $delta = $current['vitality'] - $previous['vitality'];
         $resolved = array_values(array_diff($previous['observations'], $current['observations']));
         $appeared = array_values(array_diff($current['observations'], $previous['observations']));
@@ -400,12 +390,11 @@ final class PlantVision
     {
         $ids = array_keys(self::QUESTIONS);
         $answers = [];
-        if (preg_match_all('/^\s*(\d{1,2})\s*[.)]\s*\**\s*(yes|no)\b/imu', $text, $matches, PREG_SET_ORDER) > 0) {
-            foreach ($matches as [, $number, $answer]) {
-                $id = $ids[(int) $number - 1] ?? null;
-                if ($id !== null) {
-                    $answers[$id] = strtolower($answer) === 'yes';
-                }
+        preg_match_all('/^\s*(\d{1,2})\s*[.)]\s*\**\s*(yes|no)\b/imu', $text, $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $number, $answer]) {
+            $id = $ids[(int) $number - 1] ?? null;
+            if ($id !== null) {
+                $answers[$id] = strtolower($answer) === 'yes';
             }
         }
 

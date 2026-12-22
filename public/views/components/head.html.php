@@ -5,34 +5,32 @@
  * Strona do indeksowania podaje w kontrolerze `canonicalPath` (np. `/`) i `pageDescription`: dostaje wtedy
  * adres kanoniczny, Open Graph i `index` bez limitu fragmentu (cytowania w wynikach i odpowiedziach AI).
  * Bez `canonicalPath` strona ma `noindex` (aplikacja po zalogowaniu, logowanie, błędy).
- * Widok może ustawić `$structuredData` (tablica schema.org), która trafia do JSON-LD.
+ * Widok może ustawić `$structuredData` (tablica schema.org), która trafia do JSON-LD. Wymaga: $e z układu.
  */
-$headText = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-$headTitle = (string) ($pageTitle ?? 'KOMOREBI');
-$headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null;
+$headCanonical = isset($canonicalPath) ? $appUrl . $canonicalPath : null;
 ?>
 <meta charset="UTF-8">
-<meta name="color-scheme" content="<?= in_array($theme ?? 'system', ['light', 'dark'], true) ? $theme : 'light dark' ?>">
-<meta name="csrf-token" content="<?= $headText($csrfToken ?? '') ?>">
-<script nonce="<?= $headText($cspNonce) ?>">(function(){var r=document.documentElement;r.classList.add('js');try{var k='komorebi-theme',t=localStorage.getItem(k),s=r.dataset.theme;if(s!=='system'){if(t!==s)localStorage.setItem(k,s);}else if(t==='light'||t==='dark'){r.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t;}}catch(e){}})();</script>
+<meta name="color-scheme" content="<?= $theme === 'system' ? 'light dark' : $theme ?>">
+<meta name="csrf-token" content="<?= $e($csrfToken) ?>">
+<script nonce="<?= $e($cspNonce) ?>">(function(){var r=document.documentElement;r.classList.add('js');try{var k='komorebi-theme',t=localStorage.getItem(k),s=r.dataset.theme;if(s!=='system'){if(t!==s)localStorage.setItem(k,s);}else if(t==='light'||t==='dark'){r.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t;}}catch(e){}})();</script>
 <script src="<?= $asset('/js/page-transitions.js') ?>"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?= $headText($headTitle) ?></title>
+<title><?= $e($pageTitle) ?></title>
 <?php if (!empty($pageDescription)): ?>
-<meta name="description" content="<?= $headText($pageDescription) ?>">
+<meta name="description" content="<?= $e($pageDescription) ?>">
 <?php endif; ?>
 <?php if ($headCanonical !== null): ?>
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-<link rel="canonical" href="<?= $headText($headCanonical) ?>">
+<link rel="canonical" href="<?= $e($headCanonical) ?>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KOMOREBI">
 <meta property="og:locale" content="<?= $lang === 'en' ? 'en_US' : 'pl_PL' ?>">
-<meta property="og:title" content="<?= $headText($headTitle) ?>">
+<meta property="og:title" content="<?= $e($pageTitle) ?>">
 <?php if (!empty($pageDescription)): ?>
-<meta property="og:description" content="<?= $headText($pageDescription) ?>">
+<meta property="og:description" content="<?= $e($pageDescription) ?>">
 <?php endif; ?>
-<meta property="og:url" content="<?= $headText($headCanonical) ?>">
-<meta property="og:image" content="<?= $headText(($appUrl ?? '') . '/images/og-komorebi.png') ?>">
+<meta property="og:url" content="<?= $e($headCanonical) ?>">
+<meta property="og:image" content="<?= $e($appUrl . '/images/og-komorebi.png') ?>">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="<?= $t('meta.ogImageAlt') ?>">
@@ -47,7 +45,7 @@ $headCanonical = isset($canonicalPath) ? ($appUrl ?? '') . $canonicalPath : null
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
 <link rel="stylesheet" href="<?= $asset('/css/style.css') ?>">
 <?php // Teksty dla skryptów (walidacja, toasty, komunikaty stron aplikacji): app.js czyta je w Komorebi.t(). ?>
-<script type="application/json" id="komorebi-i18n" nonce="<?= $headText($cspNonce) ?>"><?= json_encode(['lang' => $translator->language(), 'messages' => $translator->clientMessages()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+<script type="application/json" id="komorebi-i18n" nonce="<?= $e($cspNonce) ?>"><?= json_encode(['lang' => $translator->language(), 'messages' => $translator->clientMessages()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 <?php if (!empty($structuredData)): ?>
-<script type="application/ld+json" nonce="<?= $headText($cspNonce) ?>"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+<script type="application/ld+json" nonce="<?= $e($cspNonce) ?>"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
 <?php endif; ?>

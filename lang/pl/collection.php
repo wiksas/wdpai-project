@@ -314,7 +314,6 @@ return [
     /** Stan okazu po zabiegach i odczytach czujnika (CollectionService). */
     'state' => [
         'moisture' => ['optimal' => 'Optymalna', 'low' => 'Niska', 'critical' => 'Krytyczna'],
-        'health' => ['optimal' => 'Optymalna', 'good' => 'Dobra', 'attention' => 'Wymaga uwagi'],
         'wateredToday' => 'dzisiaj, {time}',
         'vitalityNormal' => 'Prawidłowy',
         'wateredText' => 'Podłoże nawodnione, turgor wraca do normy w ciągu kilku godzin.',

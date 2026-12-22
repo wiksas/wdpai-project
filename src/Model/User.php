@@ -94,10 +94,8 @@ final class User
         return $initials !== '' ? $initials : '?';
     }
 
-    /** Bez tłumacza etykieta jest po polsku. */
-    public function label(?Translator $translator = null): string
+    private function label(Translator $translator): string
     {
-        $translator ??= new Translator();
         if ($this->isAdmin()) {
             return $translator->t('admin.roles.admin');
         }
@@ -110,7 +108,7 @@ final class User
      *
      * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, avatar: ?string, label: string, isAdmin: bool} `avatar` to adres zdjęcia
      */
-    public function toView(?Translator $translator = null): array
+    public function toView(Translator $translator = new Translator()): array
     {
         return [
             'id' => $this->id,

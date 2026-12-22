@@ -10,7 +10,6 @@ $pageStyles = ['profile'];
  * @var bool $hasNext
  * @var bool $isPublic  czy zalogowany pokazuje swój profil
  */
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 <header class="keepers-head">
     <h1 class="keepers-head__title"><?= $t('profile.keepers.title') ?></h1>

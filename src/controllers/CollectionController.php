@@ -58,39 +58,24 @@ class CollectionController extends AppController
     public function show(string $id): void
     {
         $user = $this->requireLogin();
-        $tree = ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null;
-
-        if ($tree === null) {
-            http_response_code(404);
-            $this->render('not-found', [
-                'pageTitle' => $this->t('collection.messages.notFoundTitle'),
-                'errorMessage' => $this->t('collection.messages.notFound'),
-            ]);
-            return;
-        }
+        $tree = (ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null)
+            ?? $this->renderNotFound($this->t('collection.messages.notFoundTitle'), $this->t('collection.messages.notFound'));
 
         $state = $this->states()->get($user['id']);
-        $treeScans = array_values(array_reverse(array_filter(
-            $state['scans'],
-            static fn (array $scan): bool => (int) ($scan['treeId'] ?? 0) === $tree['id'],
-        )));
-
+        $ofTree = static fn (array $entry): bool => (int) ($entry['treeId'] ?? 0) === $tree['id'];
         $catalog = new StudioCatalog($this->translator());
 
         $this->render('specimen', [
             'pageTitle' => $this->t('collection.specimen.pageTitle', ['name' => $tree['name']]),
             'activeNav' => 'collection',
             'tree' => $tree,
-            'treeScans' => $treeScans,
+            'treeScans' => array_reverse(array_filter($state['scans'], $ofTree)),
             'treeSchedule' => $this->schedule()->forTree($user['id'], $tree['id'], $state),
             'year' => $catalog->calendar($catalog->speciesFor($tree), PolishDate::today()),
             'sensor' => (new SensorRepository())->forTree($user['id'], $tree['id']),
             'sensorToken' => $this->session()->pull('sensor_token_' . $tree['id']),
             'sensorEndpoint' => (str_starts_with($this->appUrl(), 'https://') ? $this->appUrl() : 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')) . '/api/sensor/readings',
-            'photos' => array_values(array_reverse(array_filter(
-                $state['photos'],
-                static fn (array $photo): bool => (int) ($photo['treeId'] ?? 0) === $tree['id'],
-            ))),
+            'photos' => array_reverse(array_filter($state['photos'], $ofTree)),
         ]);
     }
 
@@ -159,14 +144,9 @@ class CollectionController extends AppController
         $user = $this->requireLogin();
         $this->requireCsrf();
 
-        $tree = ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null;
-        if ($tree === null) {
-            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
-        }
-
+        $tree = $this->ownTree($user['id'], $id);
         $back = '/collection/' . $tree['id'];
-        $existing = $this->states()->get($user['id'])['photos'];
-        if (count($existing) >= self::MAX_PHOTOS) {
+        if (count($this->states()->get($user['id'])['photos']) >= self::MAX_PHOTOS) {
             $this->respond($this->t('collection.messages.photoLimit'), $back, [], false, 422);
         }
 
@@ -210,7 +190,7 @@ class CollectionController extends AppController
             $this->respond($this->t('collection.messages.photoMissing'), $back, [], false, 404);
         }
 
-        ($this->media())->delete($user['id'], $file);
+        $this->media()->delete($user['id'], $file);
         $this->respond($this->t(MediaStorage::isVideo($file) ? 'collection.messages.videoDeleted' : 'collection.messages.photoDeleted'), $back);
     }
 
@@ -220,11 +200,7 @@ class CollectionController extends AppController
         $user = $this->requireLogin();
         $this->requireCsrf();
 
-        $tree = ctype_digit($id) ? $this->collection()->find($user['id'], (int) $id) : null;
-        if ($tree === null) {
-            $this->respond($this->t('collection.messages.treeMissing'), '/collection', [], false, 404);
-        }
-
+        $tree = $this->ownTree($user['id'], $id);
         $back = '/collection/' . $tree['id'] . '#passport-scan';
         $state = $this->states()->get($user['id']);
         $storage = $this->media();
@@ -267,19 +243,6 @@ class CollectionController extends AppController
             $this->respond($this->t('clinic.modelUnavailable') . ($photoId === '' ? ' ' . $this->t('collection.messages.scanPhotoKept') : ''), $back, [], false, 503);
         }
 
-        // Poprzedni skan tego okazu: punkt odniesienia dla postępów.
-        $previous = null;
-        foreach (array_reverse($state['scans']) as $candidate) {
-            if ((int) ($candidate['treeId'] ?? 0) === $tree['id'] && ($candidate['diagnosis']['plantVisible'] ?? false) === true) {
-                $previous = $candidate;
-                break;
-            }
-        }
-        $diagnosis = $analysis;
-        if ($analysis['plantVisible'] && $previous !== null) {
-            $diagnosis['progress'] = PlantVision::progress($previous['diagnosis'], $analysis, (int) ($previous['photoAt'] ?? $previous['at']), $this->translator());
-        }
-
         $copy = $storage->copy($user['id'], $source);
         if ($copy === null) {
             throw new \RuntimeException('Nie można skopiować zdjęcia do historii skanów.');
@@ -290,10 +253,8 @@ class CollectionController extends AppController
             'treeId' => $tree['id'],
             'file' => $copy,
             'part' => 'leaves',
-            'level' => $analysis['plantVisible'] ? $analysis['condition'] : 'watch',
-            'vitality' => $analysis['plantVisible'] ? $analysis['vitality'] : 0,
-            'title' => $analysis['plantVisible'] ? PlantVision::causeLabel($analysis['cause'], $this->translator()) : $this->t('clinic.flash.noPlantTitle'),
-            'diagnosis' => $diagnosis,
+            ...ClinicController::scanResult($analysis, $this->translator()),
+            'diagnosis' => ClinicController::withProgress($analysis, $state['scans'], $tree['id'], $this->translator()),
             'at' => $now,
             'photoAt' => $photoAt,
             'note' => $note,
@@ -347,7 +308,7 @@ class CollectionController extends AppController
         $tree = $this->collection()->add($user['id'], $data, $photo);
         if ($tree === null) {
             if ($photo !== null) {
-                ($this->media())->delete($user['id'], $photo);
+                $this->media()->delete($user['id'], $photo);
             }
             $this->flash('error', $this->t('collection.messages.full', ['capacity' => CollectionService::CAPACITY]));
             $this->redirect('/collection');
@@ -361,12 +322,7 @@ class CollectionController extends AppController
     public function edit(string $id): void
     {
         $user = $this->requireLogin();
-        $tree = ctype_digit($id) ? $this->collection()->editable($user['id'], (int) $id) : null;
-        if ($tree === null) {
-            $this->treeNotFound();
-
-            return;
-        }
+        $tree = $this->editableTree($user['id'], $id);
 
         $this->renderTreeForm([], [
             'name' => $tree->name,
@@ -392,13 +348,7 @@ class CollectionController extends AppController
     {
         $user = $this->requireLogin();
         $this->requireCsrf();
-
-        $tree = ctype_digit($id) ? $this->collection()->editable($user['id'], (int) $id) : null;
-        if ($tree === null) {
-            $this->treeNotFound();
-
-            return;
-        }
+        $tree = $this->editableTree($user['id'], $id);
 
         [$data, $photo, $errors, $old] = $this->treeInput($user['id']);
         if ($errors !== []) {
@@ -460,14 +410,13 @@ class CollectionController extends AppController
         }
 
         $errors = [];
-        $length = static fn (string $value): int => mb_strlen($value);
-        if ($length($old['name']) < 1 || $length($old['name']) > 40) {
+        if ($old['name'] === '' || mb_strlen($old['name']) > 40) {
             $errors['name'] = $this->t('collection.errors.name');
         }
-        if ($length($old['commonName']) < 2 || $length($old['commonName']) > 60) {
+        if (mb_strlen($old['commonName']) < 2 || mb_strlen($old['commonName']) > 60) {
             $errors['commonName'] = $this->t('collection.errors.commonName');
         }
-        if ($length($old['species']) > 60) {
+        if (mb_strlen($old['species']) > 60) {
             $errors['species'] = $this->t('collection.errors.species');
         }
         if (!in_array($old['category'], Tree::CATEGORIES, true)) {
@@ -476,7 +425,7 @@ class CollectionController extends AppController
         if (!in_array($old['style'], Tree::STYLES, true)) {
             $errors['style'] = $this->t('collection.errors.style');
         }
-        if ($length($old['pot']) > 40) {
+        if (mb_strlen($old['pot']) > 40) {
             $errors['pot'] = $this->t('collection.errors.pot');
         }
         if (!ctype_digit($old['age']) || (int) $old['age'] < 1 || (int) $old['age'] > 500) {
@@ -485,17 +434,13 @@ class CollectionController extends AppController
 
         // Współrzędne w stopniach dziesiętnych; przecinek (polski zapis) traktujemy jak kropkę.
         $coordinates = ['latitude' => null, 'longitude' => null];
-        $bounds = [
-            'latitude' => [90, $this->t('collection.errors.latitude')],
-            'longitude' => [180, $this->t('collection.errors.longitude')],
-        ];
-        foreach ($bounds as $field => [$limit, $message]) {
+        foreach (['latitude' => 90, 'longitude' => 180] as $field => $limit) {
             $value = str_replace(',', '.', $old[$field]);
             if ($value === '') {
                 continue;
             }
             if (preg_match('/^[+-]?\d{1,3}(?:\.\d+)?$/', $value) !== 1 || abs((float) $value) > $limit) {
-                $errors[$field] = $message;
+                $errors[$field] = $this->t('collection.errors.' . $field);
                 continue;
             }
             // 3 miejsca po przecinku (ok. 100 m): mapa pokazuje okolicę, nie dokładny adres.
@@ -510,34 +455,19 @@ class CollectionController extends AppController
         $photo = null;
         if ($errors === [] && ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             try {
-                $photo = ($this->media())->store($userId, $_FILES['photo']);
+                $photo = $this->media()->store($userId, $_FILES['photo']);
             } catch (\InvalidArgumentException $exception) {
                 $errors['photo'] = $exception->getMessage();
             }
         }
 
-        $data = [
-            'name' => $old['name'],
-            'commonName' => $old['commonName'],
-            'species' => $old['species'],
-            'category' => $old['category'],
-            'style' => $old['style'],
-            'pot' => $old['pot'],
-            'age' => (int) $old['age'],
-            'latitude' => $coordinates['latitude'],
-            'longitude' => $coordinates['longitude'],
-        ];
-
-        return [$data, $photo, $errors, $old];
+        return [['age' => (int) $old['age']] + $coordinates + $old, $photo, $errors, $old];
     }
 
-    private function treeNotFound(): void
+    private function editableTree(int $userId, string $id): Tree
     {
-        http_response_code(404);
-        $this->render('not-found', [
-            'pageTitle' => $this->t('collection.messages.notFoundTitle'),
-            'errorMessage' => $this->t('collection.messages.notFoundEditable'),
-        ]);
+        return (ctype_digit($id) ? $this->collection()->editable($userId, (int) $id) : null)
+            ?? $this->renderNotFound($this->t('collection.messages.notFoundTitle'), $this->t('collection.messages.notFoundEditable'));
     }
 
     /**

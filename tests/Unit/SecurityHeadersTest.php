@@ -34,12 +34,7 @@ final class SecurityHeadersTest extends TestCase
 
     public function testScriptSrcAllowsOnlySelfAndNonce(): void
     {
-        $script = self::directives()['script-src'];
-
-        $this->assertSame(["'self'", "'nonce-" . SecurityHeaders::nonce() . "'"], $script);
-        $this->assertNotContains("'unsafe-inline'", $script);
-        $this->assertNotContains("'unsafe-eval'", $script);
-        $this->assertNotContains('*', $script);
+        $this->assertSame(["'self'", "'nonce-" . SecurityHeaders::nonce() . "'"], self::directives()['script-src']);
     }
 
     public function testFramesAndEmbeddingAreRestricted(): void

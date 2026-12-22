@@ -43,7 +43,6 @@
 
 .auth-panel__art img {
     width: 100%;
-    height: auto;
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: var(--radius-sm);
@@ -89,9 +88,7 @@
 }
 
 .auth-perk .ms {
-    flex-shrink: 0;
     margin-top: 1px;
-    font-size: 20px;
     color: var(--c-on-band);
 }
 
@@ -167,8 +164,6 @@
 .auth-title {
     margin-top: 32px;
     font-size: 32px;
-    line-height: 1.2;
-    color: var(--c-primary);
 }
 
 .auth-lead {
@@ -199,7 +194,6 @@
 }
 
 .auth-field__label {
-    font-size: 14px;
     line-height: 1.4;
     color: var(--c-on-surface);
 }
@@ -217,12 +211,10 @@
 
 .auth-input .input:focus {
     border-color: var(--c-secondary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-secondary) 22%, transparent);
 }
 
 .auth-input > .ms {
     left: 14px;
-    font-size: 20px;
 }
 
 .auth-input .input:has(~ .auth-input__action) {
@@ -236,7 +228,6 @@
     width: 44px;
     height: 44px;
     border-radius: var(--radius-xs);
-    cursor: pointer;
     transition: background-color var(--transition), color var(--transition), transform var(--press);
 }
 
@@ -259,19 +250,15 @@
 .auth-fieldset {
     min-width: 0;
     margin-top: 4px;
-    padding: 0;
     border: 0;
 }
 
 .auth-fieldset__legend {
-    display: block;
     width: 100%;
     margin-bottom: 8px;
-    padding: 0;
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--c-on-surface);
 }
 
 .auth-fieldset__optional {
@@ -403,10 +390,7 @@
 
 .auth-terms input {
     flex-shrink: 0;
-    width: 20px;
-    height: 20px;
     margin-top: 1px;
-    cursor: pointer;
 }
 
 /* Zgoda z błędem: cały blok w ramce, żeby był widoczny także pod długim formularzem.
@@ -436,8 +420,6 @@
     margin-top: 4px;
     font-size: 16px;
     font-weight: 700;
-    border-radius: var(--radius-xs);
-    cursor: pointer;
 }
 
 /* Wysyłanie (form-validation.js): wskaźnik dopiero po 200 ms, żeby szybka odpowiedź nie mignęła. */
@@ -524,7 +506,6 @@
 
 .auth-alert__list a {
     font-weight: 700;
-    color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -616,8 +597,10 @@
     color: var(--c-secondary);
 }
 
-/* Błąd pola: ikona + pogrubiony tekst, nie sam drobny kolor (WCAG 1.4.1: nie tylko kolorem). */
-.auth-error {
+/* Błąd pola: ikona + pogrubiony tekst, nie sam drobny kolor (WCAG 1.4.1: nie tylko kolorem).
+   Dostępność loginu i adresu (register-check.js) wygląda tak samo, ale w kolorze mchu. */
+.auth-error,
+.auth-available {
     display: flex;
     align-items: flex-start;
     gap: 6px;
@@ -627,7 +610,8 @@
     color: var(--c-tertiary);
 }
 
-.auth-error .ms {
+.auth-error .ms,
+.auth-available .ms {
     margin-top: 1px;
     font-size: 16px;
 }
@@ -636,14 +620,7 @@
     display: none;
 }
 
-/* Dostępność loginu i adresu (register-check.js): ikona + tekst, jak błąd pola, ale w kolorze mchu. */
 .auth-available {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.4;
     color: var(--c-secondary);
 }
 
@@ -654,11 +631,6 @@
 .auth-available[data-state="checking"] {
     font-weight: 400;
     color: var(--c-on-surface-variant);
-}
-
-.auth-available .ms {
-    margin-top: 1px;
-    font-size: 16px;
 }
 
 /* „Sprawdzam…” zmienia się w „wolny” w tym samym wierszu: wchodzi tylko nowa ikona. */

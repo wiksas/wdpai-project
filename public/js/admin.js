@@ -45,26 +45,21 @@
         doc.getElementById('admin-accounts-title')?.focus();
         await K.sleep(160);
 
-        const rowsBelow = [];
+        // Wiersze poniżej i dziennik dojeżdżają w górę zamiast przeskoczyć.
+        const log = doc.querySelector('[data-admin-log]');
+        const moving = [log];
         for (let below = row.nextElementSibling; below; below = below.nextElementSibling) {
-            rowsBelow.push(below);
+            moving.push(below);
         }
-        await closeGap(rowsBelow, () => row.remove());
-    }
-
-    const logTop = () => doc.querySelector('[data-admin-log]').offsetTop;
-
-    /** Wykonuje `update` (usunięcie wiersza), po czym `elements` i dziennik dojeżdżają w górę zamiast przeskoczyć. */
-    async function closeGap(elements, update) {
-        const before = logTop();
-        update();
-        const shift = before - logTop();
+        const before = log.offsetTop;
+        row.remove();
+        const shift = before - log.offsetTop;
         if (K.reduceMotion || shift <= 0) {
             return;
         }
 
         const easing = getComputedStyle(doc.documentElement).getPropertyValue('--ease-in-out').trim();
-        await Promise.allSettled([...elements, doc.querySelector('[data-admin-log]')].map((element) => element
+        await Promise.allSettled(moving.map((element) => element
             .animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 240, easing }).finished));
     }
 

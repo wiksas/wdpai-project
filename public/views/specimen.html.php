@@ -5,12 +5,10 @@ $pageStyles = ['passport'];
 $pageScripts = ['collection', 'specimen'];
 $topbarBack = ['href' => '/collection', 'title' => $translator->t('collection.specimen.topbar')];
 
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 /**
  * @var array<string, mixed> $year kalendarz gatunku (`StudioCatalog::calendar()`)
  */
-$historyCount = count($tree['history']);
 $photoCount = count($photos);
 $treeUrl = '/collection/' . (int) $tree['id'];
 $isWarning = in_array($tree['status'], ['attention', 'critical'], true);
@@ -182,7 +180,7 @@ $scroll = $tree['kanji'] !== '' ? $tree['kanji'] : ($termKanji[$tree['style']] ?
         <section class="passport-history" aria-labelledby="passport-history-title">
             <header class="passport-section-header">
                 <h2 class="passport-section-header__title" id="passport-history-title"><?= $t('collection.specimen.history.title') ?></h2>
-                <span class="passport-section-header__count"><?= $t('collection.specimen.history.entries', ['count' => $historyCount]) ?></span>
+                <span class="passport-section-header__count"><?= $t('collection.specimen.history.entries', ['count' => count($tree['history'])]) ?></span>
             </header>
 
             <ol class="passport-timeline">

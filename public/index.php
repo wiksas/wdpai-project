@@ -123,32 +123,23 @@ Routing::post('admin/users/{id}/delete', 'AdminController', 'destroy');
 
 try {
     Routing::run($path, $method);
-} catch (PDOException $exception) {
-    // Baza nie odpowiada (np. kontener `db` nie działa): czytelna strona 503 zamiast błędu PHP.
-    error_log('KOMOREBI: baza danych niedostępna: ' . $exception->getMessage());
-    while (ob_get_level() > 0) {
-        ob_end_clean();
-    }
-
-    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
-        http_response_code(503);
-        header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(['ok' => false, 'message' => Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null)->t('app.errors.database')], JSON_UNESCAPED_UNICODE);
-    } else {
-        (new AppController())->databaseUnavailable();
-    }
 } catch (Throwable $exception) {
-    // Nieobsłużony błąd: do logu trafia przyczyna, a przeglądarka (także `fetch`) dostaje czytelną odpowiedź.
-    error_log('KOMOREBI: ' . $exception::class . ': ' . $exception->getMessage() . ' @ ' . $exception->getFile() . ':' . $exception->getLine());
+    // Do logu trafia przyczyna, a przeglądarka (także `fetch`) dostaje czytelną odpowiedź: 503, gdy baza nie odpowiada
+    // (np. kontener `db` nie działa), 500 przy każdym innym nieobsłużonym błędzie.
+    $databaseDown = $exception instanceof PDOException;
+    $status = $databaseDown ? 503 : 500;
+    error_log($databaseDown
+        ? 'KOMOREBI: baza danych niedostępna: ' . $exception->getMessage()
+        : 'KOMOREBI: ' . $exception::class . ': ' . $exception->getMessage() . ' @ ' . $exception->getFile() . ':' . $exception->getLine());
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
 
     if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
-        http_response_code(500);
+        http_response_code($status);
         header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(['ok' => false, 'message' => Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null)->t('app.errors.server')], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'message' => Translator::fromCookie($_COOKIE[Translator::COOKIE] ?? null)->t($databaseDown ? 'app.errors.database' : 'app.errors.server')], JSON_UNESCAPED_UNICODE);
     } else {
-        (new AppController())->serverError();
+        (new AppController())->serverError($status);
     }
 }

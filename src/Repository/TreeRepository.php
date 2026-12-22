@@ -13,21 +13,16 @@ use App\Model\Tree;
  */
 final class TreeRepository
 {
-    public const FIRST_ID = 100;
+    private const MIGRATION = __DIR__ . '/../../docker/db/06-trees.sql';
 
-    private readonly string $migrationFile;
-
-    public function __construct()
-    {
-        $this->migrationFile = dirname(__DIR__, 2) . '/docker/db/06-trees.sql';
-    }
+    private const FIRST_ID = 100;
 
     /**
      * @return list<Tree>
      */
     public function findAllForUser(int $userId): array
     {
-        return Database::withMigration($this->migrationFile, static function () use ($userId): array {
+        return Database::withMigration(self::MIGRATION, static function () use ($userId): array {
             $statement = Database::connection()->prepare('SELECT * FROM trees WHERE user_id = :user ORDER BY id');
             $statement->execute(['user' => $userId]);
 
@@ -37,7 +32,7 @@ final class TreeRepository
 
     public function findForUser(int $userId, int $id): ?Tree
     {
-        return Database::withMigration($this->migrationFile, static function () use ($userId, $id): ?Tree {
+        return Database::withMigration(self::MIGRATION, static function () use ($userId, $id): ?Tree {
             $statement = Database::connection()->prepare('SELECT * FROM trees WHERE user_id = :user AND id = :id');
             $statement->execute(['user' => $userId, 'id' => $id]);
             $row = $statement->fetch();
@@ -53,7 +48,7 @@ final class TreeRepository
      */
     public function insert(Tree $tree): Tree
     {
-        return Database::withMigration($this->migrationFile, function () use ($tree): Tree {
+        return Database::withMigration(self::MIGRATION, function () use ($tree): Tree {
             $db = Database::connection();
             $db->beginTransaction();
             try {
@@ -90,7 +85,7 @@ final class TreeRepository
      */
     public function update(Tree $tree): bool
     {
-        return Database::withMigration($this->migrationFile, function () use ($tree): bool {
+        return Database::withMigration(self::MIGRATION, function () use ($tree): bool {
             $statement = Database::connection()->prepare(
                 'UPDATE trees SET name = :name, common_name = :common_name, species = :species, category = :category,
                         style = :style, pot = :pot, age = :age, photo_file = :photo_file, latitude = :latitude,
@@ -105,7 +100,7 @@ final class TreeRepository
 
     public function delete(int $userId, int $id): bool
     {
-        return Database::withMigration($this->migrationFile, static function () use ($userId, $id): bool {
+        return Database::withMigration(self::MIGRATION, static function () use ($userId, $id): bool {
             $statement = Database::connection()->prepare('DELETE FROM trees WHERE user_id = :user AND id = :id');
             $statement->execute(['user' => $userId, 'id' => $id]);
 

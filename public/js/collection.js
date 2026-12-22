@@ -12,8 +12,6 @@
 
     const doc = document;
     const isCollection = () => !!doc.querySelector('[data-collection]');
-    // Fragmenty podmieniane w całości po zabiegu; listy kolekcji zmieniają się wiersz po wierszu (`patchList`).
-    const refreshSelectors = () => (isCollection() ? ['[data-summary]', '.dash-calendar'] : ['.passport-layout']);
 
     const bars = () => [...doc.querySelectorAll('main .progress__bar, main .passport-meter__bar, .app-sidebar .progress__bar')];
     // Ten sam pasek przed i po podmianie poznajemy po drzewku i etykiecie, bo kolejność i liczba pasków się zmieniają.
@@ -177,12 +175,12 @@
 
     let refreshTicket = 0;
 
-    /** Pobiera bieżącą stronę i podmienia wskazane fragmenty oraz pasek boczny. */
-    async function refresh(url = location.href, selectors = refreshSelectors()) {
+    /** Pobiera bieżącą stronę i podmienia fragmenty zmienione przez zabieg oraz pasek boczny. */
+    async function refresh() {
         const mine = ++refreshTicket;
         let next;
         try {
-            next = await K.fetchDocument(url);
+            next = await K.fetchDocument(location.href);
         } catch {
             return mine !== refreshTicket;
         }
@@ -193,7 +191,8 @@
         }
 
         const before = barValues();
-        K.swap(next, [...selectors, '.app-sidebar .status-card']);
+        // Listy kolekcji zmieniają się wiersz po wierszu (`patchList`).
+        K.swap(next, [...(isCollection() ? ['[data-summary]', '.dash-calendar'] : ['.passport-layout']), '.app-sidebar .status-card']);
         if (isCollection()) {
             renderCollection(next);
             freshDue = next.querySelector('[data-due]');
@@ -245,10 +244,7 @@
         }
 
         event.preventDefault();
-        const q = new URL(link.href).searchParams.get('q') ?? '';
-        searches.forEach((input) => {
-            input.value = q;
-        });
+        fillSearches(link.href);
         // Wybrana zakładka zapala się od razu; `aria-current` zmienia się dopiero z wynikiem.
         if (link.matches('.dash-filter')) {
             [...link.parentElement.children].forEach((other) => other.classList.toggle('is-active', other === link));
@@ -258,10 +254,7 @@
 
     window.addEventListener('popstate', () => {
         if (isCollection()) {
-            const q = new URLSearchParams(location.search).get('q') ?? '';
-            searches.forEach((input) => {
-                input.value = q;
-            });
+            fillSearches(location.href);
             showCollection(location.href, false);
         }
     });
@@ -270,6 +263,12 @@
     const searches = isCollection()
         ? [...doc.querySelectorAll('.app-topbar__search input[name="q"], input[data-search]')]
         : [];
+    const fillSearches = (url) => {
+        const q = new URL(url).searchParams.get('q') ?? '';
+        searches.forEach((input) => {
+            input.value = q;
+        });
+    };
     let timer = 0;
     const buildUrl = (value) => {
         const params = new URLSearchParams(location.search);
@@ -425,11 +424,8 @@
             }
 
             const list = doc.querySelector('[data-journal-list]');
-            const entry = doc.createElement('article');
-            entry.className = 'dash-journal__entry fx-in';
-            entry.innerHTML = '<p class="dash-journal__entry-time"></p><p class="dash-journal__entry-text"></p>';
-            entry.children[0].textContent = result.data.entry.when;
-            entry.children[1].textContent = result.data.entry.text;
+            const entry = K.el('article', 'dash-journal__entry fx-in');
+            entry.append(K.el('p', 'dash-journal__entry-time', result.data.entry.when), K.el('p', 'dash-journal__entry-text', result.data.entry.text));
             glide(list, () => {
                 list.prepend(entry);
                 list.querySelector('[data-journal-empty]')?.setAttribute('hidden', '');
@@ -447,6 +443,4 @@
             K.toast(result.data.message, 'success');
         });
     }
-
-    window.KomorebiCollection = { refresh };
 })();

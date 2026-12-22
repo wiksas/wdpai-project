@@ -9,25 +9,14 @@ $sidebarLinks = [
     'home' => ['href' => '/', 'icon' => 'home', 'label' => $t('app.sidebar.home')],
 ];
 // Pozycja tylko dla administratora; prawdziwą ochroną jest requireAdmin() w AdminController.
-if (($currentUser['role'] ?? null) === 'admin') {
+if ($currentUser['isAdmin']) {
     $sidebarLinks['admin'] = ['href' => '/admin/users', 'icon' => 'admin_panel_settings', 'label' => $t('app.sidebar.admin')];
 }
 ?>
 <aside class="app-sidebar" aria-label="<?= $t('app.sidebar.label') ?>">
-    <a href="/" class="brand">
-        <?php include __DIR__ . '/logo-mark.html.php'; ?>
-        <span class="brand__text" aria-hidden="true">
-            <span class="brand__name">KOMOREBI</span>
-            <span class="brand__tag"><span lang="ja">木漏れ日</span> · Bonsai</span>
-        </span>
-        <span class="visually-hidden"><?= $t('chrome.brandHome') ?></span>
-    </a>
+    <?php include __DIR__ . '/brand.html.php'; ?>
 
-    <?php
-    $sbHealth = (int) ($sidebarSummary['health'] ?? 100);
-    $sbThirsty = (int) ($sidebarSummary['thirsty'] ?? 0);
-    $sbTotal = (int) ($sidebarSummary['total'] ?? 0);
-    ?>
+    <?php ['health' => $sbHealth, 'thirsty' => $sbThirsty, 'total' => $sbTotal] = $sidebarSummary; ?>
     <section class="status-card" aria-label="<?= $t('app.sidebar.status') ?>">
         <div class="status-card__row">
             <span><?= $t('app.sidebar.health') ?></span>
@@ -55,8 +44,8 @@ if (($currentUser['role'] ?? null) === 'admin') {
         <div class="app-user">
             <?php include __DIR__ . '/avatar.html.php'; ?>
             <span>
-                <span class="app-user__name"><?= htmlspecialchars((string) $currentUser['name'], ENT_QUOTES, 'UTF-8') ?></span>
-                <span class="app-user__plan"><?= htmlspecialchars((string) $currentUser['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="app-user__name"><?= $e($currentUser['name']) ?></span>
+                <span class="app-user__plan"><?= $e($currentUser['label']) ?></span>
             </span>
         </div>
     </div>

@@ -43,16 +43,7 @@ class KeeperController extends AppController
     public function show(string $id): void
     {
         $this->requireLogin();
-        $keeper = $this->keeper($id);
-        if ($keeper === null) {
-            http_response_code(404);
-            $this->render('not-found', [
-                'pageTitle' => $this->t('errors.404.pageTitle'),
-                'errorMessage' => $this->t('profile.keepers.notFound'),
-            ]);
-
-            return;
-        }
+        $keeper = $this->keeper($id) ?? $this->renderNotFound($this->t('errors.404.pageTitle'), $this->t('profile.keepers.notFound'));
 
         $trees = (new TreeRepository())->findAllForUser($keeper->id);
         usort($trees, static fn (Tree $a, Tree $b): int => $b->age <=> $a->age);

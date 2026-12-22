@@ -1,10 +1,6 @@
 /* Karta okazu (/collection/{id}): karty płasko (tło lowest + linia divider), cień tylko nad treścią.
    Terakota: główna akcja (Zarejestruj podlanie) i alert. */
 
-.passport {
-    --passport-bleed: 2rem;
-}
-
 /* Pasek powrotu */
 .passport-toolbar {
     display: flex;
@@ -50,8 +46,6 @@
 .passport-toolbar__actions .icon-button {
     min-width: 44px;
     min-height: 44px;
-    color: var(--c-primary);
-    cursor: pointer;
 }
 
 .passport-toolbar__actions .icon-button .ms {
@@ -125,7 +119,6 @@
     margin-top: 0.375rem;
     font-size: 52px;
     line-height: 1.1;
-    color: var(--c-primary);
     overflow-wrap: anywhere;
 }
 
@@ -219,15 +212,10 @@
     color: var(--c-tertiary);
 }
 
-.passport-alert__title .ms {
-    font-size: 20px;
-}
-
 .passport-alert__text {
     margin-top: 0.375rem;
     font-size: 14px;
     line-height: 1.6;
-    color: var(--c-on-surface);
 }
 
 .passport-meter {
@@ -303,7 +291,6 @@
 }
 
 .passport-facts dd {
-    margin: 0;
     color: var(--c-on-surface-variant);
 }
 
@@ -407,7 +394,8 @@
     color: var(--c-on-surface-variant);
 }
 
-.passport-consult__link {
+.passport-consult__link,
+.passport-location__link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -419,7 +407,8 @@
     transition: text-decoration-color var(--transition);
 }
 
-.passport-consult__link:hover {
+.passport-consult__link:hover,
+.passport-location__link:hover {
     text-decoration-color: currentColor;
 }
 
@@ -452,7 +441,6 @@
 }
 
 .passport-year__wheel svg {
-    display: block;
     width: 100%;
     height: auto;
 }
@@ -463,7 +451,6 @@
     top: 50%;
     left: 50%;
     width: 40%;
-    height: auto;
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 50%;
@@ -490,7 +477,6 @@
 }
 
 .passport-year__ring .is-possible {
-    stroke-width: 14;
     stroke-dasharray: 3 3;
 }
 
@@ -506,7 +492,6 @@
 
 .passport-year__title {
     font-size: 32px;
-    line-height: 1.2;
 }
 
 .passport-year__season {
@@ -522,8 +507,6 @@
 
 .passport-year__rows {
     margin: 1.25rem 0 0;
-    padding: 0;
-    list-style: none;
 }
 
 .passport-year__row {
@@ -619,21 +602,8 @@
 }
 
 .passport-location__link {
-    display: inline-flex;
-    align-items: center;
     gap: 0.375rem;
-    min-height: 44px;
     margin-top: 0.25rem;
-    font-weight: 500;
-    color: var(--c-primary);
-    text-decoration: underline;
-    text-decoration-color: var(--c-outline-variant);
-    text-underline-offset: 0.25em;
-    transition: text-decoration-color var(--transition);
-}
-
-.passport-location__link:hover {
-    text-decoration-color: currentColor;
 }
 
 .passport-location__link .ms {
@@ -653,21 +623,18 @@
     line-height: 1.3;
 }
 
-.passport-remove__edit {
-    margin-top: 0.75rem;
-}
-
+.passport-remove__edit,
 .passport-remove__box {
     margin-top: 0.75rem;
 }
 
-.passport-remove__toggle {
-    display: inline-flex;
-    cursor: pointer;
+.passport-remove__toggle,
+.passport-sensor__remove summary {
     list-style: none;
 }
 
-.passport-remove__toggle::-webkit-details-marker {
+.passport-remove__toggle::-webkit-details-marker,
+.passport-sensor__remove summary::-webkit-details-marker {
     display: none;
 }
 
@@ -686,7 +653,6 @@
 .passport-remove__text {
     font-size: 14px;
     line-height: 1.6;
-    color: var(--c-on-surface);
 }
 
 /* Rozwijane bloki: treść wysuwa się spod przycisku. Bez wsparcia dla `interpolate-size` otwierają się od razu. */
@@ -772,7 +738,6 @@
     margin-top: 0.25rem;
     font-size: 20px;
     line-height: 1.35;
-    color: var(--c-primary);
 }
 
 .passport-entry__text {
@@ -802,7 +767,6 @@
 
 .passport-shot__frame img {
     width: 100%;
-    height: auto;
     aspect-ratio: 4 / 3;
     max-height: 180px;
     object-fit: cover;
@@ -904,26 +868,32 @@
     border-radius: var(--radius-xs);
 }
 
-.passport-photos__remove {
+.passport-photos__remove,
+.passport-photos__scan {
     position: absolute;
     top: 0;
+}
+
+.passport-photos__remove {
     right: 0;
 }
 
-.passport-photos__remove button {
+.passport-photos__scan {
+    left: 0;
+}
+
+.passport-photos__remove button,
+.passport-photos__scan button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    padding: 0;
     color: #fff;
-    background: none;
-    border: 0;
-    cursor: pointer;
 }
 
-.passport-photos__remove button .ms {
+.passport-photos__remove button .ms,
+.passport-photos__scan button .ms {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -940,50 +910,12 @@
     transform: scale(0.95);
 }
 
-.passport-photos__remove button:hover .ms {
-    background-color: rgba(0, 0, 0, 0.85);
-}
-
-.passport-photos__remove button:focus-visible {
-    outline: 2px solid var(--c-primary);
-    outline-offset: -4px;
-}
-
-.passport-photos__scan {
-    position: absolute;
-    top: 0;
-    left: 0;
-}
-
-.passport-photos__scan button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    color: #fff;
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
-.passport-photos__scan button .ms {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    font-size: 18px;
-    background-color: rgba(0, 0, 0, 0.6);
-    border-radius: var(--radius-full);
-    transition: background-color var(--transition), transform var(--press);
-}
-
+.passport-photos__remove button:hover .ms,
 .passport-photos__scan button:hover .ms {
     background-color: rgba(0, 0, 0, 0.85);
 }
 
+.passport-photos__remove button:focus-visible,
 .passport-photos__scan button:focus-visible {
     outline: 2px solid var(--c-primary);
     outline-offset: -4px;
@@ -1019,7 +951,6 @@
     font-weight: 500;
     color: var(--c-primary);
     border-top: 1px solid var(--c-divider);
-    cursor: pointer;
 }
 
 .passport-schedule__more > summary:hover {
@@ -1045,9 +976,6 @@
 .passport-schedule__tasks {
     display: flex;
     flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .passport-schedule__task + .passport-schedule__task {
@@ -1061,7 +989,9 @@
     padding: 0.5rem 0 0.75rem;
 }
 
+/* Pole odhaczania stoi po prawej, więc daty i zadania tworzą dwie równe kolumny. */
 .passport-schedule__hit {
+    order: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1088,11 +1018,6 @@
     padding-top: 0.625rem;
 }
 
-/* Pole odhaczania stoi po prawej, więc daty i zadania tworzą dwie równe kolumny. */
-.passport-schedule__hit {
-    order: 1;
-}
-
 .passport-schedule__when {
     display: flex;
     flex-wrap: wrap;
@@ -1115,7 +1040,6 @@
     font-size: 15px;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--c-on-surface);
     text-decoration-color: transparent;
     transition: color var(--transition), text-decoration-color var(--transition);
 }
@@ -1160,7 +1084,9 @@
     grid-row: 1 / span 2;
     align-self: start;
 }
-.passport-sensor__lead {
+
+.passport-sensor__lead,
+.passport-scan__lead {
     margin-top: 0.5rem;
     font-size: 14px;
     line-height: 1.6;
@@ -1206,7 +1132,6 @@
     font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
     font-size: 13px;
     line-height: 1.5;
-    color: var(--c-on-surface);
     background-color: var(--c-surface-lowest);
     border: 1px solid var(--c-divider);
     border-radius: var(--radius-sm);
@@ -1214,7 +1139,6 @@
 }
 
 .passport-sensor__curl {
-    margin: 0;
     white-space: pre-wrap;
 }
 
@@ -1233,7 +1157,6 @@
 .passport-sensor__status {
     margin-top: 1rem;
     font-size: 15px;
-    color: var(--c-on-surface);
 }
 
 .passport-sensor__calibrate {
@@ -1247,8 +1170,6 @@
     display: flex;
     flex-direction: column;
     margin: 1rem 0 0;
-    padding: 0;
-    list-style: none;
     font-size: 13px;
     color: var(--c-on-surface-variant);
     border: 1px solid var(--c-divider);
@@ -1282,16 +1203,6 @@
     margin-top: 1rem;
 }
 
-.passport-sensor__remove summary {
-    display: inline-flex;
-    cursor: pointer;
-    list-style: none;
-}
-
-.passport-sensor__remove summary::-webkit-details-marker {
-    display: none;
-}
-
 .passport-sensor__remove form {
     margin-top: 0.5rem;
 }
@@ -1304,7 +1215,6 @@
 }
 
 .passport-sensor__buy summary {
-    cursor: pointer;
     font-weight: 600;
     color: var(--c-primary);
 }
@@ -1329,13 +1239,6 @@
 }
 
 /* Skan kondycji okazu: przyczyna jest punktem skupienia, pod nią postępy, dowody ze zdjęcia i kroki. */
-.passport-scan__lead {
-    margin-top: 0.5rem;
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--c-on-surface-variant);
-}
-
 .passport-scan__form {
     display: flex;
     flex-wrap: wrap;
@@ -1344,12 +1247,15 @@
     margin-top: 1rem;
 }
 
-.passport-scan__send {
+/* Bez JS plik wysyła osobny przycisk; z JS wybór pliku od razu wysyła zdjęcie. */
+.passport-scan__send,
+.passport-upload__send {
     color: var(--c-on-primary);
     background-color: var(--c-primary);
 }
 
-.js .passport-scan__send {
+.js .passport-scan__send,
+.js .passport-upload__send {
     display: none;
 }
 
@@ -1367,7 +1273,6 @@
     margin-top: 1rem;
     padding: 0.75rem 1rem;
     font-size: 14px;
-    color: var(--c-on-surface);
     background-color: var(--c-secondary-container);
     border-radius: var(--radius-md);
     transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
@@ -1422,12 +1327,8 @@
 }
 
 .passport-scan__cause {
-    margin: 0;
-    font-family: var(--font-serif);
     font-size: 24px;
-    font-weight: 400;
     line-height: 1.25;
-    color: var(--c-primary);
 }
 
 .passport-scan__result[data-level="good"] .passport-scan__cause {
@@ -1442,7 +1343,6 @@
 .passport-scan__summary {
     font-size: 15px;
     line-height: 1.65;
-    color: var(--c-on-surface);
 }
 
 .passport-scan__progress {
@@ -1485,7 +1385,6 @@
     margin: 0 0 0.5rem;
     font-size: 14px;
     font-weight: 700;
-    color: var(--c-primary);
 }
 
 .passport-scan__heading--history {
@@ -1496,12 +1395,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    margin: 0;
     padding-left: 1.25rem;
     list-style: disc;
     font-size: 14px;
     line-height: 1.55;
-    color: var(--c-on-surface);
 }
 
 .passport-scan__list--steps {
@@ -1530,9 +1427,6 @@
 .passport-scan__history {
     display: flex;
     flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .passport-scan__past {
@@ -1557,7 +1451,6 @@
 .passport-scan__past-title {
     font-size: 14px;
     font-weight: 500;
-    color: var(--c-on-surface);
 }
 
 .passport-scan__past-meta {
@@ -1629,16 +1522,6 @@ label.passport-upload__label:has(+ input:focus-visible) {
     outline-offset: 2px;
 }
 
-/* Bez JS plik wysyła osobny przycisk; z JS wybór pliku od razu wysyła zdjęcie. */
-.passport-upload__send {
-    color: var(--c-on-primary);
-    background-color: var(--c-primary);
-}
-
-.js .passport-upload__send {
-    display: none;
-}
-
 .passport-upload__hint {
     font-size: 13px;
     color: var(--c-on-surface-variant);
@@ -1680,10 +1563,6 @@ label.passport-upload__label:has(+ input:focus-visible) {
 }
 
 @media (max-width: 1024px) {
-    .passport {
-        --passport-bleed: 1.5rem;
-    }
-
     /* Jedna kolumna: sekcje obu kolumn układa `order`, od codziennych do rzadkich. */
     .passport-layout {
         gap: 2.5rem;
@@ -1844,7 +1723,8 @@ label.passport-upload__label:has(+ input:focus-visible) {
 @media screen and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
         .passport-year,
-        .passport-entry {
+        .passport-entry,
+        .passport-photos {
             animation: var(--sd-reveal);
             animation-timeline: view();
             animation-range: var(--sd-range);
@@ -1854,15 +1734,6 @@ label.passport-upload__label:has(+ input:focus-visible) {
         @media (min-width: 1025px) {
             .passport-photos {
                 animation: var(--sd-reveal-right);
-                animation-timeline: view();
-                animation-range: var(--sd-range);
-            }
-        }
-
-        /* Mobile: sekcje pod zdjęciem także wjeżdżają od dołu. */
-        @media (max-width: 1024px) {
-            .passport-photos {
-                animation: var(--sd-reveal);
                 animation-timeline: view();
                 animation-range: var(--sd-range);
             }

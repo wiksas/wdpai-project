@@ -147,10 +147,6 @@
     gap: 0.5rem;
 }
 
-.admin-row__buttons .btn {
-    white-space: normal;
-}
-
 .admin-row__reason {
     max-width: 36ch;
     font-size: 13px;
@@ -206,7 +202,6 @@
     min-height: 44px;
     font-weight: 500;
     color: var(--c-on-surface-variant);
-    cursor: pointer;
     transition: color var(--transition), transform var(--press);
 }
 
@@ -263,7 +258,6 @@
 .admin-log__list {
     display: flex;
     flex-direction: column;
-    list-style: none;
 }
 
 .admin-log__item {

@@ -40,8 +40,8 @@ class AdminController extends AppController
             'query' => $query,
             'roleFilter' => $role,
             'filtered' => $query !== '' || $role !== 'all',
-            'accounts' => array_map(fn (array $row): array => $this->present($row, (int) $admin['id']), $rows),
-            'actions' => array_map(fn (array $row): array => $this->presentAction($row), $this->adminRepository()->recentActions()),
+            'accounts' => array_map(fn (array $row): array => $this->present($row, $admin['id']), $rows),
+            'actions' => array_map($this->presentAction(...), $this->adminRepository()->recentActions()),
         ]);
     }
 
@@ -54,7 +54,7 @@ class AdminController extends AppController
         $role = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
 
         try {
-            $row = $this->administration()->changeRole((int) $admin['id'], $targetId, $role);
+            $row = $this->administration()->changeRole($admin['id'], $targetId, $role);
         } catch (AdminActionException $exception) {
             $this->respond($exception->getMessage(), self::BACK, [], false, $exception->status);
         }
@@ -62,7 +62,7 @@ class AdminController extends AppController
         $message = $row['role'] === 'admin'
             ? $this->t('admin.messages.nowAdmin', ['login' => $row['login']])
             : $this->t('admin.messages.nowUser', ['login' => $row['login']]);
-        $this->respond($message, self::BACK, ['user' => $this->present($row, (int) $admin['id'])]);
+        $this->respond($message, self::BACK, ['user' => $this->present($row, $admin['id'])]);
     }
 
     // Obsługa trasy: POST /admin/users/{id}/block, pole `blocked`: 1 (zablokuj) albo 0 (odblokuj)
@@ -77,7 +77,7 @@ class AdminController extends AppController
         }
 
         try {
-            $row = $this->administration()->setBlocked((int) $admin['id'], $targetId, $blocked === '1');
+            $row = $this->administration()->setBlocked($admin['id'], $targetId, $blocked === '1');
         } catch (AdminActionException $exception) {
             $this->respond($exception->getMessage(), self::BACK, [], false, $exception->status);
         }
@@ -85,7 +85,7 @@ class AdminController extends AppController
         $message = $blocked === '1'
             ? $this->t('admin.messages.blocked', ['login' => $row['login']])
             : $this->t('admin.messages.unblocked', ['login' => $row['login']]);
-        $this->respond($message, self::BACK, ['user' => $this->present($row, (int) $admin['id'])]);
+        $this->respond($message, self::BACK, ['user' => $this->present($row, $admin['id'])]);
     }
 
     // Obsługa trasy: POST /admin/users/{id}/delete, usuń konto z drzewkami, czujnikami i zdjęciami
@@ -96,7 +96,7 @@ class AdminController extends AppController
         $targetId = $this->targetId($id);
 
         try {
-            $row = $this->administration()->delete((int) $admin['id'], $targetId);
+            $row = $this->administration()->delete($admin['id'], $targetId);
         } catch (AdminActionException $exception) {
             $this->respond($exception->getMessage(), self::BACK, [], false, $exception->status);
         }
@@ -172,7 +172,7 @@ class AdminController extends AppController
 
         return [
             'label' => in_array($action, ['role', 'block', 'unblock', 'delete'], true) ? $this->t('admin.log.actions.' . $action) : $action,
-            'action' => (string) $row['action'],
+            'action' => $action,
             'detail' => $detail,
             'target' => (string) $row['target_login'],
             'admin' => $row['admin_login'] !== null ? (string) $row['admin_login'] : $this->t('admin.log.deletedAdmin'),

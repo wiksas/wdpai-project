@@ -143,9 +143,7 @@ final class ClinicKnowledge
 
     private function normalize(string $text): string
     {
-        $text = mb_strtolower($text);
-
-        return strtr($text, [
+        return strtr(mb_strtolower($text), [
             'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
         ]);
     }

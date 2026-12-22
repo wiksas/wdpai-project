@@ -123,7 +123,7 @@
         }
 
         /** Rura wzdłuż krzywej; `radius(t, kąt)` pozwala na nabiegi korzeniowe i nierówną korę. */
-        tube(curve, radius, color, rough, { rings = 24, sides = 12, cap = true, uv = null } = {}) {
+        tube(curve, radius, color, rough, { rings, sides, uv = null }) {
             let normal = null;
             let previous = null;
             for (let i = 0; i <= rings; i++) {
@@ -146,13 +146,11 @@
                 }
                 previous = ring;
             }
-            if (cap) {
-                const p = curve(1);
-                const n = norm(sub(p, curve(0.98)));
-                const center = this.vertex(p, n, color(1, 0), rough, uv ? uv(1, n, 0) : NO_PHOTO);
-                for (let s = 0; s < sides; s++) {
-                    this.index.push(previous[s], previous[s + 1], center);
-                }
+            const p = curve(1);
+            const n = norm(sub(p, curve(0.98)));
+            const center = this.vertex(p, n, color(1, 0), rough, uv ? uv(1, n, 0) : NO_PHOTO);
+            for (let s = 0; s < sides; s++) {
+                this.index.push(previous[s], previous[s + 1], center);
             }
         }
 
@@ -781,12 +779,11 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wood);
             attributes([[0, 3], [1, 3], [2, 3], [3, 1], [4, 2]], 12, 0);
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
-            gl.bindVertexArray(buffers.leafArray);
-            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-            attributes([[0, 2]], 2, 0);
-            gl.bindBuffer(gl.ARRAY_BUFFER, buffers.leaf);
-            attributes([[1, 3], [2, 3], [3, 3], [4, 2], [5, 3]], 14, 1);
-            [[buffers.cardArray, buffers.card, [[1, 3], [2, 3], [3, 2], [4, 2], [5, 3]], 13], [buffers.grainArray, buffers.grain, [[1, 3], [2, 3], [3, 3]], 9]].forEach(([array, buffer, list, stride]) => {
+            [
+                [buffers.leafArray, buffers.leaf, [[1, 3], [2, 3], [3, 3], [4, 2], [5, 3]], 14],
+                [buffers.cardArray, buffers.card, [[1, 3], [2, 3], [3, 2], [4, 2], [5, 3]], 13],
+                [buffers.grainArray, buffers.grain, [[1, 3], [2, 3], [3, 3]], 9],
+            ].forEach(([array, buffer, list, stride]) => {
                 gl.bindVertexArray(array);
                 gl.bindBuffer(gl.ARRAY_BUFFER, quad);
                 attributes([[0, 2]], 2, 0);
@@ -855,7 +852,7 @@
             const distance = fit / camera.zoom;
             const eye = add(camera.target, [Math.sin(camera.yaw) * Math.cos(camera.pitch) * distance, Math.sin(camera.pitch) * distance, Math.cos(camera.yaw) * Math.cos(camera.pitch) * distance]);
             const look = lookAt(eye, camera.target);
-            view = { eye, axes: look, distance, aspect, matrix: multiply(perspective(FOV, aspect, distance * 0.05, distance * 4), look.matrix) };
+            view = { eye, axes: look, aspect, matrix: multiply(perspective(FOV, aspect, distance * 0.05, distance * 4), look.matrix) };
         }
 
         function draw() {
@@ -961,10 +958,11 @@
 
             begin(programs.floor);
             const { pot } = model;
+            const { depth, tall } = potShape(pot);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            gl.uniform4f(programs.floor.at('uFloor'), pot.x, pot.y - pot.h - (pot.oval || pot.h > pot.w * 0.55 ? 0.001 : 0.017), 0, camera.radius * 1.7);
-            gl.uniform4f(programs.floor.at('uPot'), pot.x, 0, pot.w / 2, (pot.w / 2) * (pot.h > pot.w * 0.55 ? 1 : 0.68));
+            gl.uniform4f(programs.floor.at('uFloor'), pot.x, pot.y - pot.h - (pot.oval || tall ? 0.001 : 0.017), 0, camera.radius * 1.7);
+            gl.uniform4f(programs.floor.at('uPot'), pot.x, 0, pot.w / 2, (pot.w / 2) * depth);
             gl.bindVertexArray(buffers.floorArray);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             gl.bindVertexArray(null);

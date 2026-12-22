@@ -43,11 +43,7 @@ class RegistrationApiController extends AppController
      */
     private function input(string $name): ?string
     {
-        $value = $_GET[$name] ?? null;
-        if ($value === null) {
-            return null;
-        }
-
+        $value = $_GET[$name] ?? '';
         if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || mb_strlen($value) > self::MAX_INPUT) {
             $this->json(['ok' => false, 'message' => $this->t('validation.check.invalid')], 400);
         }

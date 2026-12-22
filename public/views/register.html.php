@@ -1,29 +1,15 @@
 <?php
+
+use App\Model\User;
+
 $layout = 'auth';
 $pageScripts = ['form-validation', 'register-check'];
+$activeNav = 'register';
 ?>
-<div class="auth-card__top">
-    <a href="/" class="brand auth-logo" aria-label="<?= $t('chrome.brandHome') ?>">
-        <?php include __DIR__ . '/components/logo-mark.html.php'; ?>
-        <span class="brand__name">KOMOREBI</span>
-    </a>
-    <nav class="auth-tabs" aria-label="<?= $t('auth.tabs.label') ?>">
-        <a href="/login" class="auth-tab"><?= $t('auth.tabs.login') ?></a>
-        <a href="/register" class="auth-tab is-active" aria-current="page"><?= $t('auth.tabs.register') ?></a>
-    </nav>
-    <div class="auth-card__tools">
-        <?php include __DIR__ . '/components/language-switch.html.php'; ?>
-        <?php include __DIR__ . '/components/theme-toggle.html.php'; ?>
-    </div>
-</div>
-
 <h1 class="auth-title"><?= $t('auth.register.title') ?></h1>
 <p class="auth-lead"><?= $t('auth.register.lead') ?></p>
 
 <?php
-$e = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-$speciesOptions = ['pinus', 'acer', 'juniperus', 'ficus', 'ulmus'];
-$levelOptions = ['beginner', 'enthusiast', 'master'];
 // Etykiety i pola do listy błędów u góry formularza (link przenosi do pola).
 $errorTargets = [
     'login' => ['auth.field.login', 'register-login'],
@@ -116,7 +102,7 @@ $fieldError = static fn (string $field): string => isset($errors[$field])
     <fieldset class="auth-fieldset">
         <legend class="auth-fieldset__legend"><?= $t('auth.register.experience') ?></legend>
         <div class="auth-levels">
-            <?php foreach ($levelOptions as $value): ?>
+            <?php foreach (User::LEVELS as $value): ?>
                 <label class="auth-level">
                     <input class="visually-hidden" type="radio" name="experience" value="<?= $e($value) ?>"<?= $old['experience'] === $value ? ' checked' : '' ?>>
                     <span class="auth-level__title"><?= $t('auth.register.levels.' . $value . '.title') ?></span>
@@ -129,7 +115,7 @@ $fieldError = static fn (string $field): string => isset($errors[$field])
     <fieldset class="auth-fieldset">
         <legend class="auth-fieldset__legend"><?= $t('auth.register.species') ?> <span class="auth-fieldset__optional"><?= $t('auth.register.speciesOptional') ?></span></legend>
         <div class="auth-chips">
-            <?php foreach ($speciesOptions as $value): ?>
+            <?php foreach (User::SPECIES as $value): ?>
                 <label class="auth-chip">
                     <input class="visually-hidden" type="checkbox" name="species[]" value="<?= $e($value) ?>"<?= in_array($value, $old['species'], true) ? ' checked' : '' ?>>
                     <span class="auth-chip__body"><span class="ms auth-chip__check" aria-hidden="true">check</span><?= $t('auth.register.speciesOptions.' . $value) ?></span>

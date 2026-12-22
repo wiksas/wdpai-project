@@ -36,10 +36,7 @@ final class MaintenanceRepository
         );
         $statement->execute(['today' => $today]);
 
-        return array_map(
-            static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'email' => (string) $row['email'], 'language' => (string) $row['language']],
-            $statement->fetchAll(),
-        );
+        return $statement->fetchAll();
     }
 
     /**

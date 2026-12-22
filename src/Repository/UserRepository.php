@@ -165,17 +165,10 @@ final class UserRepository
     }
 
     /** Po udanym logowaniu: czas logowania i (opcjonalnie) hash przeliczony silniejszym algorytmem. */
-    public function recordLogin(int $id, ?string $newPasswordHash = null): void
+    public function recordLogin(int $id, ?string $newPasswordHash): void
     {
-        if ($newPasswordHash !== null) {
-            $statement = $this->db->prepare('UPDATE users SET last_login_at = now(), password_hash = :hash WHERE id = :id');
-            $statement->execute(['id' => $id, 'hash' => $newPasswordHash]);
-
-            return;
-        }
-
-        $statement = $this->db->prepare('UPDATE users SET last_login_at = now() WHERE id = :id');
-        $statement->execute(['id' => $id]);
+        $statement = $this->db->prepare('UPDATE users SET last_login_at = now(), password_hash = COALESCE(:hash, password_hash) WHERE id = :id');
+        $statement->execute(['id' => $id, 'hash' => $newPasswordHash]);
     }
 
     /** Język, w którym konto dostaje e-maile. */

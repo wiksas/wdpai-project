@@ -126,7 +126,6 @@ final class Tree
             'editable' => true,
             'alert' => null,
             'care' => null,
-            'reminder' => null,
             'action' => null,
             'actionType' => null,
             'vitality' => [

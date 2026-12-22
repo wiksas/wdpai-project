@@ -54,7 +54,7 @@ final class Translator
      */
     public function t(string $key, array $params = []): string
     {
-        $entry = $this->entry($key);
+        $entry = self::find(self::catalog($this->language), $key) ?? self::find(self::catalog(self::DEFAULT_LANGUAGE), $key);
 
         if (is_array($entry) && isset($params['count'])) {
             $entry = $entry[self::pluralCategory($this->language, (int) $params['count'])] ?? $entry['other'] ?? $entry['many'] ?? null;
@@ -69,16 +69,7 @@ final class Translator
             return $key;
         }
 
-        if ($params === []) {
-            return $entry;
-        }
-
-        $replacements = [];
-        foreach ($params as $name => $value) {
-            $replacements['{' . $name . '}'] = (string) $value;
-        }
-
-        return strtr($entry, $replacements);
+        return self::fill($entry, $params);
     }
 
     /**
@@ -89,10 +80,17 @@ final class Translator
      */
     public function html(string $key, array $html = []): string
     {
-        $text = htmlspecialchars($this->t($key), ENT_QUOTES, 'UTF-8');
+        return self::fill(htmlspecialchars($this->t($key), ENT_QUOTES, 'UTF-8'), $html);
+    }
+
+    /**
+     * @param array<string, string|int|float> $params
+     */
+    private static function fill(string $text, array $params): string
+    {
         $replacements = [];
-        foreach ($html as $name => $value) {
-            $replacements['{' . $name . '}'] = $value;
+        foreach ($params as $name => $value) {
+            $replacements['{' . $name . '}'] = (string) $value;
         }
 
         return strtr($text, $replacements);
@@ -129,16 +127,6 @@ final class Translator
         $lastTwo = $count % 100;
 
         return $lastDigit >= 2 && $lastDigit <= 4 && ($lastTwo < 12 || $lastTwo > 14) ? 'few' : 'many';
-    }
-
-    private function entry(string $key): mixed
-    {
-        $entry = self::find(self::catalog($this->language), $key);
-        if ($entry === null && $this->language !== self::DEFAULT_LANGUAGE) {
-            $entry = self::find(self::catalog(self::DEFAULT_LANGUAGE), $key);
-        }
-
-        return $entry;
     }
 
     /**
@@ -187,12 +175,8 @@ final class Translator
         if (!isset(self::$catalogs[$language])) {
             $root = dirname(__DIR__, 2) . '/lang/';
             $catalog = require $root . $language . '.php';
-            $catalog = is_array($catalog) ? $catalog : [];
             foreach (glob($root . $language . '/*.php') ?: [] as $file) {
-                $area = require $file;
-                if (is_array($area)) {
-                    $catalog[basename($file, '.php')] = $area;
-                }
+                $catalog[basename($file, '.php')] = require $file;
             }
             self::$catalogs[$language] = $catalog;
         }

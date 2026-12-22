@@ -15,12 +15,7 @@ final class SensorRepository
     private const MIN_INTERVAL_SECONDS = 30;
     private const KEEP_READINGS = 500;
 
-    private readonly string $migrationFile;
-
-    public function __construct()
-    {
-        $this->migrationFile = dirname(__DIR__, 2) . '/docker/db/05-sensors.sql';
-    }
+    private const MIGRATION = __DIR__ . '/../../docker/db/05-sensors.sql';
 
     /**
      * Procent wilgotności z odczytu: suchy (dry) = 0%, mokry (wet) = 100%. Działa dla obu biegunowości czujnika
@@ -38,32 +33,27 @@ final class SensorRepository
     /**
      * Czujnik okazu z ostatnimi odczytami (najnowszy pierwszy) albo null.
      *
-     * @return array{id: int, name: string, dryRaw: ?int, wetRaw: ?int, createdAt: int, readings: list<array{raw: int, percent: ?int, at: int}>}|null
+     * @return array{name: string, dryRaw: ?int, wetRaw: ?int, readings: list<array{raw: int, percent: ?int, at: int}>}|null
      */
-    public function forTree(int $userId, int $treeId, int $readings = 8): ?array
+    public function forTree(int $userId, int $treeId): ?array
     {
-        return Database::withMigration($this->migrationFile, function () use ($userId, $treeId, $readings): ?array {
-            $select = Database::connection()->prepare('SELECT id, name, dry_raw, wet_raw, extract(epoch FROM created_at)::bigint AS created FROM sensors WHERE user_id = :user AND tree_id = :tree');
+        return Database::withMigration(self::MIGRATION, function () use ($userId, $treeId): ?array {
+            $select = Database::connection()->prepare('SELECT id, name, dry_raw, wet_raw FROM sensors WHERE user_id = :user AND tree_id = :tree');
             $select->execute(['user' => $userId, 'tree' => $treeId]);
             $sensor = $select->fetch();
             if ($sensor === false) {
                 return null;
             }
 
-            $dry = $sensor['dry_raw'] === null ? null : (int) $sensor['dry_raw'];
-            $wet = $sensor['wet_raw'] === null ? null : (int) $sensor['wet_raw'];
-
-            $rows = Database::connection()->prepare('SELECT raw, extract(epoch FROM at)::bigint AS at FROM sensor_readings WHERE sensor_id = :id ORDER BY at DESC LIMIT ' . max(1, $readings));
+            $rows = Database::connection()->prepare('SELECT raw, extract(epoch FROM at)::bigint AS at FROM sensor_readings WHERE sensor_id = :id ORDER BY at DESC LIMIT 8');
             $rows->execute(['id' => $sensor['id']]);
 
             return [
-                'id' => (int) $sensor['id'],
-                'name' => (string) $sensor['name'],
-                'dryRaw' => $dry,
-                'wetRaw' => $wet,
-                'createdAt' => (int) $sensor['created'],
+                'name' => $sensor['name'],
+                'dryRaw' => $sensor['dry_raw'],
+                'wetRaw' => $sensor['wet_raw'],
                 'readings' => array_map(
-                    static fn (array $row): array => ['raw' => (int) $row['raw'], 'percent' => self::percent((int) $row['raw'], $dry, $wet), 'at' => (int) $row['at']],
+                    static fn (array $row): array => ['raw' => $row['raw'], 'percent' => self::percent($row['raw'], $sensor['dry_raw'], $sensor['wet_raw']), 'at' => $row['at']],
                     $rows->fetchAll(),
                 ),
             ];
@@ -77,7 +67,7 @@ final class SensorRepository
      */
     public function latestForUser(int $userId): array
     {
-        return Database::withMigration($this->migrationFile, function () use ($userId): array {
+        return Database::withMigration(self::MIGRATION, function () use ($userId): array {
             $select = Database::connection()->prepare(
                 'SELECT s.tree_id, s.dry_raw, s.wet_raw, r.raw, extract(epoch FROM r.at)::bigint AS at
                  FROM sensors s
@@ -88,10 +78,10 @@ final class SensorRepository
 
             $latest = [];
             foreach ($select->fetchAll() as $row) {
-                $latest[(int) $row['tree_id']] = [
-                    'raw' => (int) $row['raw'],
-                    'percent' => self::percent((int) $row['raw'], $row['dry_raw'] === null ? null : (int) $row['dry_raw'], $row['wet_raw'] === null ? null : (int) $row['wet_raw']),
-                    'at' => (int) $row['at'],
+                $latest[$row['tree_id']] = [
+                    'raw' => $row['raw'],
+                    'percent' => self::percent($row['raw'], $row['dry_raw'], $row['wet_raw']),
+                    'at' => $row['at'],
                 ];
             }
 
@@ -107,7 +97,7 @@ final class SensorRepository
     {
         $token = 'kmr_' . bin2hex(random_bytes(24));
 
-        Database::withMigration($this->migrationFile, function () use ($userId, $treeId, $name, $token): void {
+        Database::withMigration(self::MIGRATION, function () use ($userId, $treeId, $name, $token): void {
             Database::connection()->prepare(
                 'INSERT INTO sensors (user_id, tree_id, name, token_hash) VALUES (:user, :tree, :name, :hash)
                  ON CONFLICT (user_id, tree_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, name = CASE WHEN EXCLUDED.name = \'\' THEN sensors.name ELSE EXCLUDED.name END',
@@ -119,7 +109,7 @@ final class SensorRepository
 
     public function delete(int $userId, int $treeId): void
     {
-        Database::withMigration($this->migrationFile, function () use ($userId, $treeId): void {
+        Database::withMigration(self::MIGRATION, function () use ($userId, $treeId): void {
             Database::connection()->prepare('DELETE FROM sensors WHERE user_id = :user AND tree_id = :tree')
                 ->execute(['user' => $userId, 'tree' => $treeId]);
         });
@@ -132,7 +122,7 @@ final class SensorRepository
     {
         $column = $point === 'dry' ? 'dry_raw' : 'wet_raw';
 
-        return Database::withMigration($this->migrationFile, function () use ($userId, $treeId, $column): bool {
+        return Database::withMigration(self::MIGRATION, function () use ($userId, $treeId, $column): bool {
             $update = Database::connection()->prepare(
                 "UPDATE sensors SET {$column} = (SELECT raw FROM sensor_readings WHERE sensor_id = sensors.id ORDER BY at DESC LIMIT 1)
                  WHERE user_id = :user AND tree_id = :tree AND EXISTS (SELECT 1 FROM sensor_readings WHERE sensor_id = sensors.id)",
@@ -150,7 +140,7 @@ final class SensorRepository
      */
     public function record(string $token, int $raw): array
     {
-        return Database::withMigration($this->migrationFile, function () use ($token, $raw): array {
+        return Database::withMigration(self::MIGRATION, function () use ($token, $raw): array {
             $pdo = Database::connection();
             $select = $pdo->prepare(
                 'SELECT s.id, s.dry_raw, s.wet_raw, EXTRACT(EPOCH FROM (now() - (SELECT max(at) FROM sensor_readings WHERE sensor_id = s.id))) AS since
@@ -171,10 +161,7 @@ final class SensorRepository
                 'DELETE FROM sensor_readings WHERE sensor_id = :id AND at < (SELECT at FROM sensor_readings WHERE sensor_id = :id2 ORDER BY at DESC OFFSET ' . self::KEEP_READINGS . ' LIMIT 1)',
             )->execute(['id' => $sensor['id'], 'id2' => $sensor['id']]);
 
-            return [
-                'status' => 'ok',
-                'percent' => self::percent($raw, $sensor['dry_raw'] === null ? null : (int) $sensor['dry_raw'], $sensor['wet_raw'] === null ? null : (int) $sensor['wet_raw']),
-            ];
+            return ['status' => 'ok', 'percent' => self::percent($raw, $sensor['dry_raw'], $sensor['wet_raw'])];
         });
     }
 }

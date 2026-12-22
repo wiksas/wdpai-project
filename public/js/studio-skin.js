@@ -6,7 +6,7 @@
 (() => {
     'use strict';
 
-    const { clamp, pixels, backdrop, isGreen, isAutumn, percentile, smooth, lum, alongTrunk, frame, potFace } = window.KomorebiStudio.vision;
+    const { clamp, surface, scaled, pixels, backdrop, isGreen, isAutumn, percentile, smooth, lum, alongTrunk, frame, potFace } = window.KomorebiStudio.vision;
     const { trunkRadius, random } = window.KomorebiStudio.scene;
     const MASK = 420; // szerokość masek
     const TEXTURE = 1024; // największa szerokość tekstury
@@ -66,16 +66,6 @@
         return levels[0].c;
     }
 
-    function sharp(image, width, height) {
-        const element = document.createElement('canvas');
-        element.width = width;
-        element.height = height;
-        const context = element.getContext('2d', { willReadFrequently: true });
-        context.imageSmoothingQuality = 'high';
-        context.drawImage(image, 0, 0, width, height);
-        return context.getImageData(0, 0, width, height).data;
-    }
-
     /** Tekstura: zdjęcie w pełnej ostrości wewnątrz maski, uzupełniony kolor poza nią, maska w kanale alfa. */
     function texture(image, rgb, mask, w, h, belongs = null) {
         const soft = fill(rgb, mask, w, h);
@@ -87,18 +77,9 @@
         }
         const width = Math.min(TEXTURE, image.naturalWidth);
         const height = Math.round((width * h) / w);
-        const canvas = (cw, ch) => {
-            const element = document.createElement('canvas');
-            element.width = cw;
-            element.height = ch;
-            return element.getContext('2d', { willReadFrequently: true });
-        };
-        const small = canvas(w, h);
-        const cut = canvas(width, height);
-        const out = canvas(width, height);
-        [cut, out].forEach((context) => {
-            context.imageSmoothingQuality = 'high';
-        });
+        const small = surface(w, h);
+        const cut = surface(width, height);
+        const out = surface(width, height);
         small.putImageData(base, 0, 0);
         out.drawImage(small.canvas, 0, 0, width, height);
         small.putImageData(cover, 0, 0);
@@ -109,7 +90,7 @@
         const under = belongs ? out.getImageData(0, 0, width, height).data : null;
         out.drawImage(cut.canvas, 0, 0);
         const result = out.getImageData(0, 0, width, height);
-        const source = belongs ? sharp(image, width, height) : null;
+        const source = belongs ? scaled(image, width, height) : null;
         for (let i = 3; i < alpha.length; i += 4) {
             // Maska jest zgrubna; o brzegu igły decyduje kolor piksela w pełnej rozdzielczości.
             const inside = source && alpha[i] > 20 && belongs(source[i - 3], source[i - 2], source[i - 1]);
@@ -358,7 +339,6 @@
         };
 
         return {
-            bare,
             base,
             toPhoto,
             /** Ścianka modelu donicy pokrywa się ze ścianką na zdjęciu, a nie z całym zaznaczonym prostokątem. */

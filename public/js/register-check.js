@@ -29,8 +29,7 @@
 
     /** Komunikat obok podpowiedzi pola (region polite): „Sprawdzam…” albo potwierdzenie z ikoną. */
     function createStatus(field) {
-        const status = document.createElement('p');
-        status.className = 'auth-available';
+        const status = K.el('p', 'auth-available');
         status.id = `${field.id}-available`;
         status.setAttribute('aria-live', 'polite');
         // Błąd pola trafia przed dodatki (data-validation-extra), więc komunikat nie miesza się z błędem.
@@ -62,11 +61,7 @@
                 return;
             }
 
-            const icon = document.createElement('span');
-            icon.className = 'ms';
-            icon.setAttribute('aria-hidden', 'true');
-            icon.textContent = kind === 'free' ? 'check_circle' : 'hourglass_top';
-            status.replaceChildren(icon, document.createTextNode(kind === 'free' ? free : checking));
+            status.replaceChildren(K.icon(kind === 'free' ? 'check_circle' : 'hourglass_top'), kind === 'free' ? free : checking);
         }
 
         /** Przerywa sprawdzanie poprzedniej wartości; jej wynik nie ma już znaczenia (form-validation go odrzuci). */

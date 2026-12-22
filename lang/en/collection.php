@@ -311,7 +311,6 @@ return [
 
     'state' => [
         'moisture' => ['optimal' => 'Optimal', 'low' => 'Low', 'critical' => 'Critical'],
-        'health' => ['optimal' => 'Optimal', 'good' => 'Good', 'attention' => 'Needs attention'],
         'wateredToday' => 'today, {time}',
         'vitalityNormal' => 'Normal',
         'wateredText' => 'The soil is watered; turgor returns to normal within a few hours.',
@@ -420,7 +419,6 @@ return [
             'moistureLabel' => 'Optimal',
             'statusLabel' => 'Ideal',
             'lastWatering' => 'yesterday, 07:15',
-            'reminder' => 'Candle pinching in 3 days',
             'vitality' => [
                 'label' => 'Needle turgor',
                 'value' => 'Normal',
@@ -462,7 +460,6 @@ return [
                 'title' => 'Leaf tips slightly dried out',
                 'text' => 'Mist right away with soft rainwater and move the tree out of harsh sun.',
             ],
-            'reminder' => 'Biogold feeding: in 4 days • Prepare fertiliser baskets',
             'action' => 'Log watering',
             'vitality' => [
                 'label' => 'Leaf turgor',
