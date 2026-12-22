@@ -1,4 +1,4 @@
-/* Historyjki użytkownika, A4. Kolory i kroje z public/css/style.css. */
+/* Historyjki użytkownika i przypadki użycia, A4. Kolory i kroje z public/css/style.css. */
 @page { size: 794px 1123px; margin: 0; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { width: 794px; margin: 0; background: none; font-size: 13px; line-height: 1.5; }
@@ -48,7 +48,7 @@ html::before { display: none !important; }
 .map ol { margin: 0; padding: 0; list-style: none; }
 .map a { display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; padding: 4px 0; font-size: 14px; border-bottom: 1px solid var(--c-divider); }
 .map__no { font-family: var(--font-serif); font-size: 16px; color: var(--c-secondary); }
-.map__page { color: var(--c-on-surface-variant); }
+.map__page { padding-left: 12px; color: var(--c-on-surface-variant); }
 
 /* Otwarcie obszaru: ekran wychodzi poza kartkę */
 .area { padding-top: 0; }
@@ -69,6 +69,8 @@ html::before { display: none !important; }
 .closer { display: flex; flex-direction: column-reverse; gap: 12px; margin: 12px 0 0 58px; }
 .closer figcaption { max-width: 60ch; font-size: 14px; color: var(--c-on-surface-variant); }
 .closer img { width: 100%; height: 560px; object-fit: cover; object-position: bottom; border-radius: 12px; }
+.closer--wide { margin: 20px 0 0; }
+.closer--wide img { height: auto; border: 1px solid var(--c-divider); }
 .story { display: grid; grid-template-columns: 58px 252px 1fr; column-gap: 0; padding: 24px 0 22px; border-top: 1px solid var(--c-divider); break-inside: avoid; }
 .story:first-child { border-top: 0; }
 .story__no { font-family: var(--font-serif); font-size: 32px; line-height: 1; color: var(--c-secondary); }
@@ -82,7 +84,44 @@ html::before { display: none !important; }
 .ticks li + li { margin-top: 7px; }
 .ticks li::before { content: ""; position: absolute; top: 3px; left: 0; width: 12px; height: 12px; border: 1px solid var(--c-outline); border-radius: 2px; background: var(--c-surface-lowest); }
 
+/* Przypadek użycia: kroki, a pod nimi odstępstwa z numerem kroku w terakocie (stan do sprawdzenia, jak w aplikacji) */
+.story--case { grid-template-columns: 58px 204px 1fr; }
+.facts { margin: 10px 0 0; }
+.facts div + div { margin-top: 9px; }
+.facts dt { font-size: 12px; color: var(--c-secondary); }
+.facts dd { margin: 0; color: var(--c-on-surface-variant); }
+.flow { padding-left: 32px; }
+.anatomy .flow { padding: 0; margin-top: 18px; }
+.flow h4 { font: 500 13px/1.4 var(--font-sans); color: var(--c-primary); }
+.flow h4 + * { margin-top: 6px; }
+.flow * + h4 { margin-top: 14px; }
+.flow ol { margin-bottom: 0; padding: 0; list-style: none; counter-reset: step; }
+.flow li, .sheet .branches div { display: grid; grid-template-columns: 38px 1fr; margin: 0; }
+.flow li + li, .sheet .branches div + div { margin-top: 5px; }
+.flow li { counter-increment: step; }
+.flow li::before { content: counter(step); font-family: var(--font-serif); color: var(--c-secondary); }
+.sheet .branches { display: block; margin-bottom: 0; }
+.sheet .branches dt { font: 400 13px/1.5 var(--font-serif); color: var(--c-tertiary); }
+.sheet .branches dt:empty::before { content: ""; display: block; width: 8px; margin-top: 10px; border-top: 1px solid var(--c-tertiary); }
+.sheet .branches dd { margin: 0; color: var(--c-on-surface-variant); }
+
+/* Diagram UML */
+.uml { position: relative; width: 690px; margin: 20px 0 0 -4px; }
+.uml__system { position: absolute; inset: 0 96px; background: var(--c-surface-lowest); border: 1px solid var(--c-outline-variant); border-radius: 12px; }
+.uml__lines { position: absolute; inset: 0; width: 690px; height: 100%; fill: none; stroke: var(--c-outline); stroke-width: 1; }
+.uml__lines .is-system, .uml__lines .is-extend { stroke-dasharray: 4 3; }
+.uml__lines .is-extend { stroke: var(--c-primary); }
+.uml__lines marker path { stroke-dasharray: none; }
+.sheet .uml__case { position: absolute; display: grid; place-items: center; width: 176px; height: 40px; padding: 0 16px; transform: translate(-50%, -50%); font-size: 12px; line-height: 1.2; text-align: center; color: var(--c-primary); background: var(--c-sky); border: 1px solid var(--c-secondary); border-radius: 50%; }
+.uml__actor { position: absolute; display: grid; justify-items: center; gap: 4px; width: 88px; transform: translate(-50%, -20px); font-size: 13px; line-height: 1.2; text-align: center; color: var(--c-primary); }
+.uml__actor svg { fill: none; stroke: var(--c-primary); stroke-width: 1.5; stroke-linecap: round; }
+.uml__actor span { background: var(--c-surface); }
+.uml__actor--system { width: 72px; padding: 6px 4px; transform: translate(-50%, -50%); font-size: 12px; background: var(--c-surface-lowest); border: 1px solid var(--c-outline); border-radius: 2px; }
+.uml__actor--system span { background: none; }
+.uml__note { margin-top: 14px; color: var(--c-on-surface-variant); }
+
 /* Wymagania */
+.trace.trace--dense td { padding-block: 3px; }
 .trace { margin-top: 24px; }
 .trace th { padding: 0 16px 8px 0; font-size: 13px; font-weight: 500; color: var(--c-secondary); }
 .trace td { padding: 5px 16px 5px 0; border-top: 1px solid var(--c-divider); vertical-align: baseline; }

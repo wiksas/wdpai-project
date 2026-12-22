@@ -1,6 +1,6 @@
 # Przypadki użycia
 
-Aktorzy i wymagania opisuje [specification.md](specification.md), historyjki [user-stories.md](user-stories.md).
+Aktorzy i wymagania opisuje [specification.md](specification.md), historyjki [user-stories.md](user-stories.md). Wersja do druku i prezentacji: [use-cases/komorebi-use-cases.pdf](use-cases/komorebi-use-cases.pdf), generowana z tego pliku (`node docs/use-cases/build.mjs`).
 
 ## Diagram
 
@@ -8,7 +8,10 @@ Aktorzy i wymagania opisuje [specification.md](specification.md), historyjki [us
 flowchart LR
     gosc([Gość])
     hodowca([Hodowca])
+    admin([Administrator])
     poczta([Serwer poczty])
+    model([Model Ollama])
+    czujnik([Czujnik wilgotności])
 
     subgraph Konto
         UC01[UC-01 Rejestracja]
@@ -29,10 +32,24 @@ flowchart LR
         UC14[UC-14 Zarządzanie harmonogramem]
         UC15[UC-15 Powiadomienia]
         UC16[UC-16 Zmiana motywu]
+        UC17[UC-17 Zmiana języka]
+        UC18[UC-18 Dodanie drzewka]
+        UC19[UC-19 Edycja i usunięcie drzewka]
+        UC20[UC-20 Karta i rok drzewka]
+        UC21[UC-21 Podłączenie czujnika]
+        UC22[UC-22 Odczyt z czujnika]
+    end
+    subgraph Administracja
+        UC23[UC-23 Wyszukanie konta]
+        UC24[UC-24 Rola, blokada, usunięcie]
     end
 
-    gosc --> UC01 & UC02 & UC03 & UC04 & UC06 & UC16
-    hodowca --> UC05 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16
+    gosc --> UC01 & UC02 & UC03 & UC04 & UC06 & UC16 & UC17
+    hodowca --> UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21
+    admin --> UC23 & UC24
+    czujnik --> UC22
+    UC12 -. ocena zdjęcia .-> model
+    UC13 -. odpowiedź .-> model
     UC01 -. wysyła link .-> poczta
     UC03 -. wysyła link .-> poczta
     UC11 -. dodaje zabieg .-> UC14
@@ -113,7 +130,7 @@ Scenariusze alternatywne:
 | | |
 | --- | --- |
 | Aktor | Gość |
-| Historyjki | US-04 |
+| Historyjki | US-04, US-06 |
 | Warunki początkowe | Gość ma konto. |
 | Warunki końcowe | Sesja zalogowanego użytkownika z nowym identyfikatorem; zapisany czas logowania. |
 
@@ -121,37 +138,45 @@ Przebieg główny:
 1. Gość otwiera `/login` i podaje login lub e-mail oraz hasło.
 2. System sprawdza token CSRF i szuka konta (bez względu na wielkość liter).
 3. System weryfikuje hasło.
-4. System sprawdza, że adres e-mail jest potwierdzony.
+4. System sprawdza, że adres e-mail jest potwierdzony, a konto nie jest zablokowane.
 5. System zapisuje czas logowania (i przelicza starszy skrót hasła na Argon2id), zmienia identyfikator sesji i przekierowuje do `/collection`.
 
 Scenariusze alternatywne:
 - 1a. Puste pole: komunikat „Podaj login lub adres e-mail oraz hasło” (401).
+- 1b. Gość otworzył prywatną stronę bez logowania: system kieruje go na logowanie, a w kroku 5 wraca na tę stronę.
 - 2a / 3a. Konto nie istnieje lub hasło błędne: komunikat „Nieprawidłowy login lub hasło” (401); czas odpowiedzi nie zależy od istnienia konta.
+- 2b. Było już 5 nieudanych prób w 15 minut: system nie sprawdza hasła i podaje, kiedy spróbować ponownie (429).
 - 4a. Adres niepotwierdzony: komunikat „Najpierw potwierdź adres e-mail” i przycisk ponownej wysyłki (UC-03); brak sesji.
+- 4b. Konto zablokowane przez administratora: komunikat o blokadzie (403); brak sesji.
 
 ## UC-05 Wylogowanie
 
 | | |
 | --- | --- |
 | Aktor | Hodowca |
+| Historyjki | US-05 |
 | Warunki końcowe | Sesja wyczyszczona; strony aplikacji przekierowują na `/login`. |
 
 Przebieg główny:
 1. Hodowca otwiera menu konta i wybiera „Wyloguj się”.
-2. System sprawdza token CSRF, czyści sesję, zmienia jej identyfikator i przekierowuje na stronę główną.
+2. System sprawdza token CSRF, niszczy sesję, wygasza jej ciasteczko i przekierowuje na stronę główną.
+
+Scenariusze alternatywne:
+- 1a. Minęły 2 godziny bezczynności albo 12 godzin od logowania: sesja wygasa sama.
 
 ## UC-06 Szybka ocena ryzyka
 
 | | |
 | --- | --- |
 | Aktor | Gość lub hodowca |
-| Historyjki | US-08 |
+| Historyjki | US-08, US-09 |
 
 Przebieg główny:
 1. Użytkownik otwiera stronę główną i przewija do oceny ryzyka.
 2. Użytkownik wybiera gatunek, podłoże, częstotliwość podlewania i ekspozycję na światło.
 3. Przeglądarka po każdej zmianie przelicza wskaźnik ryzyka i pokazuje poziom, główne czynniki i zalecaną akcję.
-4. Użytkownik przechodzi do Kliniki, aby opisać objawy.
+4. Użytkownik czyta niżej przyczyny usychania, kroki pierwszej pomocy i style formowania.
+5. Użytkownik przechodzi do Kliniki, aby opisać objawy.
 
 Scenariusze alternatywne:
 - 3a. JavaScript wyłączony: widoczny jest wynik domyślny, a formularz prowadzi do Kliniki.
@@ -191,7 +216,7 @@ Scenariusze alternatywne:
 - 2a. Nieznany okaz lub rodzaj zabiegu: komunikat błędu (422).
 - 3a. JavaScript wyłączony: przekierowanie z komunikatem flash.
 
-## UC-09 Dodanie i usunięcie zdjęcia okazu
+## UC-09 Dodanie i usunięcie zdjęcia lub filmu
 
 | | |
 | --- | --- |
@@ -199,15 +224,15 @@ Scenariusze alternatywne:
 | Historyjki | US-14 |
 
 Przebieg główny:
-1. Hodowca na karcie okazu wybiera „Dodaj zdjęcie” i wskazuje plik.
+1. Hodowca na karcie okazu wybiera „Dodaj zdjęcie lub film” i wskazuje plik.
 2. Przeglądarka zmniejsza duże zdjęcie i wysyła je.
 3. System sprawdza typ po zawartości, rozmiar i wymiary, zapisuje plik pod losową nazwą w `storage/uploads/{id}/`.
-4. Zdjęcie pojawia się w galerii karty.
-5. Hodowca może usunąć zdjęcie; system usuwa wpis i plik.
+4. Zdjęcie lub film pojawia się w galerii karty.
+5. Hodowca może usunąć plik; system usuwa wpis i plik.
 
 Scenariusze alternatywne:
 - 3a. Zły typ, za duży plik lub wymiary: komunikat błędu, nic nie jest zapisywane.
-- 3b. Limit 60 zdjęć: komunikat „Osiągnięto limit zdjęć”.
+- 3b. Konto ma już 60 plików: komunikat „Osiągnięto limit zdjęć”.
 - Inny użytkownik próbuje otworzyć `/media/{name}`: 404.
 
 ## UC-10 Wpis w dzienniku
@@ -230,7 +255,7 @@ Scenariusze alternatywne:
 | | |
 | --- | --- |
 | Aktor | Hodowca |
-| Historyjki | US-15–US-18 |
+| Historyjki | US-15, US-16, US-17, US-18 |
 
 Przebieg główny:
 1. Hodowca otwiera `/studio` i wybiera drzewko z kolekcji.
@@ -300,8 +325,8 @@ Przebieg główny:
 
 Scenariusze alternatywne:
 - 1a. Dzień bez zadań: informacja i przycisk dodania zabiegu.
-- 4a. Niepoprawne dane lub limit 100 zabiegów: komunikat błędu (422).
 - 3a / 5a. Nieznane zadanie: komunikat błędu (404).
+- 4a. Niepoprawne dane lub limit 100 zabiegów: komunikat błędu (422).
 
 ## UC-15 Powiadomienia
 
@@ -332,3 +357,167 @@ Przebieg główny:
 Scenariusze alternatywne:
 - 3a. JavaScript wyłączony: formularz wysyła wybór i wraca na tę samą stronę.
 - 3b. Zapis się nie powiódł: motyw wraca do poprzedniego, komunikat błędu.
+
+## UC-17 Zmiana języka
+
+| | |
+| --- | --- |
+| Aktor | Gość lub hodowca |
+| Historyjki | US-25 |
+| Warunki końcowe | Wybór zapisany w ciasteczku `lang` na rok. |
+
+Przebieg główny:
+1. Strona ładuje się po polsku (brak ciasteczka `lang`).
+2. Użytkownik wybiera EN w nagłówku, stopce albo menu konta.
+3. System zapisuje wybór i wraca na tę samą stronę.
+4. Strona pokazuje teksty, komunikaty i daty po angielsku.
+
+Scenariusze alternatywne:
+- 3a. Nieznany język w żądaniu: komunikat błędu (422), język zostaje bez zmian.
+- 4a. Nazwy drzewek, notatki i zapisane wyniki skanów zostają w języku, w którym powstały.
+
+## UC-18 Dodanie własnego drzewka
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-26 |
+| Warunki początkowe | W kolekcji jest mniej niż 12 drzewek. |
+| Warunki końcowe | Drzewko zapisane na koncie, ma kartę i zadania w harmonogramie. |
+
+Przebieg główny:
+1. Hodowca wybiera „Dodaj drzewko” w kolekcji.
+2. System pokazuje formularz.
+3. Hodowca podaje nazwę, wiek, gatunek, rodzaj i styl, a opcjonalnie nazwę łacińską, donicę, stanowisko i zdjęcie.
+4. System sprawdza token CSRF, pola i zdjęcie.
+5. System zapisuje drzewko i otwiera jego kartę z komunikatem „Dodano do kolekcji”.
+
+Scenariusze alternatywne:
+- 1a. Kolekcja ma już 12 drzewek: komunikat „Kolekcja jest pełna” zamiast formularza.
+- 3a. Hodowca używa „Użyj mojej lokalizacji”: przeglądarka pyta o zgodę i wpisuje współrzędne.
+- 4a. Błędne pole albo tylko jedna współrzędna: formularz (422) z błędami przy polach i zachowanymi danymi; powrót do kroku 3.
+
+## UC-19 Edycja i usunięcie drzewka
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-26 |
+| Warunki początkowe | Drzewko jest w kolekcji hodowcy. |
+
+Przebieg główny:
+1. Hodowca na karcie drzewka wybiera „Edytuj dane okazu”.
+2. System pokazuje formularz z zapisanymi danymi.
+3. Hodowca zmienia dane i zapisuje.
+4. System sprawdza dane, zapisuje je i wraca na kartę z komunikatem „Zapisano zmiany”.
+
+Scenariusze alternatywne:
+- 1a. Hodowca wybiera „Usuń z kolekcji” i potwierdza: system usuwa drzewko, jego zdjęcia, skany, model i czujnik, a potem wraca do kolekcji.
+- 1b. Drzewko jest przykładowe: nie ma edycji, a usunięcie ukrywa je na tym koncie.
+- 4a. Hodowca wgrał nowe zdjęcie: system zastępuje nim poprzednie i usuwa stary plik.
+- 4b. Błędne pole: formularz (422) z błędami przy polach; powrót do kroku 3.
+
+## UC-20 Karta i rok drzewka
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-27 |
+
+Przebieg główny:
+1. Hodowca otwiera kartę drzewka z kolekcji, wyszukiwarki albo zadania.
+2. System pokazuje zdjęcie, wilgotność podłoża, stan na dziś i historię zabiegów.
+3. System pokazuje rok drzewka: miesiące każdego zabiegu z kalendarza gatunku i wskazówkę na bieżący miesiąc.
+4. System pokazuje zadania tego drzewka na 7 dni.
+5. Hodowca odhacza zadanie; system zapisuje je też w harmonogramie (UC-14).
+
+Scenariusze alternatywne:
+- 1a. Drzewko nie istnieje albo należy do kogoś innego: strona 404.
+- 3a. Gatunek nie ma własnego kalendarza: karta używa kalendarza podobnego gatunku i podaje jego nazwę.
+- 4a. Brak zadań na 7 dni: karta mówi o tym i wskazuje, skąd wziąć kroki.
+- 5a. Hodowca drukuje kartę przyciskiem w jej nagłówku.
+
+## UC-21 Podłączenie czujnika wilgotności
+
+| | |
+| --- | --- |
+| Aktor | Hodowca |
+| Historyjki | US-28 |
+| Warunki początkowe | Hodowca ma urządzenie z czujnikiem i dostępem do sieci. |
+| Warunki końcowe | Czujnik przypisany do drzewka i skalibrowany. |
+
+Przebieg główny:
+1. Hodowca na karcie drzewka wybiera „Dodaj czujnik” i opcjonalnie wpisuje jego nazwę.
+2. System tworzy token, zapisuje tylko jego skrót i pokazuje token jeden raz.
+3. Hodowca wpisuje token i adres aplikacji w urządzeniu.
+4. Urządzenie wysyła pierwszy odczyt (UC-22).
+5. Przy suchym podłożu hodowca wybiera „Ostatni odczyt = suche (0%)”.
+6. Po podlaniu hodowca wybiera „Ostatni odczyt = mokre (100%)”.
+7. System przelicza odczyty na procenty z obu punktów.
+
+Scenariusze alternatywne:
+- 3a. Hodowca zgubił token: wystawia nowy, a poprzedni przestaje działać.
+- 5a. Nie ma jeszcze żadnego odczytu: komunikat błędu (422).
+- 7a. Hodowca usuwa czujnik: system kasuje odczyty, a drzewko wraca do wilgotności startowej.
+
+## UC-22 Odczyt z czujnika
+
+| | |
+| --- | --- |
+| Aktor | Czujnik wilgotności |
+| Historyjki | US-28 |
+| Warunki początkowe | Czujnik ma ważny token (UC-21). |
+| Warunki końcowe | Odczyt zapisany; karta, pilne zabiegi i powiadomienia liczą się z niego. |
+
+Przebieg główny:
+1. Urządzenie wysyła token i surową wartość na `/api/sensor/readings`.
+2. System sprawdza token, wartość i odstęp od poprzedniego odczytu.
+3. System zapisuje odczyt i odsyła wilgotność w procentach.
+4. Przez 12 godzin odczyt zastępuje wilgotność startową drzewka.
+
+Scenariusze alternatywne:
+- 2a. Brak tokenu albo zły token: odpowiedź 401.
+- 2b. Wartość nie jest liczbą całkowitą od 0 do 65535: odpowiedź 422.
+- 2c. Od poprzedniego odczytu nie minęło 30 sekund: odpowiedź 429.
+- 3a. Czujnik nie jest skalibrowany: odczyt jest zapisany, ale bez procentów.
+- 4a. Wilgotność poniżej 40%: drzewko trafia do pilnych, a poniżej 25% ma stan krytyczny.
+
+## UC-23 Wyszukanie konta
+
+| | |
+| --- | --- |
+| Aktor | Administrator |
+| Historyjki | US-30 |
+| Warunki początkowe | Zalogowane konto ma rolę `admin`. |
+
+Przebieg główny:
+1. Administrator wybiera „Administracja” w panelu bocznym.
+2. System pokazuje konta z rolą, stanem, liczbą drzewek i ostatnim logowaniem oraz 20 ostatnich wpisów dziennika.
+3. Administrator wpisuje login, imię albo e-mail i opcjonalnie wybiera rolę.
+4. System pokazuje pasujące konta.
+
+Scenariusze alternatywne:
+- 1a. Gość otwiera adres panelu: system kieruje go na logowanie.
+- 1b. Hodowca otwiera adres panelu: odmowa dostępu (403).
+- 4a. Żadne konto nie pasuje: komunikat i przycisk „Wyczyść filtr”.
+
+## UC-24 Zmiana roli, blokada i usunięcie konta
+
+| | |
+| --- | --- |
+| Aktor | Administrator |
+| Historyjki | US-31 |
+| Warunki początkowe | Administrator znalazł konto (UC-23). |
+| Warunki końcowe | Zmiana i wpis w dzienniku zapisane razem, w jednej transakcji. |
+
+Przebieg główny:
+1. Administrator wybiera przy koncie zmianę roli, blokadę albo odblokowanie.
+2. System sprawdza rolę administratora, token CSRF i reguły ochrony kont.
+3. System zapisuje zmianę i wpis w dzienniku: kto, kiedy, co i na którym koncie.
+4. Zmiana działa od następnego żądania tej osoby, także w trwającej sesji.
+
+Scenariusze alternatywne:
+- 1a. Administrator wybiera „Usuń” i potwierdza ostrzeżenie: system usuwa konto z drzewkami, czujnikami i zdjęciami; wpis w dzienniku zostaje.
+- 2a. Konto należy do tego administratora: akcje są nieaktywne, a wysłane żądanie dostaje odmowę (409).
+- 2b. To ostatni aktywny administrator: odmowa (409), konto zostaje bez zmian.
+- 2c. Konto ma już tę rolę lub stan, bo ktoś zmienił je wcześniej: komunikat (409).
