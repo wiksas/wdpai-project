@@ -21,6 +21,15 @@ final class ClinicConsultant
         Pisz zwykłym tekstem, bez Markdown (bez gwiazdek, nagłówków i pogrubień).
         PROMPT;
 
+    /** Dołączane tylko z danymi kolekcji: bez tego model brał wilgotność podłoża za wilgotność powietrza, a kąpiel za mycie korzeni. */
+    private const COLLECTION_RULES = <<<'PROMPT'
+        Jak czytać dane kolekcji:
+        - Procent wilgotności dotyczy wyłącznie podłoża w donicy. Aplikacja nie mierzy powietrza, więc wilgotność powietrza jest nieznana: nie podawaj jej i nie wnioskuj o niej z tego procentu. Na pytanie o powietrze powiedz, że trzeba je zmierzyć higrometrem.
+        - Poniżej 40% podłoże jest za suche, poniżej 25% krytycznie suche. Pomaga podlanie, a nie zraszanie liści ani nawilżacz powietrza.
+        - Kąpiel to zanurzenie całej donicy z drzewkiem po krawędź w samej wodzie, aż przestaną wychodzić bąbelki. Drzewka nie wyjmuje się z donicy, a do wody niczego się nie dodaje.
+        - Nie opisuj wyglądu liści ani korzeni, jeśli użytkownik o nim nie napisał.
+        PROMPT;
+
     public function __construct(
         private readonly ClinicKnowledge $knowledge,
         private readonly OllamaClient $client,
@@ -76,7 +85,7 @@ final class ClinicConsultant
             $system .= "\n\n" . $this->translator->t('clinic.consultant.advice') . "\n- " . implode("\n- ", $advice);
         }
         if ($context !== '') {
-            $system .= "\n\n" . $this->translator->t('clinic.consultant.collection') . "\n" . $context;
+            $system .= "\n\n" . self::COLLECTION_RULES . "\n\n" . $this->translator->t('clinic.consultant.collection') . "\n" . $context;
         }
 
         $messages = [['role' => 'system', 'content' => $system]];

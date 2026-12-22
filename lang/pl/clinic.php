@@ -225,7 +225,7 @@ return [
         'deleted' => 'Usunięto skan.',
     ],
     'context' => [
-        'tree' => '%s (%s, %s): status %s, wilgotność %d%%, ostatnie podlanie: %s',
+        'tree' => '%s (%s, %s): status %s, wilgotność podłoża w donicy %d%%, ostatnie podlanie: %s',
         'conifer' => 'iglaste',
         'deciduous' => 'liściaste',
         'lastScan' => 'Ostatni skan zdjęcia ({ago}): {title}. {summary}',

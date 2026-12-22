@@ -223,7 +223,7 @@ return [
         'deleted' => 'Scan deleted.',
     ],
     'context' => [
-        'tree' => '%s (%s, %s): status %s, moisture %d%%, last watered: %s',
+        'tree' => '%s (%s, %s): status %s, soil moisture in the pot %d%%, last watered: %s',
         'conifer' => 'conifer',
         'deciduous' => 'deciduous',
         'lastScan' => 'Latest photo scan ({ago}): {title}. {summary}',
