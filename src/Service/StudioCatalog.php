@@ -14,6 +14,11 @@ final class StudioCatalog
 {
     public const DEFAULT_STYLE = 'moyogi';
     public const DEFAULT_SPECIES = 'pine';
+    /** Czynności planu formowania: cięcie, uszczykiwanie i przerzedzanie, drutowanie, martwe drewno, zmiana kąta przy przesadzaniu. */
+    public const OPERATIONS = ['prune', 'refine', 'wire', 'jin', 'repot'];
+    /** Wiersz kalendarza gatunku (`SPECIES.rows`) dla każdej czynności. */
+    private const OPERATION_ROWS = ['prune' => 0, 'refine' => 1, 'wire' => 3, 'jin' => 0, 'repot' => 2];
+    private const PINE_REPOT_MONTHS = [3, 4];
 
     private readonly Translator $translator;
 
@@ -222,30 +227,72 @@ final class StudioCatalog
     ];
 
     /**
-     * Drzewko do próbnego cięcia: cztery numerowane gałęzie (`group`) i wierzchołek. Pień stoi na osi x = 284
-     * (stała AXIS_X w studio.js), a pola koron (rx, ry) i ich środki liczy skrypt z rysunku.
+     * Kalendarz dla okazu z kolekcji: gatunek wprost albo najbliższy zachowaniem (świerk jak sosna, cis jak jałowiec, wiąz jak klon).
      *
-     * @return array<string, mixed>
+     * @param array<string, mixed> $tree
      */
-    public function simulator(): array
+    public function speciesFor(array $tree): string
     {
-        return [
-            'pot' => ['kind' => 'shallow', 'x' => 284, 'y' => 438, 'w' => 300, 'h' => 38],
-            'trunk' => ['pts' => [[284, 440], [281, 380], [288, 300], [284, 166]], 'w0' => 40, 'w1' => 7, 'flare' => 22],
-            'branches' => [
-                ['pts' => [[281, 358], [236, 352], [186, 356], [138, 362]], 'w0' => 9, 'w1' => 3, 'group' => 1],
-                ['pts' => [[287, 346], [330, 344], [366, 350], [390, 356]], 'w0' => 9, 'w1' => 3, 'group' => 2],
-                ['pts' => [[284, 290], [246, 274], [212, 264], [184, 260]], 'w0' => 7, 'w1' => 2.5, 'group' => 3],
-                ['pts' => [[287, 254], [326, 246], [358, 240], [392, 236]], 'w0' => 7, 'w1' => 2.5, 'group' => 4],
-            ],
-            'pads' => [
-                ['cx' => 98, 'cy' => 360, 'rx' => 52, 'ry' => 21, 'rot' => -2, 'branch' => 0],
-                ['cx' => 420, 'cy' => 358, 'rx' => 46, 'ry' => 19, 'rot' => 3, 'branch' => 1],
-                ['cx' => 158, 'cy' => 258, 'rx' => 38, 'ry' => 16, 'rot' => -3, 'branch' => 2],
-                ['cx' => 428, 'cy' => 232, 'rx' => 50, 'ry' => 19, 'rot' => 3, 'branch' => 3],
-                ['cx' => 284, 'cy' => 148, 'rx' => 60, 'ry' => 24, 'rot' => 0, 'tone' => 'apex'],
-            ],
-        ];
+        $name = mb_strtolower($tree['species'] . ' ' . ($tree['commonName'] ?? ''));
+
+        return match (true) {
+            preg_match('/pinus|picea|cedrus|abies|sosna|świerk|pine|spruce/u', $name) === 1 => 'pine',
+            preg_match('/rhododendron|azal|różanecznik/u', $name) === 1 => 'azalea',
+            ($tree['category'] ?? '') === 'conifer' => 'juniper',
+            default => 'maple',
+        };
+    }
+
+    /**
+     * Rodzaj ulistnienia w modelu 3D: igły, łuski, liście albo liście klapowane.
+     *
+     * @param array<string, mixed> $tree
+     */
+    public function leafFor(array $tree): string
+    {
+        $name = mb_strtolower($tree['species'] . ' ' . ($tree['commonName'] ?? ''));
+
+        return match (true) {
+            preg_match('/pinus|picea|cedrus|abies|larix|sosna|świerk|modrzew|pine|spruce|larch/u', $name) === 1 => 'pine',
+            preg_match('/acer|klon|maple/u', $name) === 1 => 'maple',
+            ($tree['category'] ?? '') === 'conifer' => 'scale',
+            default => 'broad',
+        };
+    }
+
+    /**
+     * Miesiące (1–12) dobre na każdą czynność planu, z wierszy kalendarza gatunku.
+     *
+     * @return array<string, list<int>>
+     */
+    public function months(string $speciesId): array
+    {
+        $speciesId = $this->normalizeSpecies($speciesId);
+        $months = [];
+        foreach (self::OPERATION_ROWS as $operation => $row) {
+            // Trzeci wiersz sosny to przerzedzanie igieł, a nie przesadzanie.
+            $row = $speciesId === 'pine' && $operation === 'refine' ? 2 : $row;
+            $cells = self::SPECIES[$speciesId]['rows'][$row]['cells'];
+            $months[$operation] = $speciesId === 'pine' && $operation === 'repot'
+                ? self::PINE_REPOT_MONTHS
+                : array_map(static fn (int $month): int => $month + 1, array_keys($cells, 'best', true));
+        }
+
+        return $months;
+    }
+
+    /** Najbliższy dobry termin czynności: dziś, gdy trwa dobry miesiąc, w innym razie pierwszy dzień następnego. */
+    public function nextDate(string $speciesId, string $operation, DateTimeImmutable $today): DateTimeImmutable
+    {
+        $months = $this->months($speciesId)[$operation] ?? [];
+        for ($ahead = 0; $ahead < 12; $ahead++) {
+            $date = $ahead === 0 ? $today : $today->modify('first day of +' . $ahead . ' month');
+            if (in_array((int) $date->format('n'), $months, true)) {
+                return $date;
+            }
+        }
+
+        return $today;
     }
 
     /** @return list<array<string, mixed>> */

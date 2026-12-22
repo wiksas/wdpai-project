@@ -3,7 +3,7 @@ $activeNav = $activeNav ?? '';
 $sidebarLinks = [
     'collection' => ['href' => '/collection', 'icon' => 'potted_plant', 'label' => $t('chrome.nav.collection')],
     'clinic' => ['href' => '/clinic', 'icon' => 'vital_signs', 'label' => $t('chrome.nav.clinic')],
-    'studio' => ['href' => '/studio', 'icon' => 'menu_book', 'label' => $t('chrome.nav.studio')],
+    'studio' => ['href' => '/studio', 'icon' => 'content_cut', 'label' => $t('chrome.nav.studio')],
     'schedule' => ['href' => '/schedule', 'icon' => 'calendar_month', 'label' => $t('chrome.nav.schedule')],
     'home' => ['href' => '/', 'icon' => 'home', 'label' => $t('app.sidebar.home')],
 ];

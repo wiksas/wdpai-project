@@ -11,16 +11,15 @@ namespace App\Support;
  * Kolory to klasy `studio-*`; studio.css zamienia je na tokeny motywu.
  *
  * Spec: `pot` (kind shallow|cascade, x, y, w, h), opcjonalnie `stand` (x, w, top, floor), `trunk` (pts, w0, w1, flare),
- * `branches` (pts, w0, w1, back, group), `pads` (cx, cy, rx, ry, rot, tone, branch). `pts` to łańcuch krzywych
+ * `branches` (pts, w0, w1, back), `pads` (cx, cy, rx, ry, rot, tone, branch). `pts` to łańcuch krzywych
  * sześciennych Béziera: punkt, dwa punkty kontrolne, punkt, dwa kontrolne, punkt…
  */
 final class BonsaiArt
 {
     /**
      * @param array<string, mixed> $spec
-     * @param bool $metrics dodaje do każdej korony niewidoczną elipsę `.studio-sim__leaf` (pole i środek liczy skrypt próbnego cięcia)
      */
-    public static function tree(array $spec, string $seed, bool $metrics = false): string
+    public static function tree(array $spec, string $seed): string
     {
         $rand = self::rng($seed);
         $out = '';
@@ -30,19 +29,15 @@ final class BonsaiArt
 
         $branches = $spec['branches'];
         $pads = $spec['pads'];
-        $drawBranch = function (int $index, array $branch) use ($pads, $seed, $metrics): string {
+        $drawBranch = function (int $index, array $branch) use ($pads, $seed): string {
             $inner = self::ribbon($branch['pts'], $branch['w0'], $branch['w1'], 'studio-limb' . (($branch['back'] ?? false) ? ' studio-limb--back' : ''));
             foreach ($pads as $padIndex => $pad) {
                 if (($pad['branch'] ?? null) === $index) {
-                    $inner .= self::pad($pad, $seed . '-pad' . $padIndex, $metrics);
+                    $inner .= self::pad($pad, $seed . '-pad' . $padIndex);
                 }
             }
 
-            $group = $branch['group'] ?? null;
-
-            return $group === null || !$metrics
-                ? $inner
-                : '<g class="studio-sim__branch" data-branch="' . (int) $group . '">' . $inner . '</g>';
+            return $inner;
         };
 
         // Gałęzie z tyłu (ura-eda) leżą za pniem.
@@ -63,7 +58,7 @@ final class BonsaiArt
 
         foreach ($pads as $padIndex => $pad) {
             if (($pad['branch'] ?? null) === null) {
-                $out .= self::pad($pad, $seed . '-pad' . $padIndex, $metrics);
+                $out .= self::pad($pad, $seed . '-pad' . $padIndex);
             }
         }
 
@@ -176,7 +171,7 @@ final class BonsaiArt
      *
      * @param array<string, mixed> $pad
      */
-    private static function pad(array $pad, string $seed, bool $metrics): string
+    private static function pad(array $pad, string $seed): string
     {
         $rand = self::rng($seed);
         [$cx, $cy, $rx, $ry] = [(float) $pad['cx'], (float) $pad['cy'], (float) $pad['rx'], (float) $pad['ry']];
@@ -190,10 +185,6 @@ final class BonsaiArt
             . '<path class="studio-pad__light" d="' . self::lobed($cx - $rx * 0.12, $cy - $ry * 0.36, $rx * 0.56, $ry * 0.46, $rot, $rand, 0.6) . '"/>'
             . '<path class="studio-pad__tufts studio-pad__tufts--dark" d="' . self::tufts($cx, $cy, $rx, $ry, $rot, $rand, (int) round($rx * 1.6), false, 3.5, 4.5) . '"/>'
             . '<path class="studio-pad__tufts studio-pad__tufts--light" d="' . self::tufts($cx, $cy - $ry * 0.2, $rx * 0.85, $ry * 0.7, $rot, $rand, (int) round($rx * 1.2), true, 3.5, 4) . '"/>';
-
-        if ($metrics) {
-            $out .= '<ellipse class="studio-sim__leaf" cx="' . self::n($cx) . '" cy="' . self::n($cy) . '" rx="' . self::n($rx) . '" ry="' . self::n($ry) . '"/>';
-        }
 
         return $out . '</g>';
     }

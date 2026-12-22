@@ -245,7 +245,7 @@ return [
                 'Tree card: species, style, age, pot, photos and care log (up to 12 trees)',
                 'Schedule: watering, misting, feeding and wire checks planned for the week',
                 'Clinic: photo assessment of a tree (drought, overwatering, pests, nutrient deficiency) with result confidence and steps',
-                'Styling studio: 5 classic styles, care calendar for 4 species, wire gauge selection',
+                'Styling studio: a 3D model of your tree built from its photo, bending and trimming branches, tips and a plan in the schedule',
                 'Optional soil moisture sensor (ESP32)',
             ],
         ],
@@ -280,7 +280,7 @@ return [
             'clinic' => 'Clinic',
             'clinicText' => 'photo assessment and rescue steps',
             'studio' => 'Studio',
-            'studioText' => 'pruning and wiring plan',
+            'studioText' => 'a 3D model of your tree from a photo, for trial cuts and bends',
         ],
         'risk' => [
             'eyebrow' => 'Risk check',
@@ -411,7 +411,7 @@ return [
         'styles' => [
             'eyebrow' => 'Styling forms',
             'title' => 'Three classic shapes',
-            'aside' => 'Each style mirrors a tree from a different place: a forest, an open meadow or a rocky slope. In the Studio you plan the pruning and wiring for the chosen style.',
+            'aside' => 'Each style mirrors a tree from a different place: a forest, an open meadow or a rocky slope. In the Studio you try the shape on a model of your own tree before you cut anything.',
             'difficulty' => 'Difficulty:',
             'plan' => 'Plan {style} in the Studio',
             'moyogi' => [

@@ -22,6 +22,7 @@ final class UserStateRepository
         'customTrees' => [],
         'removedTrees' => [],
         'chat' => [],
+        'studioModels' => [],
     ];
 
     private readonly string $legacyDirectory;

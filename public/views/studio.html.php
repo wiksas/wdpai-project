@@ -2,11 +2,14 @@
 $layout = 'app';
 $mainClass = 'studio';
 $pageStyles = ['studio'];
-$pageScripts = ['studio'];
+$pageScripts = ['studio-vision', 'studio-scene', 'studio-tips', 'studio-workshop', 'studio'];
 
 /**
- * Studio formowania. Symulator cięcia liczy tylko geometrię rysunku.
+ * Studio formowania: warsztat z modelem drzewka z kolekcji, a pod nim wiedza (style, kalendarz zabiegów, drut, techniki).
  *
+ * @var list<array<string, mixed>> $trees
+ * @var array<string, mixed>|null $tree
+ * @var array<string, mixed>|null $workshop
  * @var list<array<string, mixed>> $styles
  * @var array<string, mixed> $style
  * @var list<array<string, mixed>> $speciesTabs
@@ -21,6 +24,9 @@ $cellLabels = ['best' => $translator->t('studio.calendar.best'), 'possible' => $
 $season = $calendar['season'];
 $monthLabel = $lang === 'pl' ? mb_strtolower($monthName) : $monthName;
 
+// Wybór stylu lub gatunku poniżej nie zmienia drzewka na warsztacie.
+$treeQuery = $tree === null ? '' : 'tree=' . (int) $tree['id'] . '&amp;';
+
 $techniques = [];
 // Klucz to pozycja tekstu w katalogu; pierwsze na liście jest duże, więc ma zdjęcie w najwyższej rozdzielczości.
 foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-2.jpg', 1 => '/images/bonsai-table-scissors.jpg'] as $index => $image) {
@@ -31,11 +37,16 @@ foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-
     <p class="eyebrow"><?= $t('studio.hero.eyebrow') ?></p>
     <h1 class="studio-hero__title" id="studio-title"><?= $t('studio.hero.title') ?> <span class="term studio-hero__term">Zōkei <span lang="ja">造形</span></span></h1>
     <p class="studio-hero__lead"><?= $t('studio.hero.lead') ?></p>
+</header>
+
+<?php include __DIR__ . '/partials/studio-workshop.html.php'; ?>
+
+<header class="studio-knowledge" aria-labelledby="studio-knowledge-title">
+    <h2 class="studio-knowledge__title" id="studio-knowledge-title"><?= $t('studio.hero.knowledge') ?></h2>
     <nav class="studio-jump" aria-label="<?= $t('studio.hero.jump') ?>">
         <a href="#studio-styles-title"><?= $t('studio.hero.jump_styles') ?></a>
         <a href="#studio-calendar-title"><?= $t('studio.hero.jump_calendar') ?></a>
         <a href="#studio-wiring-title"><?= $t('studio.hero.jump_wiring') ?></a>
-        <a href="#studio-simulator-title"><?= $t('studio.hero.jump_simulator') ?></a>
     </nav>
 </header>
 
@@ -48,7 +59,7 @@ foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-
     <ul class="studio-styles" aria-label="<?= $t('studio.styles.list') ?>">
         <?php foreach ($styles as $item): ?>
             <li>
-                <a href="/studio?style=<?= $e($item['id']) ?>&amp;species=<?= $e($calendar['id']) ?>#studio-styles-title" class="studio-style<?= $item['active'] ? ' is-active' : '' ?>" data-style="<?= $e($item['id']) ?>"<?= $item['active'] ? ' aria-current="true"' : '' ?>>
+                <a href="/studio?<?= $treeQuery ?>style=<?= $e($item['id']) ?>&amp;species=<?= $e($calendar['id']) ?>#studio-styles-title" class="studio-style<?= $item['active'] ? ' is-active' : '' ?>" data-style="<?= $e($item['id']) ?>"<?= $item['active'] ? ' aria-current="true"' : '' ?>>
                     <span class="studio-style__kanji" lang="ja"><?= $e($item['kanji']) ?></span>
                     <span class="studio-style__name"><?= $e($item['name']) ?></span>
                     <span class="studio-style__subtitle"><?= $e($item['subtitle']) ?></span>
@@ -109,7 +120,7 @@ foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-
         <h2 class="studio-head__title" id="studio-calendar-title"><?= $t('studio.calendar.title') ?></h2>
         <nav class="studio-tabs" aria-label="<?= $t('studio.calendar.species') ?>">
             <?php foreach ($speciesTabs as $tab): ?>
-                <a href="/studio?style=<?= $e($style['id']) ?>&amp;species=<?= $e($tab['id']) ?>#studio-calendar-title" class="studio-tabs__tab<?= $tab['active'] ? ' is-active' : '' ?>" data-species="<?= $e($tab['id']) ?>"<?= $tab['active'] ? ' aria-current="true"' : '' ?>><?= $e($tab['tab']) ?></a>
+                <a href="/studio?<?= $treeQuery ?>style=<?= $e($style['id']) ?>&amp;species=<?= $e($tab['id']) ?>#studio-calendar-title" class="studio-tabs__tab<?= $tab['active'] ? ' is-active' : '' ?>" data-species="<?= $e($tab['id']) ?>"<?= $tab['active'] ? ' aria-current="true"' : '' ?>><?= $e($tab['tab']) ?></a>
             <?php endforeach; ?>
         </nav>
     </header>
@@ -259,58 +270,6 @@ foreach ([2 => '/images/juniper-shari.webp', 0 => '/images/wiring-copper-branch-
             <p class="studio-note" data-angle-note><span class="ms" aria-hidden="true">check_circle</span><span><strong><?= $t('studio.js.angle.good_title') ?></strong> <?= $t('studio.js.angle.good_text') ?></span></p>
         </article>
     </div>
-</section>
-
-<section class="studio-section" aria-labelledby="studio-simulator-title">
-    <header class="studio-head">
-        <h2 class="studio-head__title" id="studio-simulator-title"><?= $t('studio.simulator.title') ?></h2>
-        <p class="studio-head__desc"><?= $t('studio.simulator.desc') ?></p>
-    </header>
-
-    <article class="studio-sim" aria-label="<?= $t('studio.simulator.title') ?>">
-        <div class="studio-sim__stage">
-            <svg class="studio-sim__tree" viewBox="24 48 520 510" role="group" aria-label="<?= $t('studio.simulator.tree') ?>">
-                <?= \App\Support\BonsaiArt::tree($simulator, 'simulator', true) ?>
-                <line class="studio-svg-axis" x1="284" y1="120" x2="284" y2="438"/>
-                <circle class="studio-svg-center" cx="284" cy="300" r="7" data-sim-center/>
-                <g class="studio-sim__markers">
-                    <?php foreach ($simulator['branches'] as $branchIndex => $branch): ?>
-                        <?php foreach ($simulator['pads'] as $pad): ?>
-                            <?php if (($pad['branch'] ?? null) === $branchIndex): ?>
-                                <g class="studio-sim__marker" data-branch-toggle="<?= (int) $branch['group'] ?>" role="button" tabindex="0" aria-pressed="false" aria-label="<?= $t('studio.js.sim.mark', ['branch' => (int) $branch['group']]) ?>"><circle class="studio-sim__hit" cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="36"/><circle cx="<?= $pad['cx'] ?>" cy="<?= $pad['cy'] ?>" r="14"/><text x="<?= $pad['cx'] ?>" y="<?= $pad['cy'] + 5 ?>"><?= (int) $branch['group'] ?></text></g>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    <?php endforeach; ?>
-                </g>
-            </svg>
-            <p class="studio-sim__hint"><?= $t('studio.simulator.hint') ?></p>
-        </div>
-
-        <aside class="studio-sim__panel" aria-labelledby="studio-sim-result">
-            <h3 class="studio-panel__title" id="studio-sim-result"><?= $t('studio.simulator.result') ?></h3>
-            <dl class="studio-sim__metrics" aria-live="polite">
-                <div>
-                    <dt><?= $t('studio.simulator.foliage') ?></dt>
-                    <dd data-sim-metric="foliage">100%</dd>
-                </div>
-                <div>
-                    <dt><?= $t('studio.simulator.center') ?></dt>
-                    <dd data-sim-metric="shift"><?= $t('studio.js.sim.on_axis') ?></dd>
-                </div>
-            </dl>
-            <div class="progress studio-sim__bar" aria-hidden="true">
-                <span class="progress__bar progress__bar--green" style="--value: 100%" data-sim-bar></span>
-            </div>
-
-            <p class="studio-sim__advice" data-sim-advice><?= $t('studio.js.sim.start') ?></p>
-
-            <div class="studio-sim__buttons">
-                <button type="button" class="btn btn--primary" data-sim-save disabled><span class="ms" aria-hidden="true">event_available</span><?= $t('studio.simulator.save') ?></button>
-                <button type="button" class="btn btn--tonal" data-sim-jin aria-pressed="false" disabled><span class="ms" aria-hidden="true">brush</span><?= $t('studio.simulator.jin') ?></button>
-                <button type="button" class="btn btn--ghost" data-sim-reset><span class="ms" aria-hidden="true">undo</span><?= $t('studio.simulator.reset') ?></button>
-            </div>
-        </aside>
-    </article>
 </section>
 
 <section class="studio-section" aria-labelledby="studio-cases-title">

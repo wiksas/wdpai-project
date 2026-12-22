@@ -248,7 +248,7 @@ return [
                 'Karta drzewka: gatunek, styl, wiek, donica, zdjęcia i dziennik zabiegów (do 12 drzewek)',
                 'Harmonogram: podlewanie, zraszanie, nawożenie i kontrola drutu rozpisane na tydzień',
                 'Klinika: ocena zdjęcia drzewka (przesuszenie, przelanie, szkodniki, niedobór składników) z pewnością wyniku i krokami',
-                'Studio formowania: 5 klasycznych stylów, kalendarz zabiegów dla 4 gatunków, dobór grubości drutu',
+                'Studio formowania: model 3D drzewka zbudowany z jego zdjęcia, wyginanie i przycinanie gałęzi, wskazówki i plan w harmonogramie',
                 'Opcjonalny czujnik wilgotności podłoża (ESP32)',
             ],
         ],
@@ -283,7 +283,7 @@ return [
             'clinic' => 'Klinika',
             'clinicText' => 'ocena zdjęcia i kroki ratunku',
             'studio' => 'Studio',
-            'studioText' => 'plan cięcia i drutowania',
+            'studioText' => 'model 3D drzewka ze zdjęcia do próbnego cięcia i gięcia',
         ],
         'risk' => [
             'eyebrow' => 'Ocena ryzyka',
@@ -415,7 +415,7 @@ return [
         'styles' => [
             'eyebrow' => 'Style formowania',
             'title' => 'Trzy klasyczne kształty',
-            'aside' => 'Każdy styl odwzorowuje drzewo z innego miejsca: z lasu, z otwartej łąki albo ze skalnego zbocza. W Studio rozpiszesz plan cięcia i drutowania dla wybranego stylu.',
+            'aside' => 'Każdy styl odwzorowuje drzewo z innego miejsca: z lasu, z otwartej łąki albo ze skalnego zbocza. W Studiu wypróbujesz formę na modelu własnego drzewka, zanim cokolwiek utniesz.',
             'difficulty' => 'Trudność:',
             'plan' => 'Zaplanuj {style} w Studio',
             'moyogi' => [

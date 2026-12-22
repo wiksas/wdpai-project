@@ -1,0 +1,691 @@
+/**
+ * Studio formowania: model 3D drzewka w WebGL2, bez bibliotek. Siatki pnia, gałęzi, donicy i drutu liczy z modelu
+ * (studio-vision.js `toModel`), a igły i liście to instancje małych kart w kolorach ze zdjęcia.
+ * Rysuje tylko po zmianie; `scene.set(model)` przebudowuje geometrię w kilka milisekund.
+ */
+(() => {
+    'use strict';
+
+    const TAU = Math.PI * 2;
+    const { clamp } = window.KomorebiStudio.vision;
+    const LEAVES = {
+        pine: { shape: 0, size: 0.044, cover: 4.6 },
+        scale: { shape: 1, size: 0.03, cover: 3.2 },
+        broad: { shape: 2, size: 0.028, cover: 3.4 },
+        maple: { shape: 3, size: 0.036, cover: 3.2 },
+    };
+
+    // Wektory i macierze (kolumnowo, jak w WebGL)
+    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const length = (a) => Math.hypot(a[0], a[1], a[2]);
+    const norm = (a) => {
+        const l = length(a) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+    };
+    const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+
+    function multiply(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+            for (let r = 0; r < 4; r++) {
+                out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+            }
+        }
+        return out;
+    }
+
+    function lookAt(eye, target) {
+        const z = norm(sub(eye, target));
+        const x = norm(cross([0, 1, 0], z));
+        const y = cross(z, x);
+        return { x, y, z, matrix: new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]) };
+    }
+
+    function perspective(fov, aspect, near, far) {
+        const f = 1 / Math.tan(fov / 2);
+        return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+    }
+
+    const ortho = (r, near, far) => new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1]);
+
+    function random(seed) {
+        let s = seed * 7919 + 13;
+        return () => {
+            s = (s + 0x6d2b79f5) | 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    /** Krzywa Catmulla-Roma przez punkty; `u` od 0 do 1. */
+    function spline(points, u) {
+        const t = clamp(u, 0, 1) * (points.length - 1);
+        const i = Math.min(points.length - 2, Math.floor(t));
+        const f = t - i;
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p0 = points[i - 1] ?? p1.map((v, a) => 2 * v - p2[a]);
+        const p3 = points[i + 2] ?? p2.map((v, a) => 2 * v - p1[a]);
+        return p1.map((v, a) => 0.5 * (2 * v + (p2[a] - p0[a]) * f + (2 * p0[a] - 5 * v + 4 * p2[a] - p3[a]) * f * f + (3 * v - p0[a] - 3 * p2[a] + p3[a]) * f * f * f));
+    }
+
+    const trunkRadius = (model, u) => (model.width / 2) * (0.2 + 0.8 * (1 - u) ** 0.85) * (1 + 0.75 * Math.exp(-u * 16));
+
+    // Pochylenie całego drzewka (kąt posadzenia): obrót wokół nasady w płaszczyźnie frontu; donica stoi prosto.
+    function leaned(model, p) {
+        const a = (-model.lean * Math.PI) / 180;
+        return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+    }
+
+    /** Oś gałęzi: wychodzi z pnia lekko w górę i wchodzi pod chmurę. */
+    function limb(model, branch) {
+        const root = spline(model.trunk, branch.at);
+        const tip = [branch.x, branch.y - branch.ry * 0.15, branch.z];
+        const flat = [tip[0] - root[0], 0, tip[2] - root[2]];
+        const reach = length(flat);
+        const rise = clamp((tip[1] - root[1]) * 0.35, -0.05, 0.08);
+        return [root, add(add(root, flat, 0.34), [0, 0.02 + rise * 0.6 + reach * 0.05, 0]), add(add(root, flat, 0.72), [0, (tip[1] - root[1]) * 0.82 + reach * 0.03, 0]), tip];
+    }
+
+    const limbRadius = (model, branch) => clamp(trunkRadius(model, branch.at) * 0.55, model.width * 0.09, model.width * 0.24) * (0.7 + clamp(branch.rx, 0, 0.4));
+
+    // ---------- Siatki ----------
+    class Mesh {
+        constructor() {
+            this.data = [];
+            this.index = [];
+        }
+
+        vertex(p, n, c, rough) {
+            this.data.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0] / 255, c[1] / 255, c[2] / 255, rough);
+            return this.data.length / 10 - 1;
+        }
+
+        /** Rura wzdłuż krzywej; `radius(t, kąt)` pozwala na nabiegi korzeniowe i nierówną korę. */
+        tube(curve, radius, color, rough, { rings = 24, sides = 12, cap = true } = {}) {
+            let normal = null;
+            let previous = null;
+            for (let i = 0; i <= rings; i++) {
+                const t = i / rings;
+                const p = curve(t);
+                const ahead = norm(sub(curve(Math.min(1, t + 0.01)), curve(Math.max(0, t - 0.01))));
+                normal = normal ? norm(sub(normal, ahead.map((v) => v * dot(normal, ahead)))) : norm(cross(ahead, Math.abs(ahead[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+                const side = cross(ahead, normal);
+                const ring = [];
+                for (let s = 0; s <= sides; s++) {
+                    const a = (s / sides) * TAU;
+                    const n = add(normal.map((v) => v * Math.cos(a)), side, Math.sin(a));
+                    ring.push(this.vertex(add(p, n, radius(t, a)), n, color(t, a), rough));
+                }
+                if (previous) {
+                    for (let s = 0; s < sides; s++) {
+                        this.index.push(previous[s], previous[s + 1], ring[s], previous[s + 1], ring[s + 1], ring[s]);
+                    }
+                }
+                previous = ring;
+            }
+            if (cap) {
+                const p = curve(1);
+                const n = norm(sub(p, curve(0.98)));
+                const center = this.vertex(p, n, color(1, 0), rough);
+                for (let s = 0; s < sides; s++) {
+                    this.index.push(previous[s], previous[s + 1], center);
+                }
+            }
+        }
+
+        /** Bryła obrotowa o przekroju superelipsy (n = 2 okrągła, n = 6 prostokątna z miękkimi rogami). */
+        loft(center, profile, square, depth, color, rough) {
+            const sides = 48;
+            let previous = null;
+            profile.forEach(([r, y, shade = 1], i) => {
+                const ring = [];
+                const [r0, y0] = profile[Math.max(0, i - 1)];
+                const [r1, y1] = profile[Math.min(profile.length - 1, i + 1)];
+                const slope = norm([y1 - y0, r0 - r1, 0]);
+                for (let s = 0; s <= sides; s++) {
+                    const a = (s / sides) * TAU;
+                    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+                    const k = (Math.abs(ca) ** square + Math.abs(sa) ** square) ** (-1 / square);
+                    const nx = Math.sign(ca) * Math.abs(ca) ** (square - 1);
+                    const nz = Math.sign(sa) * Math.abs(sa) ** (square - 1);
+                    const flat = norm([nx, 0, nz]);
+                    ring.push(this.vertex([center[0] + ca * k * r, center[1] + y, center[2] + sa * k * r * depth], norm([flat[0] * slope[0], slope[1], flat[2] * slope[0]]), color.map((v) => v * shade), rough));
+                }
+                if (previous) {
+                    for (let s = 0; s < sides; s++) {
+                        this.index.push(previous[s], ring[s], previous[s + 1], previous[s + 1], ring[s], ring[s + 1]);
+                    }
+                }
+                previous = ring;
+            });
+        }
+    }
+
+    const PALE = [214, 200, 178];
+
+    function buildWood(model, options) {
+        const mesh = new Mesh();
+        const bark = model.colors.bark;
+        const trunk = (t) => leaned(model, spline(model.trunk, t));
+        mesh.tube(
+            (t) => add(trunk(t), [0, -0.012, 0], 1 - t),
+            (t, a) => trunkRadius(model, t) * (1 + 0.07 * Math.sin(a * 3 + t * 9) + 0.05 * Math.sin(a * 5 - t * 17) + Math.exp(-t * 20) * 0.34 * Math.sin(a * 5 + 0.6)),
+            (t) => mix(bark, bark.map((v) => Math.min(255, v * 1.14 + 6)), t),
+            1,
+            { rings: 56, sides: 20 },
+        );
+
+        model.branches.forEach((branch) => {
+            if (branch.cut) {
+                // Ślad po cięciu: krótki jasny sęk.
+                const points = limb(model, branch).map((p) => leaned(model, p));
+                const stub = clamp((trunkRadius(model, branch.at) * 1.35) / (length(sub(points[3], points[0])) || 1), 0.05, 0.5);
+                mesh.tube((t) => spline(points, t * stub), () => limbRadius(model, branch) * 0.95, (t) => (t > 0.9 ? PALE : bark), 0.6, { rings: 4, sides: 10 });
+                return;
+            }
+            const points = limb(model, branch).map((p) => leaned(model, p));
+            const r = limbRadius(model, branch);
+            const tone = branch.jin ? PALE : mix(bark, bark.map((v) => Math.min(255, v * 1.1 + 4)), 0.5);
+            const reach = branch.jin ? 0.9 : 1;
+            if (!branch.apex || length(sub(points[3], points[0])) > 0.03) {
+                mesh.tube((t) => spline(points, t * reach), (t, a) => r * (1 - t * (branch.jin ? 0.93 : 0.62)) * (1 + 0.07 * Math.sin(a * 3 + t * 11)), () => tone, branch.jin ? 0.45 : 1, { rings: 16, sides: 9 });
+            }
+
+            // Gałązki rozchodzące się w chmurze
+            const rnd = random(branch.n * 31);
+            const twigs = branch.jin ? 3 : clamp(Math.round(branch.rx * 40), 4, 9);
+            for (let i = 0; i < twigs; i++) {
+                const start = spline(points, reach * (branch.jin ? 0.45 + i * 0.16 : 0.62 + rnd() * 0.36));
+                const a = (i / twigs) * TAU + rnd();
+                const k = branch.jin ? 0.32 : 0.62;
+                const end = leaned(model, [branch.x + Math.cos(a) * branch.rx * k, branch.y + branch.ry * (branch.jin ? 0.6 : 0.3), branch.z + Math.sin(a) * branch.rz * k]);
+                const middle = add(mix(start, end, 0.5), [0, -0.01, 0]);
+                mesh.tube((t) => spline([start, middle, end], t), (t) => r * (branch.jin ? 0.34 : 0.3) * (1 - t * 0.75), () => tone, branch.jin ? 0.45 : 1, { rings: 5, sides: 5 });
+            }
+
+            if (options.wired?.has(branch.n) && !branch.jin) {
+                const turns = clamp(length(sub(points[3], points[0])) / (r * 5.2), 3, 14);
+                mesh.tube((t) => {
+                    const u = t * 0.94;
+                    const p = spline(points, u);
+                    const ahead = norm(sub(spline(points, u + 0.02), spline(points, u - 0.02)));
+                    const n = norm(cross(ahead, Math.abs(ahead[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+                    const s = cross(ahead, n);
+                    const a = t * turns * TAU;
+                    const d = r * (1 - u * 0.62) + r * 0.16;
+                    return add(add(p, n, Math.cos(a) * d), s, Math.sin(a) * d);
+                }, () => Math.max(0.0022, r * 0.17), () => [196, 118, 72], 0, { rings: Math.round(turns * 14), sides: 5 });
+            }
+        });
+
+        if (options.trunkWired) {
+            const turns = 9;
+            mesh.tube((t) => {
+                const u = 0.05 + t * 0.8;
+                const p = trunk(u);
+                const a = t * turns * TAU;
+                const ahead = norm(sub(trunk(u + 0.01), trunk(u - 0.01)));
+                const n = norm(cross(ahead, [0, 0, 1]));
+                const d = trunkRadius(model, u) * 1.06 + 0.003;
+                return add(add(p, n, Math.cos(a) * d), cross(ahead, n), Math.sin(a) * d);
+            }, () => 0.0046, () => [196, 118, 72], 0, { rings: turns * 16, sides: 5 });
+        }
+
+        // Donica: niska prostokątna albo wysoka okrągła, zależnie od proporcji na zdjęciu
+        const { pot } = model;
+        const tall = pot.h > pot.w * 0.55;
+        const r = pot.w / 2;
+        const inside = -Math.min(pot.h * 0.1, 0.012);
+        const c = pot.color ?? model.colors.pot;
+        mesh.loft([pot.x, pot.y, 0], [
+            [r * 0.2, -pot.h, 0.5], [r * (tall ? 0.66 : 0.8), -pot.h, 0.7], [r * (tall ? 0.7 : 0.82), -pot.h * 0.94, 0.85], [r * (tall ? 0.86 : 0.93), -pot.h * 0.35], [r * 0.95, -pot.h * 0.16],
+            [r, -pot.h * 0.14, 1.06], [r * 1.01, -pot.h * 0.02, 1.12], [r * 0.99, 0, 1.12], [r * 0.93, 0, 1.05], [r * 0.92, inside - 0.004, 0.7],
+        ], tall ? 2.2 : 6, tall ? 1 : 0.68, c, 0.25);
+        const soil = [];
+        for (let i = 0; i <= 7; i++) {
+            const k = i / 7;
+            soil.push([r * 0.925 * (1 - k) + 0.0001, inside + 0.022 * Math.sin((k * Math.PI) / 2) * (r / 0.3), 1]);
+        }
+        mesh.loft([pot.x, pot.y, 0], soil, tall ? 2.2 : 6, tall ? 1 : 0.68, [86, 92, 54], 2);
+
+        return mesh;
+    }
+
+    /** Igły i liście: karty na kilku kopułkach w każdej chmurze. Ten sam numer gałęzi daje zawsze ten sam układ. */
+    function buildLeaves(model, selected) {
+        const kind = LEAVES[model.leaf] ?? LEAVES.broad;
+        const out = [];
+        const [dark, middle, light] = model.colors.foliage;
+        model.branches.forEach((branch) => {
+            if (branch.cut || branch.jin) {
+                return;
+            }
+            const rnd = random(branch.n * 101);
+            const domes = clamp(Math.round(5 + branch.rx * 26), 6, 15);
+            const amount = clamp(Math.round(((Math.PI * branch.rx * branch.rz) / kind.size ** 2) * kind.cover * 1.5), 90, 3200);
+            const centers = [];
+            for (let i = 0; i < domes; i++) {
+                const a = i * 2.39996 + rnd() * 0.4;
+                const d = Math.sqrt((i + 0.35) / domes) * 0.72;
+                centers.push([Math.cos(a) * d, (1 - d * d) * 0.34 - 0.1 + rnd() * 0.12, Math.sin(a) * d, 0.36 + rnd() * 0.12]);
+            }
+            for (let i = 0; i < amount; i++) {
+                const dome = centers[Math.floor(rnd() * domes)];
+                const a = rnd() * TAU;
+                const up = rnd() ** 0.8 * 1.25 - 0.25;
+                const flat = Math.sqrt(Math.max(0, 1 - up * up));
+                const shell = 0.62 + 0.4 * rnd() ** 0.6;
+                const dir = [Math.cos(a) * flat, up, Math.sin(a) * flat];
+                const keep = rnd();
+                const spin = rnd() * TAU;
+                const tilt = rnd();
+                const tone = rnd();
+                if (keep > branch.density) {
+                    continue;
+                }
+                const local = [dome[0] + dir[0] * dome[3] * shell, dome[1] + dir[1] * dome[3] * shell * 1.15, dome[2] + dir[2] * dome[3] * shell];
+                const p = leaned(model, [branch.x + local[0] * branch.rx, branch.y + local[1] * branch.ry * 1.55, branch.z + local[2] * branch.rz]);
+                const n = norm([dir[0] * 0.75 + local[0] * 0.35, dir[1] * 0.7 + 0.42, dir[2] * 0.75 + local[2] * 0.35]);
+                const height = clamp(local[1] * 0.75 + 0.42 + dir[1] * 0.3, 0, 1);
+                const k = clamp(height * 0.72 + tone * 0.42 - 0.08, 0, 1);
+                const color = k < 0.5 ? mix(dark, middle, k * 2) : mix(middle, light, k * 2 - 1);
+                const shade = 0.38 + 0.62 * height * (0.55 + 0.45 * shell);
+                out.push(p[0], p[1], p[2], n[0], n[1], n[2], color[0] / 255, color[1] / 255, color[2] / 255, shade, kind.size * (0.72 + tone * 0.5), spin, tilt, branch.n === selected ? 1 : 0);
+            }
+        });
+
+        return new Float32Array(out);
+    }
+
+    // ---------- Shadery ----------
+    const LIGHT = `
+        uniform mat4 uLight; uniform sampler2D uShadow; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uGround;
+        float lit(vec3 world, float bias) {
+            vec4 q = uLight * vec4(world, 1.0);
+            vec3 s = q.xyz * 0.5 + 0.5;
+            if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) return 1.0;
+            float sum = 0.0;
+            vec2 px = 1.0 / vec2(textureSize(uShadow, 0));
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+                sum += texture(uShadow, s.xy + vec2(x, y) * px * 1.4).r + bias < s.z ? 0.0 : 1.0;
+            }
+            return sum / 9.0;
+        }
+        vec3 finish(vec3 c) { c = c / (c * 0.28 + 0.86); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }`;
+
+    const WOOD_VERTEX = `#version 300 es
+        layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec3 aColor; layout(location=3) in float aRough;
+        uniform mat4 uCamera; out vec3 vPos; out vec3 vNormal; out vec3 vColor; out float vRough;
+        void main() { vPos = aPos; vNormal = aNormal; vColor = aColor; vRough = aRough; gl_Position = uCamera * vec4(aPos, 1.0); }`;
+    const WOOD_FRAGMENT = `#version 300 es
+        precision highp float; in vec3 vPos; in vec3 vNormal; in vec3 vColor; in float vRough; out vec4 color; uniform vec3 uEye; ${LIGHT}
+        float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                       mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        void main() {
+            vec3 n = normalize(vNormal); vec3 base = pow(vColor, vec3(2.2)); vec3 view = normalize(uEye - vPos);
+            if (vRough > 1.5) {
+                float m = noise(vPos * 90.0) * 0.6 + noise(vPos * 34.0) * 0.4;
+                base = mix(vec3(0.045, 0.032, 0.022), base * 1.5, smoothstep(0.3, 0.62, m)); n = normalize(n + (m - 0.5) * 0.9);
+            } else if (vRough > 0.3) {
+                float grain = noise(vec3(vPos.x * 60.0, vPos.y * 17.0, vPos.z * 60.0)); float crack = noise(vec3(vPos.x * 130.0, vPos.y * 38.0, vPos.z * 130.0));
+                base *= mix(1.0, 0.5 + grain * 0.75 + crack * 0.3, vRough); n = normalize(n + (vec3(crack, grain, crack) - 0.5) * 0.7 * vRough);
+            }
+            float s = lit(vPos, 0.004); float d = max(dot(n, uSun), 0.0);
+            vec3 ambient = mix(uGround, uSky, n.y * 0.5 + 0.5);
+            vec3 c = base * (ambient * 0.75 + vec3(1.75, 1.62, 1.42) * d * s);
+            float gloss = vRough < 0.1 ? 0.7 : vRough < 0.3 ? 0.10 : 0.0;
+            c += gloss * s * pow(max(dot(n, normalize(uSun + view)), 0.0), vRough < 0.1 ? 28.0 : 36.0) * mix(vec3(1.0), vColor * 1.6, vRough < 0.1 ? 1.0 : 0.0);
+            color = vec4(finish(c), 1.0);
+        }`;
+    const LEAF_VERTEX = `#version 300 es
+        layout(location=0) in vec2 aCorner; layout(location=1) in vec3 aPos; layout(location=2) in vec3 aNormal; layout(location=3) in vec3 aColor; layout(location=4) in vec2 aShade; layout(location=5) in vec3 aTurn;
+        uniform mat4 uCamera; uniform vec3 uFacing; out vec2 vUv; out vec3 vPos; out vec3 vNormal; out vec3 vColor; out float vShade; out float vPick;
+        void main() {
+            vec3 face = normalize(mix(aNormal, uFacing * (dot(aNormal, uFacing) < 0.0 ? -1.0 : 1.0), 0.45 + aTurn.y * 0.35));
+            vec3 u = normalize(cross(face, abs(face.y) < 0.95 ? vec3(0,1,0) : vec3(1,0,0))); vec3 v = cross(u, face);
+            float c = cos(aTurn.x), s = sin(aTurn.x); vec2 q = mat2(c, s, -s, c) * aCorner;
+            vPos = aPos + (u * q.x + v * q.y) * aShade.y; vUv = aCorner; vNormal = aNormal; vColor = aColor; vShade = aShade.x; vPick = aTurn.z;
+            gl_Position = uCamera * vec4(vPos, 1.0);
+        }`;
+    const LEAF_SHAPE = `
+        uniform int uShape;
+        float cover(vec2 p) {
+            float r = length(p), a = atan(p.x, p.y);
+            if (uShape == 0) { if (r > 1.0) return -1.0; return 0.15 * (1.15 - r) + 0.02 - abs(sin(a * 5.0)) * r * 0.42; }
+            if (uShape == 1) return 0.62 + 0.26 * cos(a * 5.0) + 0.1 * cos(a * 9.0 + 1.0) - r;
+            if (uShape == 2) return 0.5 * (1.0 - p.y * p.y) - abs(p.x);
+            float lobes = pow(abs(cos(a * 2.5)), 2.4); float fade = mix(1.0, 0.55, smoothstep(2.0, 3.0, abs(a)));
+            return (0.26 + 0.74 * lobes) * fade - r;
+        }`;
+    const LEAF_FRAGMENT = `#version 300 es
+        precision highp float; in vec2 vUv; in vec3 vPos; in vec3 vNormal; in vec3 vColor; in float vShade; in float vPick; out vec4 color; uniform vec3 uFacing; uniform float uGlow; ${LIGHT} ${LEAF_SHAPE}
+        void main() {
+            if (cover(vUv) < 0.0) discard;
+            vec3 n = normalize(vNormal); vec3 base = pow(vColor, vec3(2.2)) * (0.86 + 0.3 * (1.0 - length(vUv)));
+            float s = lit(vPos, 0.012); float d = max((dot(n, uSun) + 0.25) / 1.25, 0.0);
+            float through = pow(max(dot(-uFacing, uSun), 0.0), 2.0) * 0.5;
+            vec3 ambient = mix(uGround, uSky, n.y * 0.5 + 0.5);
+            vec3 c = base * vShade * (ambient * 0.62 + vec3(1.3, 1.2, 1.0) * (d + through) * mix(0.1, 1.0, s));
+            c = mix(c, c * 1.35 + vec3(0.035, 0.03, 0.01), vPick * uGlow);
+            color = vec4(finish(c), 1.0);
+        }`;
+    const DEPTH_FRAGMENT = `#version 300 es
+        precision highp float; void main() {}`;
+    const LEAF_DEPTH_FRAGMENT = `#version 300 es
+        precision highp float; in vec2 vUv; ${LEAF_SHAPE} void main() { if (cover(vUv) < 0.0) discard; }`;
+    const FLOOR_VERTEX = `#version 300 es
+        layout(location=0) in vec2 aCorner; uniform mat4 uCamera; uniform vec4 uFloor; out vec3 vPos; out vec2 vUv;
+        void main() { vUv = aCorner; vPos = vec3(uFloor.x + aCorner.x * uFloor.w, uFloor.y, uFloor.z + aCorner.y * uFloor.w); gl_Position = uCamera * vec4(vPos, 1.0); }`;
+    const FLOOR_FRAGMENT = `#version 300 es
+        precision highp float; in vec3 vPos; in vec2 vUv; out vec4 color; uniform vec4 uPot; ${LIGHT}
+        void main() {
+            float fade = 1.0 - smoothstep(0.35, 1.0, length(vUv));
+            float contact = exp(-max(length((vPos.xz - uPot.xy) / uPot.zw) - 0.78, 0.0) * 5.0);
+            float a = max((1.0 - lit(vPos, 0.004)) * 0.26, contact * 0.34) * fade;
+            color = vec4(vec3(0.05, 0.07, 0.06) * a, a);
+        }`;
+
+    function program(gl, vertex, fragment) {
+        const id = gl.createProgram();
+        [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([type, source]) => {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+                throw new Error(gl.getShaderInfoLog(shader));
+            }
+            gl.attachShader(id, shader);
+        });
+        gl.linkProgram(id);
+        const names = new Map();
+        return { id, at: (name) => {
+            if (!names.has(name)) {
+                names.set(name, gl.getUniformLocation(id, name));
+            }
+            return names.get(name);
+        } };
+    }
+
+    /** @returns {object|null} `null`, gdy przeglądarka nie ma WebGL2 */
+    function createScene(canvas) {
+        const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+        if (!gl) {
+            return null;
+        }
+
+        const SHADOW = 1024;
+        const FOV = 0.48;
+        const sun = norm([-0.55, 1.15, 0.75]);
+        let programs;
+        let buffers;
+        let shadow;
+        let model = null;
+        let options = {};
+        let selected = 0;
+        let glow = 1;
+        let woodCount = 0;
+        let leafCount = 0;
+        let frame = 0;
+        let view = null;
+        const listeners = new Set();
+        const camera = { yaw: 0, pitch: 0.1, zoom: 1, target: [0, 0.4, 0], radius: 0.8 };
+
+        function setup() {
+            programs = {
+                wood: program(gl, WOOD_VERTEX, WOOD_FRAGMENT),
+                leaf: program(gl, LEAF_VERTEX, LEAF_FRAGMENT),
+                woodDepth: program(gl, WOOD_VERTEX, DEPTH_FRAGMENT),
+                leafDepth: program(gl, LEAF_VERTEX, LEAF_DEPTH_FRAGMENT),
+                floor: program(gl, FLOOR_VERTEX, FLOOR_FRAGMENT),
+            };
+            const quad = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+            buffers = { quad, wood: gl.createBuffer(), index: gl.createBuffer(), leaf: gl.createBuffer(), woodArray: gl.createVertexArray(), leafArray: gl.createVertexArray(), floorArray: gl.createVertexArray() };
+
+            const attributes = (list, stride, divisor) => {
+                let offset = 0;
+                list.forEach(([location, size]) => {
+                    gl.enableVertexAttribArray(location);
+                    gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride * 4, offset * 4);
+                    gl.vertexAttribDivisor(location, divisor);
+                    offset += size;
+                });
+            };
+            gl.bindVertexArray(buffers.woodArray);
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wood);
+            attributes([[0, 3], [1, 3], [2, 3], [3, 1]], 10, 0);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
+            gl.bindVertexArray(buffers.leafArray);
+            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+            attributes([[0, 2]], 2, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffers.leaf);
+            attributes([[1, 3], [2, 3], [3, 3], [4, 2], [5, 3]], 14, 1);
+            gl.bindVertexArray(buffers.floorArray);
+            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+            attributes([[0, 2]], 2, 0);
+            gl.bindVertexArray(null);
+
+            const texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW, SHADOW, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+            [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([key, value]) => gl.texParameteri(gl.TEXTURE_2D, key, value));
+            const target = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            shadow = { texture, target };
+        }
+
+        function upload() {
+            const wood = buildWood(model, options);
+            gl.bindVertexArray(null);
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wood);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(wood.data), gl.DYNAMIC_DRAW);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(wood.index), gl.DYNAMIC_DRAW);
+            woodCount = wood.index.length;
+            const leaves = buildLeaves(model, selected);
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffers.leaf);
+            gl.bufferData(gl.ARRAY_BUFFER, leaves, gl.DYNAMIC_DRAW);
+            leafCount = leaves.length / 14;
+        }
+
+        function updateView() {
+            const aspect = canvas.width / Math.max(1, canvas.height);
+            const fit = camera.radius / Math.sin(FOV / 2) / Math.min(1, aspect * 0.94);
+            const distance = fit / camera.zoom;
+            const eye = add(camera.target, [Math.sin(camera.yaw) * Math.cos(camera.pitch) * distance, Math.sin(camera.pitch) * distance, Math.cos(camera.yaw) * Math.cos(camera.pitch) * distance]);
+            const look = lookAt(eye, camera.target);
+            view = { eye, axes: look, distance, aspect, matrix: multiply(perspective(FOV, aspect, distance * 0.05, distance * 4), look.matrix) };
+        }
+
+        function draw() {
+            frame = 0;
+            if (!model || gl.isContextLost()) {
+                return;
+            }
+            const ratio = Math.min(2, window.devicePixelRatio || 1);
+            const [width, height] = [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)];
+            if (width === 0 || height === 0) {
+                return;
+            }
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+            updateView();
+
+            const lightView = lookAt(add(camera.target, sun, 3), camera.target);
+            const light = multiply(ortho(camera.radius * 1.25, 0.5, 6), lightView.matrix);
+            const leafShape = (LEAVES[model.leaf] ?? LEAVES.broad).shape;
+            gl.enable(gl.DEPTH_TEST);
+            gl.disable(gl.BLEND);
+
+            const drawWood = () => {
+                gl.bindVertexArray(buffers.woodArray);
+                gl.drawElements(gl.TRIANGLES, woodCount, gl.UNSIGNED_INT, 0);
+            };
+            const drawLeaves = () => {
+                gl.bindVertexArray(buffers.leafArray);
+                gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, leafCount);
+            };
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.target);
+            gl.viewport(0, 0, SHADOW, SHADOW);
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.useProgram(programs.woodDepth.id);
+            gl.uniformMatrix4fv(programs.woodDepth.at('uCamera'), false, light);
+            drawWood();
+            gl.useProgram(programs.leafDepth.id);
+            gl.uniformMatrix4fv(programs.leafDepth.at('uCamera'), false, light);
+            gl.uniform3fv(programs.leafDepth.at('uFacing'), sun);
+            gl.uniform1i(programs.leafDepth.at('uShape'), leafShape);
+            drawLeaves();
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, width, height);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
+
+            const begin = (item) => {
+                gl.useProgram(item.id);
+                gl.uniformMatrix4fv(item.at('uCamera'), false, view.matrix);
+                gl.uniformMatrix4fv(item.at('uLight'), false, light);
+                gl.uniform1i(item.at('uShadow'), 0);
+                gl.uniform3fv(item.at('uSun'), sun);
+                gl.uniform3f(item.at('uSky'), 0.62, 0.7, 0.74);
+                gl.uniform3f(item.at('uGround'), 0.26, 0.24, 0.2);
+            };
+            begin(programs.wood);
+            gl.uniform3fv(programs.wood.at('uEye'), view.eye);
+            drawWood();
+            begin(programs.leaf);
+            gl.uniform3fv(programs.leaf.at('uFacing'), view.axes.z);
+            gl.uniform1i(programs.leaf.at('uShape'), leafShape);
+            gl.uniform1f(programs.leaf.at('uGlow'), glow);
+            drawLeaves();
+
+            begin(programs.floor);
+            const { pot } = model;
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.uniform4f(programs.floor.at('uFloor'), pot.x, pot.y - pot.h - 0.001, 0, camera.radius * 1.7);
+            gl.uniform4f(programs.floor.at('uPot'), pot.x, 0, pot.w / 2, (pot.w / 2) * (pot.h > pot.w * 0.55 ? 1 : 0.68));
+            gl.bindVertexArray(buffers.floorArray);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.bindVertexArray(null);
+            listeners.forEach((listener) => listener());
+        }
+
+        const render = () => {
+            frame ||= requestAnimationFrame(draw);
+        };
+
+        /** Kadr z modelu ze zdjęcia: późniejsze formowanie nie przesuwa kamery. */
+        function frameModel(source) {
+            const low = [Infinity, Infinity, Infinity];
+            const high = [-Infinity, -Infinity, -Infinity];
+            const grow = (p, r) => p.forEach((value, i) => {
+                low[i] = Math.min(low[i], value - r[i]);
+                high[i] = Math.max(high[i], value + r[i]);
+            });
+            source.trunk.forEach((p) => grow(p, [0.03, 0.03, 0.03]));
+            source.branches.forEach((b) => grow([b.x, b.y, b.z], [b.rx, b.ry, b.rz]));
+            grow([source.pot.x, source.pot.y - source.pot.h / 2, 0], [source.pot.w / 2, source.pot.h / 2, 0.1]);
+            camera.target = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 0];
+            camera.radius = Math.max((high[1] - low[1]) * 0.6, (high[0] - low[0]) * 0.56);
+        }
+
+        setup();
+        canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+        canvas.addEventListener('webglcontextrestored', () => {
+            setup();
+            if (model) {
+                upload();
+                render();
+            }
+        });
+        new ResizeObserver(render).observe(canvas);
+
+        return {
+            camera,
+            render,
+            frameModel,
+            set(next, nextOptions = {}) {
+                model = next;
+                options = nextOptions;
+                upload();
+                render();
+            },
+            select(n) {
+                if (selected !== n) {
+                    selected = n;
+                    if (model) {
+                        upload();
+                        render();
+                    }
+                }
+            },
+            onDraw: (listener) => listeners.add(listener),
+            /** Punkt modelu (przed pochyleniem) na współrzędne płótna w px CSS. */
+            project(point) {
+                if (!view) {
+                    return null;
+                }
+                const p = leaned(model, point);
+                const m = view.matrix;
+                const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+                return {
+                    x: (((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * 0.5 + 0.5) * canvas.clientWidth,
+                    y: (0.5 - ((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5) * canvas.clientHeight,
+                    depth: w,
+                };
+            },
+            /** Przesunięcie wskaźnika w px na wektor w płaszczyźnie ekranu na głębokości `depth`, w układzie modelu. */
+            drag(dx, dy, depth) {
+                const scale = (2 * depth * Math.tan(FOV / 2)) / canvas.clientHeight;
+                const v = add(view.axes.x.map((value) => value * dx * scale), view.axes.y, -dy * scale);
+                const a = (model.lean * Math.PI) / 180;
+                return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
+            },
+            /** Numer gałęzi pod wskaźnikiem albo 0. */
+            pick(x, y) {
+                if (!view || !model) {
+                    return 0;
+                }
+                const k = Math.tan(FOV / 2);
+                const nx = ((x / canvas.clientWidth) * 2 - 1) * k * view.aspect;
+                const ny = (1 - (y / canvas.clientHeight) * 2) * k;
+                const ray = norm(add(add(view.axes.z.map((v) => -v), view.axes.x, nx), view.axes.y, ny));
+                let best = 0;
+                let nearest = Infinity;
+                model.branches.forEach((branch) => {
+                    const c = leaned(model, [branch.x, branch.y + branch.ry * 0.2, branch.z]);
+                    const r = branch.cut || branch.jin ? [0.05, 0.05, 0.05] : [branch.rx, branch.ry * 1.2, branch.rz];
+                    const o = sub(view.eye, c).map((v, i) => v / r[i]);
+                    const d = ray.map((v, i) => v / r[i]);
+                    const [a, b, q] = [dot(d, d), dot(o, d), dot(o, o) - 1];
+                    const disc = b * b - a * q;
+                    const t = (-b - Math.sqrt(Math.max(0, disc))) / a;
+                    if (disc >= 0 && t > 0 && t < nearest) {
+                        nearest = t;
+                        best = branch.n;
+                    }
+                });
+                return best;
+            },
+        };
+    }
+
+    window.KomorebiStudio.scene = { create: createScene, spline };
+})();

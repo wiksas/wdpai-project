@@ -82,7 +82,7 @@ Kontrast nowych i sprawdzanych par (narzędzie `check_contrast`):
 | Menu konta i dzwonek (`<details>`): Enter otwiera, Tab wchodzi do panelu, Escape zamyka i oddaje fokus przyciskowi | tak |
 | Wyszukiwarka (combobox): wpisanie frazy otwiera listę, strzałka w dół ustawia `aria-activedescendant`, Escape zamyka listę | tak |
 | Harmonogram: strzałki lewo/prawo przechodzą między dniami tygodnia | tak |
-| Studio: gałąź na rysunku ma fokus (pogrubiony obrys), Enter i Spacja przełączają `aria-pressed` | tak |
+| Studio: numer gałęzi na modelu ma fokus, Enter wybiera gałąź (`aria-pressed`), strzałki ją wyginają, Delete usuwa; każde ustawienie ma też suwak | tak |
 | Formularze (`/login`, `/register`, `/collection/new`): każde pole ma powiązaną etykietę `<label>` | tak; `/login` i `/register` sprawdzone też w stanie z błędami z serwera (axe: 0 naruszeń) |
 | Brak pułapki fokusu: Tab po ostatnim elemencie wychodzi do paska przeglądarki i wraca na początek | tak |
 

@@ -34,6 +34,21 @@ final class DemoTreeRepository
             'statusLabel' => 'Idealny',
             'lastWatering' => 'wczoraj, 07:15',
             'image' => '/images/black-pine.webp',
+            // Punkty na zdjęciu przykładowym dla modelu w Studiu (ułamki szerokości i wysokości zdjęcia).
+            'sketch' => [
+                'trunk' => [[0.53, 0.6], [0.525, 0.52], [0.5, 0.44], [0.49, 0.37], [0.5, 0.3], [0.485, 0.21], [0.48, 0.12]],
+                'width' => 0.085,
+                'pads' => [
+                    ['x' => 0.48, 'y' => 0.1, 'rx' => 0.13, 'ry' => 0.08],
+                    ['x' => 0.6, 'y' => 0.22, 'rx' => 0.14, 'ry' => 0.085],
+                    ['x' => 0.38, 'y' => 0.28, 'rx' => 0.125, 'ry' => 0.09],
+                    ['x' => 0.5, 'y' => 0.3, 'rx' => 0.12, 'ry' => 0.075],
+                    ['x' => 0.665, 'y' => 0.38, 'rx' => 0.12, 'ry' => 0.07],
+                    ['x' => 0.29, 'y' => 0.49, 'rx' => 0.155, 'ry' => 0.085],
+                    ['x' => 0.73, 'y' => 0.5, 'rx' => 0.13, 'ry' => 0.075],
+                ],
+                'pot' => ['x' => 0.51, 'y' => 0.6, 'w' => 0.36, 'h' => 0.17],
+            ],
             'inCollectionSince' => 2018,
             'alert' => null,
             'care' => null,
@@ -100,6 +115,22 @@ final class DemoTreeRepository
             'statusLabel' => 'Wymaga działania',
             'lastWatering' => '48 godzin temu',
             'image' => '/images/japanese-maple.webp',
+            // Punkty na zdjęciu przykładowym dla modelu w Studiu (ułamki szerokości i wysokości zdjęcia).
+            'sketch' => [
+                'trunk' => [[0.53, 0.7], [0.545, 0.6], [0.565, 0.52], [0.565, 0.43], [0.575, 0.33], [0.59, 0.23], [0.61, 0.13]],
+                'width' => 0.09,
+                'pads' => [
+                    ['x' => 0.61, 'y' => 0.115, 'rx' => 0.16, 'ry' => 0.1],
+                    ['x' => 0.45, 'y' => 0.29, 'rx' => 0.16, 'ry' => 0.085],
+                    ['x' => 0.74, 'y' => 0.28, 'rx' => 0.145, 'ry' => 0.09],
+                    ['x' => 0.3, 'y' => 0.455, 'rx' => 0.185, 'ry' => 0.085],
+                    ['x' => 0.84, 'y' => 0.46, 'rx' => 0.135, 'ry' => 0.09],
+                    ['x' => 0.56, 'y' => 0.47, 'rx' => 0.15, 'ry' => 0.08],
+                    ['x' => 0.75, 'y' => 0.55, 'rx' => 0.14, 'ry' => 0.06],
+                    ['x' => 0.42, 'y' => 0.55, 'rx' => 0.13, 'ry' => 0.06],
+                ],
+                'pot' => ['x' => 0.575, 'y' => 0.71, 'w' => 0.5, 'h' => 0.15],
+            ],
             'inCollectionSince' => 2021,
             'alert' => [
                 'title' => 'Lekkie przesuszenie końcówek liści',
@@ -160,6 +191,21 @@ final class DemoTreeRepository
             'statusLabel' => 'Formowanie',
             'lastWatering' => 'dzisiaj, 06:40',
             'image' => '/images/shimpaku-kengai.webp',
+            // Punkty na zdjęciu przykładowym dla modelu w Studiu (ułamki szerokości i wysokości zdjęcia).
+            'sketch' => [
+                'trunk' => [[0.55, 0.555], [0.575, 0.47], [0.6, 0.41], [0.53, 0.41], [0.44, 0.48], [0.35, 0.56], [0.28, 0.74]],
+                'width' => 0.055,
+                'pads' => [
+                    ['x' => 0.51, 'y' => 0.1, 'rx' => 0.145, 'ry' => 0.085],
+                    ['x' => 0.4, 'y' => 0.2, 'rx' => 0.11, 'ry' => 0.09],
+                    ['x' => 0.58, 'y' => 0.25, 'rx' => 0.11, 'ry' => 0.1],
+                    ['x' => 0.42, 'y' => 0.38, 'rx' => 0.13, 'ry' => 0.09],
+                    ['x' => 0.26, 'y' => 0.46, 'rx' => 0.095, 'ry' => 0.1],
+                    ['x' => 0.2, 'y' => 0.63, 'rx' => 0.105, 'ry' => 0.085],
+                    ['x' => 0.26, 'y' => 0.78, 'rx' => 0.165, 'ry' => 0.085],
+                ],
+                'pot' => ['x' => 0.59, 'y' => 0.555, 'w' => 0.31, 'h' => 0.31],
+            ],
             'inCollectionSince' => 2015,
             'alert' => null,
             'care' => [
@@ -223,6 +269,21 @@ final class DemoTreeRepository
             'statusLabel' => 'Wymaga kąpieli',
             'lastWatering' => '3 dni temu',
             'image' => '/images/zelkova-grove.webp',
+            // Punkty na zdjęciu przykładowym dla modelu w Studiu (ułamki szerokości i wysokości zdjęcia).
+            'sketch' => [
+                'trunk' => [[0.455, 0.77], [0.45, 0.67], [0.44, 0.57], [0.455, 0.47], [0.47, 0.36], [0.5, 0.26], [0.53, 0.16]],
+                'width' => 0.045,
+                'pads' => [
+                    ['x' => 0.53, 'y' => 0.14, 'rx' => 0.13, 'ry' => 0.1],
+                    ['x' => 0.3, 'y' => 0.27, 'rx' => 0.15, 'ry' => 0.1],
+                    ['x' => 0.68, 'y' => 0.27, 'rx' => 0.13, 'ry' => 0.1],
+                    ['x' => 0.22, 'y' => 0.41, 'rx' => 0.12, 'ry' => 0.09],
+                    ['x' => 0.58, 'y' => 0.44, 'rx' => 0.13, 'ry' => 0.11],
+                    ['x' => 0.78, 'y' => 0.43, 'rx' => 0.12, 'ry' => 0.09],
+                    ['x' => 0.28, 'y' => 0.57, 'rx' => 0.14, 'ry' => 0.09],
+                ],
+                'pot' => ['x' => 0.49, 'y' => 0.77, 'w' => 0.52, 'h' => 0.15],
+            ],
             'inCollectionSince' => 2022,
             'alert' => [
                 'title' => 'Zalecana kąpiel korzeniowa',

@@ -278,7 +278,7 @@ $appShot = static function (string $name, string $alt, int $width, int $height) 
                     <h3 class="home-style__title"><?= $t('home.styles.' . $style . '.title') ?></h3>
                     <p class="home-style__text"><?= $t('home.styles.' . $style . '.text') ?></p>
                     <p class="home-style__level"><?= $t('home.styles.difficulty') ?> <strong><?= $t('home.styles.' . $style . '.level') ?></strong></p>
-                    <a href="/studio?style=<?= $style ?>" class="home-style__link"><?= $t('home.styles.plan', ['style' => $romaji]) ?></a>
+                    <a href="/studio?style=<?= $style ?>#studio-styles-title" class="home-style__link"><?= $t('home.styles.plan', ['style' => $romaji]) ?></a>
                 </div>
             </article>
         <?php endforeach; ?>

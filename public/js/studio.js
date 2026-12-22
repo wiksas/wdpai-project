@@ -1,6 +1,6 @@
 /**
- * Studio formowania: zmiana stylu i gatunku bez przeładowania, kalkulator drutu,
- * wzorzec kąta owijania i próbne cięcie. Wymaga app.js (`window.Komorebi`).
+ * Studio formowania, część z wiedzą: zmiana stylu i gatunku bez przeładowania, kalkulator drutu
+ * i wzorzec kąta owijania. Wymaga app.js (`window.Komorebi`). Warsztat z modelem jest w studio-workshop.js.
  * Bez JS linki stylów/gatunków działają jako zwykłe `?style=…&species=…`.
  */
 (() => {
@@ -92,10 +92,9 @@
         const kind = link.matches('[data-style]') ? 'style' : 'species';
         select(link, kind);
         changed.add(kind);
-        const query = new URLSearchParams({
-            style: $('[data-style][aria-current]').dataset.style,
-            species: $('[data-species][aria-current]').dataset.species,
-        });
+        const query = new URLSearchParams(window.location.search);
+        query.set('style', $('[data-style][aria-current]').dataset.style);
+        query.set('species', $('[data-species][aria-current]').dataset.species);
         navigate(`/studio?${query}`, event.detail > 0);
     });
 
@@ -206,160 +205,6 @@
         const input = event.target.closest('[data-angle-input]');
         if (input) {
             updateAngle(input);
-        }
-    });
-
-    // Próbne cięcie: tylko geometria rysunku (pole liści i ich położenie względem osi pnia)
-    const AXIS_X = 284;
-    const CROWN_HALF = 211;
-    const MAX_CUT = 1 / 3;
-    const leaves = () => $$('.studio-sim__tree .studio-sim__leaf').map((ellipse) => ({
-        branch: ellipse.closest('[data-branch]')?.dataset.branch ?? null,
-        area: Number(ellipse.getAttribute('rx')) * Number(ellipse.getAttribute('ry')),
-        x: Number(ellipse.getAttribute('cx')),
-        y: Number(ellipse.getAttribute('cy')),
-    }));
-    let shown;
-    let rest; // środek masy pełnej korony: od niego liczy się przesunięcie znacznika
-
-    function compute(cuts) {
-        const all = leaves();
-        const total = all.reduce((sum, leaf) => sum + leaf.area, 0);
-        const kept = all.filter((leaf) => !cuts.includes(leaf.branch));
-        const keptArea = kept.reduce((sum, leaf) => sum + leaf.area, 0);
-        const x = kept.reduce((sum, leaf) => sum + leaf.area * leaf.x, 0) / keptArea;
-        const y = kept.reduce((sum, leaf) => sum + leaf.area * leaf.y, 0) / keptArea;
-
-        return { foliage: Math.round((keptArea / total) * 100), shift: Math.round(((x - AXIS_X) / CROWN_HALF) * 100), x, y };
-    }
-
-    const shiftText = (shift) => (Math.abs(shift) < 5
-        ? K.t('studio.sim.on_axis')
-        : K.t(shift < 0 ? 'studio.sim.shift_left' : 'studio.sim.shift_right', { percent: Math.abs(shift) }));
-
-    function advice(cuts, next) {
-        const removed = 100 - next.foliage;
-        if (cuts.length === 0) {
-            return K.t('studio.sim.start');
-        }
-        if (removed > MAX_CUT * 100) {
-            return K.t('studio.sim.too_much', { removed });
-        }
-        const pair = cuts.filter((id) => id === '1' || id === '2');
-        const side = Math.abs(next.shift) >= 5 ? K.t(next.shift < 0 ? 'studio.sim.side_left' : 'studio.sim.side_right') : '';
-        if (pair.length === 2) {
-            return K.t('studio.sim.both', { side });
-        }
-        if (pair.length === 1) {
-            return K.t('studio.sim.one', { branch: pair[0], side });
-        }
-
-        return K.t('studio.sim.pair', { side });
-    }
-
-    function renderSim(cuts) {
-        const next = compute(cuts);
-        $('[data-sim-metric="foliage"]').textContent = `${next.foliage}%`;
-        $('[data-sim-metric="shift"]').textContent = shiftText(next.shift);
-        $('[data-sim-bar]').style.setProperty('--value', `${next.foliage}%`);
-        const center = $('[data-sim-center]');
-        center.style.transform = `translate(${(next.x - rest.x).toFixed(1)}px, ${(next.y - rest.y).toFixed(1)}px)`;
-        center.classList.toggle('is-off', Math.abs(next.shift) >= 5);
-        const tip = $('[data-sim-advice]');
-        tip.textContent = advice(cuts, next);
-        tip.classList.toggle('is-warn', 100 - next.foliage > MAX_CUT * 100);
-
-        $('[data-sim-save]').disabled = cuts.length === 0;
-        $('[data-sim-jin]').disabled = cuts.length === 0;
-        shown = next;
-    }
-
-    const cutIds = () => $$('.studio-sim__marker.is-cut').map((marker) => marker.dataset.branchToggle).sort();
-
-    function toggleBranch(marker) {
-        const id = marker.dataset.branchToggle;
-        const cut = !marker.classList.contains('is-cut');
-        marker.classList.toggle('is-cut', cut);
-        marker.setAttribute('aria-pressed', String(cut));
-        marker.setAttribute('aria-label', K.t(cut ? 'studio.sim.restore' : 'studio.sim.mark', { branch: id }));
-        const branch = $(`.studio-sim__branch[data-branch="${id}"]`);
-        branch.classList.toggle('is-cut', cut);
-        branch.classList.toggle('is-jin', cut && $('[data-sim-jin]').getAttribute('aria-pressed') === 'true');
-        renderSim(cutIds());
-    }
-
-    function resetSim() {
-        $$('.studio-sim__marker').forEach((marker) => {
-            marker.classList.remove('is-cut');
-            marker.setAttribute('aria-pressed', 'false');
-            marker.setAttribute('aria-label', K.t('studio.sim.mark', { branch: marker.dataset.branchToggle }));
-        });
-        $$('.studio-sim__branch').forEach((branch) => branch.classList.remove('is-cut', 'is-jin'));
-        $('[data-sim-jin]').setAttribute('aria-pressed', 'false');
-        renderSim([]);
-    }
-
-    if ($('.studio-sim')) {
-        rest = compute([]);
-        const center = $('[data-sim-center]');
-        center.setAttribute('cx', rest.x.toFixed(1));
-        center.setAttribute('cy', rest.y.toFixed(1));
-        renderSim([]);
-    }
-
-    /** Po zapisie ikona przycisku na chwilę zmienia się w znak odhaczenia. */
-    async function confirmSave(icon) {
-        const original = icon.dataset.icon ??= icon.textContent;
-        icon.textContent = 'check';
-        await K.play(icon, 'fx-in');
-        await K.sleep(1600);
-        icon.textContent = original;
-        icon.classList.remove('fx-in');
-    }
-
-    doc.addEventListener('click', async (event) => {
-        const marker = event.target.closest('[data-branch-toggle]');
-        if (marker) {
-            toggleBranch(marker);
-            return;
-        }
-
-        if (event.target.closest('[data-sim-reset]')) {
-            resetSim();
-            return;
-        }
-
-        const jin = event.target.closest('[data-sim-jin]');
-        if (jin && !jin.disabled) {
-            const on = jin.getAttribute('aria-pressed') !== 'true';
-            jin.setAttribute('aria-pressed', String(on));
-            $$('.studio-sim__branch.is-cut').forEach((branch) => branch.classList.toggle('is-jin', on));
-            return;
-        }
-
-        const save = event.target.closest('[data-sim-save]');
-        if (save && !save.disabled) {
-            const cuts = cutIds();
-            const body = new FormData();
-            body.set('title', K.t('studio.sim.plan_title', { branches: cuts.join(', ') }));
-            body.set('note', K.t('studio.sim.plan_note', { foliage: shown.foliage, shift: shiftText(shown.shift) }));
-            body.set('type', 'shape');
-            body.set('date', new Date().toLocaleDateString('sv-SE'));
-            save.disabled = true;
-            const result = await K.request('/schedule/tasks', { method: 'POST', body });
-            save.disabled = cutIds().length === 0;
-            if (result.ok) {
-                confirmSave($('.ms', save));
-            }
-            K.toast(result.ok ? K.t('studio.sim.saved') : (result.data.message ?? K.t('studio.sim.save_failed')), result.ok ? 'success' : 'error');
-        }
-    });
-
-    doc.addEventListener('keydown', (event) => {
-        const marker = event.target.closest?.('[data-branch-toggle]');
-        if (marker && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault();
-            toggleBranch(marker);
         }
     });
 })();

@@ -184,13 +184,15 @@ Kryteria akceptacji:
 
 Wymagania: FR-13.
 
-### US-18 Próbne cięcie
-Jako hodowca chcę zaznaczyć gałęzie do usunięcia na rysunku, aby przed cięciem zobaczyć, ile ulistnienia zostanie i jak przesunie się środek masy korony.
+### US-18 Formowanie modelu własnego drzewka
+Jako hodowca chcę formować model mojego drzewka zbudowany z jego zdjęcia, aby zobaczyć skutek cięcia i drutowania, zanim dotknę rośliny.
 
 Kryteria akceptacji:
-- Gałęzie zaznacza się myszą lub klawiaturą (Tab, Enter).
-- Wynik pokazuje procent ulistnienia, przesunięcie środka masy i wskazówkę; usunięcie ponad 1/3 ulistnienia daje ostrzeżenie.
-- Plan cięcia można dodać do harmonogramu na dziś.
+- Wybieram drzewko z kolekcji i zdjęcie; model ma pień, gałęzie, kolory i donicę ze zdjęcia, a źle odczytane punkty mogę przesunąć.
+- Gałęzie i pień wyginam przeciąganiem, suwakami albo strzałkami; gałąź mogę skrócić, prześwietlić, usunąć lub zamienić w jin, a każdą zmianę cofnąć.
+- Widzę wskazówki z uzasadnieniem i dobrym miesiącem; każdą mogę zastosować na modelu.
+- Usunięcie ponad 1/3 ulistnienia daje ostrzeżenie.
+- Model jest zapisany przy kolejnej wizycie, a plan dodaję do harmonogramu jednym przyciskiem.
 
 Wymagania: FR-14.
 

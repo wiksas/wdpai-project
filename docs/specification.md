@@ -40,7 +40,7 @@ Poza zakresem: płatności, sklep, prawdziwe czujniki i urządzenia, diagnoza ch
 | FR-11 | Zdjęcia okazu: JPEG, PNG lub WebP, do 2 MB i 6000 px, maksymalnie 60 na konto; usuwanie; dostęp tylko dla właściciela przez `GET /media/{name}`. |
 | FR-12 | Studio: pięć stylów klasycznych z rysunkiem i opisem (`?style=`), kalendarz zabiegów dla czterech gatunków (`?species=`) z bieżącym miesiącem i wskazówką sezonową, druk kalendarza. |
 | FR-13 | Studio: kalkulator grubości drutu (aluminium 1/3, miedź 1/4 średnicy gałęzi) i wzorzec kąta owijania (zakres 15–75°, poprawny 30–55°). |
-| FR-14 | Studio: próbne cięcie czterech gałęzi na rysunku; wynik: procent ulistnienia i przesunięcie środka masy korony; ostrzeżenie powyżej 1/3 usuniętego ulistnienia; zapis planu jako zabieg w harmonogramie. |
+| FR-14 | Studio, warsztat: wybór okazu z kolekcji (`?tree=`) i zdjęcia; przeglądarka odczytuje ze zdjęcia pień, skupiska ulistnienia, donicę i kolory, użytkownik może poprawić punkty; model 3D (WebGL 2) można obracać i formować: wyginanie gałęzi i pnia, skracanie, prześwietlanie, usuwanie, jin, pochylenie, cofanie. Wskazówki liczone z geometrii modelu, stylu i kalendarza gatunku; ostrzeżenie powyżej 1/3 usuniętego ulistnienia. Model zapisuje się na koncie, a kroki planu trafiają do harmonogramu w najbliższym dobrym miesiącu gatunku. |
 | FR-15 | Klinika: skan zdjęcia (analiza barwy w przeglądarce, część drzewa: liście, kora, korzenie, drutowanie), historia ostatnich 30 skanów (starsze są usuwane), filtr archiwum (`?species=`). |
 | FR-16 | Klinika: konsultant odpowiadający z bazy wiedzy po słowach kluczowych (pytanie 3–300 znaków); dodanie protokołu ratunkowego (3 kroki) do harmonogramu. |
 | FR-17 | Harmonogram: tydzień dla dowolnej daty (`?date=YYYY-MM-DD`), zadania z reguł i własne, odhaczanie, własne zabiegi (nazwa 3–80, opis do 240 znaków, rodzaj `water`/`shape`/`care`, do 100 na konto), usuwanie własnych, pora sekki i okna sezonowe. |
@@ -126,7 +126,8 @@ Schemat i migracje: `docker/db/01-schema.sql`, `02-login-format.sql`, `03-email-
 | POST | `/collection/{id}/photos/delete` | zalogowany | Usunięcie zdjęcia |
 | POST | `/journal` | zalogowany | Wpis w dzienniku |
 | GET | `/media/{name}` | właściciel | Plik zdjęcia |
-| GET | `/studio` | zalogowany | Studio (`style`, `species`) |
+| GET | `/studio` | zalogowany | Studio (`tree`, `style`, `species`) |
+| POST | `/studio/trees/{id}/model`, `/studio/trees/{id}/plan` | właściciel okazu | Zapis modelu (JSON), kroki planu do harmonogramu |
 | GET | `/clinic` | zalogowany | Klinika (`species`) |
 | POST | `/clinic/scans`, `/clinic/ask`, `/clinic/protocol` | zalogowany | Skan, pytanie, protokół do harmonogramu |
 | GET | `/schedule` | zalogowany | Harmonogram (`date`) |

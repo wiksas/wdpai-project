@@ -259,7 +259,7 @@ final class CollectionService
             if (!$custom) {
                 $state['removedTrees'][] = $treeId;
             }
-            unset($state['care'][(string) $treeId]);
+            unset($state['care'][(string) $treeId], $state['studioModels'][(string) $treeId]);
             $state['photos'] = array_values(array_filter($state['photos'], static fn (array $photo): bool => (int) ($photo['treeId'] ?? 0) !== $treeId));
             $state['scans'] = array_values(array_filter($state['scans'], static fn (array $scan): bool => (int) ($scan['treeId'] ?? 0) !== $treeId));
 

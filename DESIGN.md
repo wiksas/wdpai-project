@@ -50,8 +50,16 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 
 - Drzewko widac zawsze, gdy jest o nim mowa: duze zdjecie najpilniejszego, galeria okazow, zdjecie przy zadaniu i miniatura przy najblizszym zabiegu. Powod: to aplikacja o drzewkach, a lista bez zdjec wygladala jak tabela.
 - W galerii okaz stoi na pasku swojej wilgotnosci jak na polce: jedna linia jest i podstawa zdjecia, i danymi.
-- Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce.
+- Droga slonca (`partials/season-arc.html.php`) to 24 pory sekki nad bonsai ze znaku marki, ze sloncem w miejscu liczonym z daty (najwyzej Geshi, najnizej Toji). Tlo `--c-sky`, slonce `--c-sun`: to trzecie miejsce na zolc slonca, obok znaku i przelacznika motywu, bo pokazuje to samo slonce. Czwarte i ostatnie to punkty pnia w Studiu.
 - Gdy nic nie czeka na zabieg, miejsce listy zajmuje zdjecie drzewka z kolekcji, codziennie innego. Spokojny dzien ma wygladac jak nagroda, nie jak brak danych.
+
+## Studio
+
+- Najpierw warsztat, potem wiedza: model wlasnego drzewka jest pod naglowkiem, a style, kalendarz i drut nizej. Powod: sama lektura byla poradnikiem, nie studiem.
+- Model stoi na tle nieba (`--c-sky`) bez ramek i siatki 3D, a kolory lisci, kory i donicy pochodza ze zdjecia, nie z palety: hodowca ma rozpoznac swoje drzewko. Male zdjecie zostaje w rogu do porownania.
+- Zmiany wygladaja jak w pracowni: wygieta galaz dostaje miedziany drut, usunieta zostawia jasny sek, jin zostaje bez kory. Dlatego nie trzeba dymkow z potwierdzeniem.
+- Punkty na pniu sa w kolorze slonca (`--c-sun`), zeby odroznic je od numerow galezi. Panel obok to jedna kolumna przedzielona liniami.
+- Na telefonie model jest przyklejony u gory, a suwaki przewijaja sie pod nim.
 
 ## Ksztalt i glebia
 

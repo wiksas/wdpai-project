@@ -81,6 +81,8 @@ Routing::get('media/{name}', 'MediaController', 'show');
 Routing::post('journal', 'CollectionController', 'journal');
 
 Routing::get('studio', 'StudioController', 'index');
+Routing::post('studio/trees/{id}/model', 'StudioController', 'save');
+Routing::post('studio/trees/{id}/plan', 'StudioController', 'plan');
 Routing::get('clinic', 'ClinicController', 'index');
 Routing::post('clinic/analyze', 'ClinicController', 'analyze');
 Routing::post('clinic/scans', 'ClinicController', 'scan');

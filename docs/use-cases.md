@@ -23,7 +23,7 @@ flowchart LR
         UC08[UC-08 Zabieg na okazie]
         UC09[UC-09 Zdjęcie okazu]
         UC10[UC-10 Wpis w dzienniku]
-        UC11[UC-11 Próbne cięcie i plan]
+        UC11[UC-11 Formowanie modelu i plan]
         UC12[UC-12 Skan zdjęcia w Klinice]
         UC13[UC-13 Pytanie do konsultanta]
         UC14[UC-14 Zarządzanie harmonogramem]
@@ -225,7 +225,7 @@ Przebieg główny:
 Scenariusze alternatywne:
 - 2a. Za krótki lub za długi wpis: komunikat błędu (422).
 
-## UC-11 Próbne cięcie i plan w harmonogramie
+## UC-11 Formowanie modelu drzewka i plan w harmonogramie
 
 | | |
 | --- | --- |
@@ -233,16 +233,19 @@ Scenariusze alternatywne:
 | Historyjki | US-15–US-18 |
 
 Przebieg główny:
-1. Hodowca otwiera `/studio` i wybiera styl oraz gatunek.
-2. W sekcji „Próbne cięcie” zaznacza gałęzie do usunięcia (myszą lub klawiszem Enter).
-3. Przeglądarka przelicza pozostałe ulistnienie i przesunięcie środka masy korony oraz pokazuje wskazówkę.
-4. Hodowca wybiera „Dodaj plan cięcia do harmonogramu”.
-5. System zapisuje zabieg typu „cięcie i formowanie” na dziś i pokazuje komunikat.
+1. Hodowca otwiera `/studio` i wybiera drzewko z kolekcji.
+2. Przeglądarka odczytuje ze zdjęcia pień, skupiska ulistnienia, donicę i kolory, po czym pokazuje model 3D.
+3. Hodowca wygina, skraca lub usuwa gałęzie; system przelicza ulistnienie, środek korony, wskazówki i plan oraz zapisuje model.
+4. Hodowca wybiera „Dodaj plan do harmonogramu”.
+5. System zapisuje kroki jako zabiegi „cięcie i formowanie” okazu, każdy w najbliższym dobrym miesiącu gatunku.
 
 Scenariusze alternatywne:
+- 1a. Kolekcja jest pusta: prośba o dodanie drzewka.
+- 2a. Zdjęcie jest nieczytelne: otwiera się edytor, w którym hodowca przesuwa punkty na drzewko.
+- 2b. Brak WebGL 2 lub JavaScriptu: komunikat; style, kalendarz i drutowanie działają.
 - 3a. Usunięto ponad 1/3 ulistnienia: ostrzeżenie o rozłożeniu cięć na dwa sezony.
-- 4a. Brak zaznaczonych gałęzi: przycisk nieaktywny.
-- 5a. Limit 100 własnych zabiegów: komunikat błędu.
+- 5a. Kroki są już w harmonogramie: komunikat bez powielania zadań.
+- 5b. Limit 100 własnych zabiegów: komunikat błędu.
 
 ## UC-12 Skan zdjęcia w Klinice
 
