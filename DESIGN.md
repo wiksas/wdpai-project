@@ -62,6 +62,13 @@ Termin japonski obok polskiego: romaji kursywa szeryfowa + kanji w Mincho (`.ter
 - Harmonogram i historia to wiersze przedzielone liniami, bez ramek; w historii rok stoi duzy z lewej. Ramke ma tylko rok drzewka.
 - Pusta sekcja jest od razu miejscem na dzialanie (pole dodawania zdjecia), a historia wlasnego drzewka zaczyna sie od dnia, w ktorym trafilo do kolekcji.
 
+## Profil
+
+- Portret otaczaja sloje: jeden pierscien za kazdy rok z bonsai, najnowszy najgrubszy, a liczba lat stoi pod spodem. Powod: tak liczy sie wiek drzewa, wiec staz hodowcy mowi jezykiem aplikacji. Bez podanego roku slojow nie ma.
+- Sloje narastaja od srodka raz po wejsciu na strone (do 720 ms), a awatar z menu rosnie w portret. Powod: strone otwiera sie rzadko, a ruch tlumaczy, czym sa pierscienie.
+- Drzewka sa tu portretami od najstarszego, bez wilgotnosci i stanu, bo profil mowi o hodowcy, nie o zadaniach.
+- Strona mowi wprost, ze profil widzi tylko wlasciciel. Zmien ten tekst, gdy profile zacznie widziec ktos jeszcze.
+
 ## Klinika
 
 - Skaner ma obok siebie kadr, a nie pusta liste: jedno zdjecie klonu (`exam-maple.webp`), po ktorym obiektyw przejezdza (700 ms) do wybranej czesci: liscie, kora, podloze; drut ma osobne zdjecie. Narozniki celownika mowia, ze tak ma wygladac zdjecie do skanera, a pod kadrem sa objawy i ich znaczenie. Powod: prawa strona ma pomagac takze komus, kto nie ma jeszcze zadnego skanu. Dziala samym CSS (`:has()`).

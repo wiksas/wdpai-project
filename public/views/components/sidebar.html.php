@@ -52,7 +52,7 @@ if (($currentUser['role'] ?? null) === 'admin') {
 
     <div class="app-sidebar__footer">
         <div class="app-user">
-            <span class="avatar" aria-hidden="true"><?= htmlspecialchars((string) $currentUser['initials'], ENT_QUOTES, 'UTF-8') ?></span>
+            <?php include __DIR__ . '/avatar.html.php'; ?>
             <span>
                 <span class="app-user__name"><?= htmlspecialchars((string) $currentUser['name'], ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="app-user__plan"><?= htmlspecialchars((string) $currentUser['label'], ENT_QUOTES, 'UTF-8') ?></span>

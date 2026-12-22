@@ -16,7 +16,7 @@ final class UserRepository
 {
     private const UNIQUE_VIOLATION = '23505';
 
-    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at, language';
+    private const COLUMNS = 'id, login, email, name, password_hash, role, level, email_verified_at, blocked_at, language, location, bio, bonsai_since, avatar';
 
     public function __construct(private readonly PDO $db)
     {
@@ -79,11 +79,7 @@ final class UserRepository
             $statement->execute(['login' => $login, 'email' => $email, 'name' => $name, 'hash' => $passwordHash, 'level' => $level, 'language' => $language]);
             $id = (int) $statement->fetchColumn();
 
-            $insertSpecies = $this->db->prepare('INSERT INTO user_species (user_id, species) VALUES (:id, :species)');
-            foreach (array_unique($species) as $item) {
-                $insertSpecies->execute(['id' => $id, 'species' => $item]);
-            }
-
+            $this->insertSpecies($id, $species);
             $this->db->commit();
         } catch (PDOException $exception) {
             $this->db->rollBack();
@@ -96,6 +92,50 @@ final class UserRepository
         }
 
         return $this->findById($id) ?? throw new \LogicException('Konto ' . $id . ' zniknęło tuż po zapisie.');
+    }
+
+    /**
+     * Zapisuje profil i zastępuje listę gatunków w jednej transakcji.
+     *
+     * @param array{name: string, location: string, bio: string, bonsaiSince: ?int, level: string, species: list<string>} $data
+     */
+    public function updateProfile(int $id, array $data, ?string $avatar): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $statement = $this->db->prepare(
+                'UPDATE users SET name = :name, location = :location, bio = :bio, bonsai_since = :since, level = :level, avatar = :avatar WHERE id = :id',
+            );
+            $statement->execute([
+                'id' => $id,
+                'name' => $data['name'],
+                'location' => $data['location'],
+                'bio' => $data['bio'],
+                'since' => $data['bonsaiSince'],
+                'level' => $data['level'],
+                'avatar' => $avatar,
+            ]);
+
+            $this->db->prepare('DELETE FROM user_species WHERE user_id = :id')->execute(['id' => $id]);
+            $this->insertSpecies($id, $data['species']);
+            $this->db->commit();
+        } catch (PDOException $exception) {
+            $this->db->rollBack();
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param list<string> $species
+     */
+    private function insertSpecies(int $id, array $species): void
+    {
+        $statement = $this->db->prepare('INSERT INTO user_species (user_id, species) VALUES (:id, :species)');
+        foreach (array_unique($species) as $item) {
+            $statement->execute(['id' => $id, 'species' => $item]);
+        }
     }
 
     /** Po udanym logowaniu: czas logowania i (opcjonalnie) hash przeliczony silniejszym algorytmem. */

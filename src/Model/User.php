@@ -16,7 +16,9 @@ final class User
     public const ROLE_USER = 'user';
     public const ROLE_ADMIN = 'admin';
 
-    private const LEVELS = ['beginner', 'enthusiast', 'master'];
+    public const LEVELS = ['beginner', 'enthusiast', 'master'];
+    /** Gatunki do wyboru przy rejestracji i w profilu (ograniczenie CHECK w `user_species`). */
+    public const SPECIES = ['pinus', 'acer', 'juniperus', 'ficus', 'ulmus'];
 
     /**
      * @param list<string> $species
@@ -34,6 +36,11 @@ final class User
         public readonly array $species,
         /** Język e-maili (`users.language`); interfejs czyta język z ciasteczka. */
         public readonly string $language,
+        public readonly string $location,
+        public readonly string $bio,
+        public readonly ?int $bonsaiSince,
+        /** Nazwa pliku w katalogu zdjęć konta. */
+        public readonly ?string $avatar,
     ) {
     }
 
@@ -55,12 +62,22 @@ final class User
             blocked: $row['blocked_at'] !== null,
             species: $species,
             language: (string) $row['language'],
+            location: (string) $row['location'],
+            bio: (string) $row['bio'],
+            bonsaiSince: $row['bonsai_since'] !== null ? (int) $row['bonsai_since'] : null,
+            avatar: $row['avatar'],
         );
     }
 
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /** Pełne lata z bonsai (0 w pierwszym roku) albo null, gdy rok nie jest podany. */
+    public function yearsWithBonsai(int $currentYear): ?int
+    {
+        return $this->bonsaiSince === null ? null : max(0, $currentYear - $this->bonsaiSince);
     }
 
     /** Do dwóch pierwszych liter imienia i nazwiska (awatar), „?” dla pustego imienia. */
@@ -88,7 +105,7 @@ final class User
     /**
      * Dane bezpieczne dla widoków (`$currentUser`): bez hasha hasła.
      *
-     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string, isAdmin: bool}
+     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, avatar: ?string, label: string, isAdmin: bool} `avatar` to adres zdjęcia
      */
     public function toView(?Translator $translator = null): array
     {
@@ -99,6 +116,7 @@ final class User
             'email' => $this->email,
             'role' => $this->role,
             'initials' => $this->initials(),
+            'avatar' => $this->avatar !== null ? '/media/' . $this->avatar : null,
             'label' => $this->label($translator),
             'isAdmin' => $this->isAdmin(),
         ];

@@ -73,6 +73,7 @@ return [
         'userMenu' => [
             'trigger' => 'Account menu: {name}',
             'login' => 'Login: {login}',
+            'profile' => 'Profile',
             'admin' => 'Administration',
             'logout' => 'Log out',
         ],

@@ -27,6 +27,10 @@ final class UserTest extends TestCase
             'email_verified_at' => '2026-05-04 10:00:00',
             'blocked_at' => null,
             'language' => 'en',
+            'location' => 'Kraków',
+            'bio' => '',
+            'bonsai_since' => '2018',
+            'avatar' => null,
         ], ['Klon palmowy', 'Sosna drobnokwiatowa']);
     }
 
@@ -50,6 +54,19 @@ final class UserTest extends TestCase
 
         $this->assertFalse($user->verified);
         $this->assertTrue($user->blocked);
+    }
+
+    public function testYearsWithBonsai(): void
+    {
+        $this->assertSame(8, self::user()->yearsWithBonsai(2026));
+        $this->assertSame(0, self::user(['bonsai_since' => 2026])->yearsWithBonsai(2026));
+        $this->assertNull(self::user(['bonsai_since' => null])->yearsWithBonsai(2026));
+    }
+
+    public function testToViewGivesAvatarAddress(): void
+    {
+        $this->assertNull(self::user()->toView()['avatar']);
+        $this->assertSame('/media/abc.jpg', self::user(['avatar' => 'abc.jpg'])->toView()['avatar']);
     }
 
     public function testIsAdminOnlyForAdminRole(): void

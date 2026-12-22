@@ -1171,7 +1171,8 @@ input[type="range"],
     flex-shrink: 0;
     width: 40px;
     height: 40px;
-    border-radius: var(--radius-md);
+    overflow: hidden;
+    border-radius: var(--radius-full);
     background-color: var(--c-primary-container);
     color: var(--c-on-primary-container);
     font-size: 14px;
@@ -1202,6 +1203,12 @@ input[type="range"],
     box-shadow: inset 0 0 0 1px var(--c-outline-variant);
 }
 
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .site-header__auth .btn--primary {
     inline-size: 8.75rem;
 }
@@ -1223,6 +1230,10 @@ input[type="range"],
 
 .user-menu__trigger::-webkit-details-marker {
     display: none;
+}
+
+.user-menu--avatar .user-menu__trigger {
+    border-radius: var(--radius-full);
 }
 
 .user-menu--chip .user-menu__trigger {
@@ -2957,8 +2968,18 @@ html:not(.js) .toast {
         animation-timing-function: var(--ease-in-out);
     }
 
+    /* Awatar z menu konta rośnie w portret na profilu, a portret przechodzi w ramkę zdjęcia w edycji. */
+    ::view-transition-group(vt-avatar) {
+        overflow: clip;
+        border-radius: 50%;
+        animation-duration: 300ms;
+        animation-timing-function: var(--ease-in-out);
+    }
+
     ::view-transition-old(vt-photo),
-    ::view-transition-new(vt-photo) {
+    ::view-transition-new(vt-photo),
+    ::view-transition-old(vt-avatar),
+    ::view-transition-new(vt-avatar) {
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -2967,6 +2988,7 @@ html:not(.js) .toast {
 
     /* Bez pary na drugiej stronie (np. miniatura poza ekranem) element przechodzi razem z treścią. */
     ::view-transition-old(vt-photo):only-child,
+    ::view-transition-old(vt-avatar):only-child,
     ::view-transition-old(vt-nav):only-child {
         animation: vt-out 100ms var(--ease-out) both;
     }

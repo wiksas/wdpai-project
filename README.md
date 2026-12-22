@@ -73,6 +73,10 @@ erDiagram
         varchar role "user | admin"
         varchar level
         varchar language "pl | en"
+        varchar location
+        varchar bio
+        smallint bonsai_since
+        varchar avatar
         timestamptz email_verified_at
         timestamptz blocked_at
         timestamptz last_login_at
@@ -164,6 +168,7 @@ Router (`src/Routing.php`) rozróżnia metodę HTTP i dopasowuje wzorce z parame
 | Rejestracja | `/register` | gość | Założenie konta hodowcy (walidacja, hasło hashowane); konto aktywuje link wysłany e-mailem |
 | Potwierdzenie e-maila | `/verify-email` | wszyscy | „Sprawdź skrzynkę” po rejestracji, obsługa linku aktywacyjnego (24 h, jednorazowy), ponowna wysyłka (raz na minutę) |
 | Wylogowanie | `POST /logout` | zalogowany | Menu konta w nagłówku; niszczy sesję i wygasza ciasteczko `KOMOREBI_SID` |
+| Profil | `/profile`, `/profile/edit` | zalogowany | Portret ze słojami za lata z bonsai, skąd jest hodowca, opis, doświadczenie, gatunki i drzewka od najstarszego; edycja z podglądem zdjęcia. Widzi go tylko właściciel. Login, e-mail i hasło nie są tu zmieniane |
 | Administracja | `/admin/users` | rola `admin` | Lista kont (`?q=` szukanie po loginie, imieniu i e-mailu, `?role=`), liczba drzewek i czujników z widoku `user_overview`, zmiana roli, blokada i odblokowanie, usuwanie konta z jego zdjęciami, dziennik ostatnich 20 zmian. Użytkownik bez roli dostaje 403, gość 401 lub przekierowanie na logowanie |
 | Moja Kolekcja | `/collection` | zalogowany | Panel kolekcji: filtry (iglaste/liściaste/do podlania) i wyszukiwarka na żywo, podlewanie, dziennik obserwacji, nadchodzące zabiegi, przycisk „Dodaj drzewko” (maks. 12 okazów) |
 | Nowe drzewko | `/collection/new` | zalogowany | Formularz własnego okazu: nazwa, gatunek, rodzaj, styl, wiek, donica i opcjonalne zdjęcie; błędy przy polach, działa bez JS |
@@ -268,6 +273,7 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/11-cron.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/12-sensor-readings-key.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/13-user-language.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/db/14-user-profile.sql
 ```
 
 `02-login-format.sql` nadaje kontom założonym przed dodaniem pola „Login” login z części adresu e-mail przed `@` (przy kolizji z numerem na końcu) i dodaje regułę formatu loginu. `03-email-verification.sql` dodaje potwierdzanie adresu e-mail; istniejące wtedy konta uznaje za potwierdzone. `04-user-state.sql` tworzy tabelę `user_state`: cały stan konta (własne drzewka, zabiegi, skany, zdjęcia, dziennik, rozmowa z konsultantem) leży w bazie, więc przetrwa restart kontenerów. `05-sensors.sql` tworzy tabele `sensors` i `sensor_readings` (czujniki wilgotności i ich odczyty). Aplikacja sama zakłada tabele z migracji 04 i 05 oraz importuje stare pliki `storage/state/user-{id}.json` przy pierwszym użyciu konta. Zdjęcia zostają w `storage/uploads/`. Wolumen `pg-data` znika dopiero po `docker compose down -v`.

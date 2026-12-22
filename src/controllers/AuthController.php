@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Model\User;
 use App\Repository\Database;
 use App\Repository\DuplicateUserException;
 use App\Repository\LoginAttemptRepository;
@@ -15,9 +16,6 @@ use App\Service\Translator;
 
 class AuthController extends AppController
 {
-    private const LEVELS = ['beginner', 'enthusiast', 'master'];
-    private const SPECIES = ['pinus', 'acer', 'juniperus', 'ficus', 'ulmus'];
-
     // Obsługa trasy: GET /login (opcjonalnie ?login=…: wpisany login po potwierdzeniu adresu e-mail;
     // ?next=…: strona, na którą wrócić po zalogowaniu)
     public function login(): void
@@ -114,7 +112,7 @@ class AuthController extends AppController
         $password = (string) ($_POST['password'] ?? '');
         $passwordRepeat = (string) ($_POST['password_repeat'] ?? '');
         $level = (string) ($_POST['experience'] ?? '');
-        $species = array_values(array_intersect(self::SPECIES, (array) ($_POST['species'] ?? [])));
+        $species = array_values(array_intersect(User::SPECIES, (array) ($_POST['species'] ?? [])));
         $termsAccepted = ($_POST['terms'] ?? '') === '1';
 
         $errors = [];
@@ -140,7 +138,7 @@ class AuthController extends AppController
             $errors['password_repeat'] = $this->t('validation.passwordRepeat');
         }
 
-        if (!in_array($level, self::LEVELS, true)) {
+        if (!in_array($level, User::LEVELS, true)) {
             $level = 'beginner';
         }
 

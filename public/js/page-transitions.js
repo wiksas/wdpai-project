@@ -36,7 +36,12 @@
         clicked = event.target.closest?.('a')?.closest('[data-tree], a') ?? null;
     });
 
+    const PROFILE = 'profile';
+
     function photoKey(path) {
+        if (/^\/profile(?:\/edit)?$/.test(path)) {
+            return PROFILE;
+        }
         const [, tree, scan] = path.match(/^\/collection\/(\d+)(?:\/edit)?$|^\/clinic\/scans\/([0-9a-f]+)$/) ?? [];
         return tree ? `tree-${tree}` : (scan ? `scan-${scan}` : null);
     }
@@ -48,6 +53,9 @@
             return target;
         }
         const source = photoKey(from);
+        if (source === PROFILE) {
+            return null;
+        }
         const list = source?.startsWith('tree') ? '/collection' : '/clinic';
         return source && to === list ? source : null;
     }
@@ -64,8 +72,17 @@
         return photos.find((element) => clicked?.contains(element)) ?? photos[0];
     }
 
-    function namePhoto(element, transition) {
-        element.style.viewTransitionName = 'vt-photo';
+    /** Zdjęcie na stronie, z której się wychodzi. Na profil wchodzi się z menu konta, więc rośnie jego awatar. */
+    function leavingPhoto(key) {
+        if (key === PROFILE && photoKey(location.pathname) !== PROFILE) {
+            return doc.querySelector('.user-menu__trigger .avatar:has(img)');
+        }
+        // Nowe drzewko nie ma jeszcze numeru: jego zdjęcie to podgląd w formularzu.
+        return findPhoto(location.pathname === '/collection/new' ? 'tree-new' : key);
+    }
+
+    function namePhoto(element, transition, key) {
+        element.style.viewTransitionName = key === PROFILE ? 'vt-avatar' : 'vt-photo';
         transition.finished.finally(() => {
             element.style.viewTransitionName = '';
         });
@@ -129,10 +146,9 @@
 
         const to = new URL(target).pathname;
         const key = sharedPhoto(location.pathname, to);
-        // Nowe drzewko nie ma jeszcze numeru: jego zdjęcie to podgląd w formularzu.
-        const photo = key && findPhoto(location.pathname === '/collection/new' ? 'tree-new' : key);
+        const photo = key && leavingPhoto(key);
         if (photo) {
-            namePhoto(photo, event.viewTransition);
+            namePhoto(photo, event.viewTransition, key);
             store(PHOTO_KEY, key);
         }
     });
@@ -165,7 +181,7 @@
 
         const photo = key && findPhoto(key);
         if (photo) {
-            namePhoto(photo, transition);
+            namePhoto(photo, transition, key);
             transition.types?.add('photo');
             return;
         }

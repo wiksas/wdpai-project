@@ -9,7 +9,7 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
 ?>
 <details class="user-menu user-menu--<?= $escape($userMenuTrigger) ?>">
     <summary class="user-menu__trigger" aria-label="<?= $t('chrome.userMenu.trigger', ['name' => $currentUser['name']]) ?>">
-        <span class="avatar" aria-hidden="true"><?= $escape($currentUser['initials']) ?></span>
+        <?php include __DIR__ . '/avatar.html.php'; ?>
         <?php if ($userMenuTrigger === 'chip'): ?>
             <span class="user-chip__text">
                 <span class="user-chip__name"><?= $escape($currentUser['name']) ?></span>
@@ -24,6 +24,10 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
             <p class="user-menu__email"><?= $t('chrome.userMenu.login', ['login' => $currentUser['login']]) ?></p>
             <p class="user-menu__email"><?= $escape($currentUser['email']) ?></p>
         </div>
+        <a href="/profile" class="user-menu__item">
+            <span class="ms" aria-hidden="true">person</span>
+            <?= $t('chrome.userMenu.profile') ?>
+        </a>
         <a href="/collection" class="user-menu__item">
             <span class="ms" aria-hidden="true">potted_plant</span>
             <?= $t('chrome.nav.collection') ?>

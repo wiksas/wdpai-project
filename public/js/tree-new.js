@@ -1,5 +1,5 @@
 /**
- * Formularz drzewka: podgląd wybranego lub upuszczonego zdjęcia i zmniejszenie go przed wysłaniem (limit 2 MB),
+ * Formularz drzewka i edycja profilu: podgląd wybranego lub upuszczonego zdjęcia i zmniejszenie go przed wysłaniem (limit 2 MB),
  * stan wysyłania oraz stanowisko z lokalizacji urządzenia (zaokrąglone do 3 miejsc, ok. 100 m, żeby nie zapisywać
  * dokładnego adresu).
  * Bez JS formularz działa tak samo: duże zdjęcie odrzuci serwer, a współrzędne wpisuje się ręcznie.
@@ -60,7 +60,7 @@
             return;
         }
 
-        const blob = await K.resizeImage(file);
+        const blob = await K.resizeImage(file, Number(input.dataset.maxSide) || undefined);
         if (run !== attempt) {
             return;
         }

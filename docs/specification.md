@@ -91,6 +91,10 @@ erDiagram
         timestamptz last_login_at
         timestamptz email_verified_at "NULL = niepotwierdzony"
         varchar language "język e-maili: pl | en"
+        varchar location "skąd, opcjonalnie"
+        varchar bio "opis, do 300 znaków"
+        smallint bonsai_since "rok, opcjonalnie"
+        varchar avatar "plik w storage/uploads"
     }
     user_species {
         int user_id FK
@@ -130,6 +134,8 @@ Schemat i migracje: `docker/db/01-schema.sql`, `02-login-format.sql`, `03-email-
 | POST | `/logout` | zalogowany | Wylogowanie |
 | GET | `/verify-email` | wszyscy | „Sprawdź skrzynkę” lub obsługa `?token=` |
 | POST | `/verify-email/resend` | wszyscy | Ponowna wysyłka linku (`identifier`) |
+| GET | `/profile` | zalogowany | Własny profil |
+| GET, POST | `/profile/edit` | zalogowany | Edycja profilu (multipart: `name`, `location`, `since`, `bio`, `level`, `species[]`, `photo`, `remove_photo`) |
 | GET | `/collection` | zalogowany | Kolekcja (`category`, `status`, `q`) |
 | GET | `/collection/{id}` | zalogowany | Karta okazu |
 | POST | `/collection/{id}/care` | zalogowany | Podlanie lub korekta drutu (`type`) |

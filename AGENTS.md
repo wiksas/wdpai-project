@@ -12,6 +12,7 @@ Aktualnie aplikacja obsluguje:
 - logowanie, rejestracje i wylogowanie pod `/login`, `/register` i `/logout` (konta demonstracyjne `admin` / `admin` z rola `admin` i `hodowca` / `hodowca` z rola `user`),
 - panel administratora pod `/admin/users` (tylko rola `admin`): lista kont z wyszukiwaniem, zmiana roli, blokada i usuwanie konta, dziennik zmian (`admin_actions`),
 - po zalogowaniu: panel kolekcji pod `/collection`, formularz wlasnego drzewka pod `/collection/new`, karte okazu pod `/collection/{id}` i edycje wlasnego okazu pod `/collection/{id}/edit` (przykladowe okazy 1-4 z `App\Repository\DemoTreeRepository`, wlasne w tabeli `trees` przez `TreeRepository`, ukryte przykladowe w stanie uzytkownika: `removedTrees`; `CollectionService::add()`/`update()`/`remove()`, limit `CAPACITY`), studio formowania z modelem 3D drzewka ze zdjecia pod `/studio`, klinike pod `/clinic` i harmonogram pod `/schedule`; gosc jest przekierowywany na `/login`,
+- profil hodowcy pod `/profile` i jego edycja pod `/profile/edit` (`ProfileController`, walidacja `App\Service\ProfileInput`, kolumny `location`, `bio`, `bonsai_since`, `avatar` w `users` z `docker/db/14-user-profile.sql`); widzi go tylko wlasciciel, a awatar w menu wstawia `components/avatar.html.php`,
 - motyw jasny/ciemny (przelacznik w naglowku i pasku gornym, `POST /theme`),
 - odpowiedz 404 dla nieznanych tras i nieistniejacych okazow,
 - pliki dla robotow `/robots.txt` i `/sitemap.xml` (`SeoController`, adresy z `APP_URL`) oraz sekcje „Pytania” (`/#pytania`) na stronie glownej z danymi strukturalnymi.

@@ -48,7 +48,7 @@ final class AuthService
      * Rolę i blokadę czytamy z bazy przy każdym żądaniu: sesja trzyma tylko id konta.
      * Wygasłe logowanie (bezczynność, limit całkowity) oraz konto zablokowane lub usunięte kończą sesję.
      *
-     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, label: string, isAdmin: bool}|null
+     * @return array{id: int, name: string, login: string, email: string, role: string, initials: string, avatar: ?string, label: string, isAdmin: bool}|null
      */
     public function currentUser(): ?array
     {

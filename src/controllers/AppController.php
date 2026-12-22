@@ -52,7 +52,7 @@ class AppController
     }
 
     // Nie `users()`: tak nazywa się akcja AdminController (GET /admin/users).
-    private function userRepository(): UserRepository
+    protected function userRepository(): UserRepository
     {
         return $this->users ??= new UserRepository(Database::connection());
     }

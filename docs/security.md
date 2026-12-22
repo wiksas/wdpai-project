@@ -34,7 +34,7 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** w panelu administratora wpisz w wyszukiwarkę `' OR 1=1 --` albo `%`: lista pokazuje „Żadne konto nie pasuje”, zapytanie nie zmienia znaczenia. `curl -s -b cj.txt "http://localhost:8080/api/collection?q=%27%20OR%201%3D1--" -H "X-Requested-With: fetch"` zwraca pustą listę.
 
 ### 3. Walidacja wejścia po stronie serwera
-- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 15, e-mail `FILTER_VALIDATE_EMAIL` l. 65), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 128, hasło 8-128 znaków l. 137), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
+- **Kod:** `src/Service/RegistrationRules.php` (`LOGIN_PATTERN` l. 15, e-mail `FILTER_VALIDATE_EMAIL` l. 65), `src/controllers/AuthController.php::store()` (imię 2-60 znaków l. 126, hasło 8-128 znaków l. 135), identyfikatory z adresu przez `ctype_digit`/`ctype_xdigit` (np. `CollectionController::show()` l. 56), `PlantVision::cleanNote()` (limit 500 znaków), w bazie ograniczenie `users_login_format` (`docker/db/02-login-format.sql`). Walidacja w JS (`form-validation.js`) jest tylko wygodą; serwer sprawdza zawsze.
 - **Pokaz:** `curl -s -c cj2.txt http://localhost:8080/register` po token, potem POST z `login=A&email=zly&password=123`: strona wraca z listą błędów (bez JS, z wyłączoną walidacją przeglądarki).
 
 ### 4. Kodowanie wyjścia (XSS)
@@ -98,11 +98,11 @@ Zaznaczone: 25 z 25 (wszystkie wiersze, kolumny i przekątne).
 - **Pokaz:** `git check-ignore -v .env` → `.gitignore:1:.env`; `git ls-files | grep -E "^\.env$"` nic nie zwraca.
 
 ### 19. Błędy bez szczegółów dla użytkownika
-- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 111-141: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
+- **Kod:** `docker/php/security.ini` (`display_errors = Off`, `log_errors = On`), `public/index.php` l. 120-150: `PDOException` → strona 503, każdy inny wyjątek → `error_log()` i strona 500 / JSON `{"ok":false,"message":"Wystąpił błąd serwera…"}` (`AppController::serverError()`, `databaseUnavailable()`).
 - **Pokaz:** `docker compose stop db`, otwórz `/collection`: czytelna strona „Baza danych chwilowo nie odpowiada” bez stosu wywołań i SQL; szczegóły tylko w `docker compose logs php`. Potem `docker compose start db`.
 
 ### 20. Ochrona przed enumeracją kont
-- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” (klucz `auth.login.invalid` w `lang/*.php`) dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 66-68); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 95-96), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
+- **Kod:** jeden komunikat „Nieprawidłowy login lub hasło.” (klucz `auth.login.invalid` w `lang/*.php`) dla nieistniejącego konta i złego hasła (`AuthController::authenticate()` l. 64-66); `password_verify()` liczony zawsze, także na atrapie `DUMMY_HASH` (`AuthService::attempt()` l. 95-96), więc czas odpowiedzi nie zdradza konta; `LOGIN_BLOCKED`/`LOGIN_UNVERIFIED` dopiero po poprawnym haśle; 429 limitu logowania wygląda tak samo dla istniejących i nieistniejących loginów; `POST /verify-email/resend` daje tę samą odpowiedź bez względu na istnienie konta (`VerificationController::resend()` l. 51). Ograniczenie: rejestracja i `/api/register/check` z natury mówią, czy login lub e-mail są zajęte; to sprawdzanie ma limit na sesję i na IP (pole 16).
 - **Pokaz:** logowanie `nieistnieje`/`x` i `hodowca`/`x`: identyczny komunikat i zbliżony czas (`curl -w '%{time_total}'`).
 
 ### 21. Jednorazowe tokeny e-mail (SHA-256)

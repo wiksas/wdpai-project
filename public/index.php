@@ -62,6 +62,10 @@ Routing::post('logout', 'AuthController', 'logout');
 Routing::get('verify-email', 'VerificationController', 'show');
 Routing::post('verify-email/resend', 'VerificationController', 'resend');
 
+Routing::get('profile', 'ProfileController', 'show');
+Routing::get('profile/edit', 'ProfileController', 'edit');
+Routing::post('profile/edit', 'ProfileController', 'update');
+
 Routing::get('collection', 'CollectionController', 'index');
 Routing::get('collection/new', 'CollectionController', 'create');
 Routing::post('collection', 'CollectionController', 'store');
