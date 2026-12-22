@@ -308,7 +308,7 @@
         const { square, depth, tall } = potShape(pot);
         const r = pot.w / 2;
         const inside = -Math.min(pot.h * 0.1, 0.012);
-        const c = model.colors.pot;
+        const c = skin?.clay ?? model.colors.pot;
         const wall = skin?.pot
             ? [...skin.pot].reverse().map(([k, width], i) => [r * width, -pot.h * k, i === 0 ? 0.8 : 1])
             : [[r * (tall ? 0.7 : 0.82), -pot.h * 0.94, 0.85], [r * (tall ? 0.86 : 0.93), -pot.h * 0.35, 1], [r * 0.95, -pot.h * 0.16, 1]];
@@ -316,7 +316,7 @@
         mesh.loft([pot.x, pot.y, 0], [
             [r * 0.2, -pot.h, 0.5], [wall[0][0] * 0.96, -pot.h, 0.6], ...wall,
             [r * lip, -pot.h * 0.06, 1.05], [r * lip * 1.005, -pot.h * 0.015, 1.1], [r * lip * 0.99, 0, 1.1], [r * 0.94, 0, 1], [r * 0.925, inside - 0.004, 0.6],
-        ], square, depth, c, 0.25, skin ? (p) => skin.toPhoto(p[0], p[1]) : null);
+        ], square, depth, c, 0.25, skin ? (p) => skin.toPot(p[0], p[1]) : null);
         // Nóżki unoszą donicę nad blat.
         if (!tall) {
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => mesh.loft([pot.x + sx * wall[0][0] * 0.74, pot.y - pot.h, sz * wall[0][0] * depth * 0.7], [[0.0001, -0.016, 0.5], [r * 0.12, -0.016, 0.6], [r * 0.14, 0.004, 0.75]], 5, 0.6, c, 0.25));

@@ -125,6 +125,55 @@
         return { width, height, data: new Uint8Array(result.data.buffer) };
     }
 
+    /**
+     * Przednia ścianka donicy na zdjęciu. Przy ujęciu z góry nad krawędzią widać pas ziemi: jest ziarnisty,
+     * a ścianka gładka, więc ścianka zaczyna się tam, gdzie znika różnica jasności sąsiednich pikseli.
+     */
+    function potFace(at, w, h, pot) {
+        const ROUGH = 7;
+        const from = Math.max(0, Math.round((pot.x - pot.w * 0.4) * w));
+        const to = Math.min(w - 2, Math.round((pot.x + pot.w * 0.4) * w));
+        const row = (y) => {
+            const colors = [];
+            let change = 0;
+            let light = 0;
+            for (let x = from; x <= to; x++) {
+                const c = at(y * w + x);
+                colors.push(c);
+                light += lum(c);
+                change += Math.abs(lum(c) - lum(at(y * w + x + 1)));
+            }
+            const mean = light / colors.length;
+            return { rough: (100 * change) / colors.length / (mean + 25), mean, colors };
+        };
+        const first = clamp(Math.round(pot.y * h), 0, h - 2);
+        const wide = (pot.w * w) / h; // szerokość donicy w wysokościach zdjęcia
+        const last = Math.min(h - 1, Math.round((pot.y + Math.max(pot.h, wide * 0.6)) * h));
+        const rows = [];
+        for (let y = first; y <= last; y++) {
+            rows.push(row(y));
+        }
+        const smoothFrom = rows.findIndex((_, i) => i + 3 < rows.length && [0, 1, 2, 3].every((k) => rows[i + k].rough < ROUGH));
+        const box = pot.y + pot.h;
+        if (smoothFrom < 0) {
+            return { top: pot.y, bottom: box, color: null };
+        }
+
+        const top = (first + smoothFrom + (smoothFrom > 0 ? 1 : 0)) / h;
+        let bottom = box;
+        if (box - top < pot.h * 0.5) {
+            // Zaznaczony prostokąt obejmował głównie ziemię: ścianka ciągnie się niżej, do cienia albo do blatu.
+            let i = smoothFrom + 4;
+            while (i < rows.length - 1 && rows[i].rough < ROUGH && rows[i].mean > 14 && (i - smoothFrom) / h < wide * 0.32) {
+                i++;
+            }
+            bottom = Math.max((first + i) / h, top + pot.h * 0.25);
+        }
+        const middle = rows.slice(smoothFrom + Math.round((bottom - top) * h * 0.2), smoothFrom + Math.max(2, Math.round((bottom - top) * h * 0.8))).flatMap((item) => item.colors);
+
+        return { top, bottom, color: percentile(middle, 0.5) };
+    }
+
     function build(image, sketch, base) {
         const aspect = image.naturalWidth / image.naturalHeight;
         const { w, h, at } = pixels(image, MASK);
@@ -138,8 +187,9 @@
         const solid = new Uint8Array(size);
         const firm = new Uint8Array(size); // pewny przedmiot: jasna ściana między gałęziami nie może trafić na korę
         const { pot } = sketch;
+        const face = potFace(at, w, h, pot);
         // Poza drzewkiem i donicą nie ma czego mierzyć.
-        const inReach = (u, v) => (v > pot.y - 0.04 && v < pot.y + pot.h * 1.05 && Math.abs(u - pot.x) < pot.w * 0.56)
+        const inReach = (u, v) => (v > pot.y - 0.04 && v < Math.max(pot.y + pot.h * 1.05, face.bottom) && Math.abs(u - pot.x) < pot.w * 0.56)
             || sketch.pads.some((pad) => ((u - pad.x) / pad.rx) ** 2 + ((v - pad.y) / pad.ry) ** 2 < 2.4)
             || sketch.trunk.some(([x, y]) => Math.hypot(u - x, v - y) < 0.16);
         // Blade, szare piksele to tło widoczne między liśćmi.
@@ -171,7 +221,7 @@
         const leaf = smooth(greens > others * 0.5 ? green : autumn, w, h, 4);
         const leafColor = percentile(Array.from({ length: 900 }, (_, i) => Math.floor((i / 900) * size)).filter((i) => leaf[i]).map(at), 0.4) ?? base.colors.foliage[1];
 
-        // Drewno: przedmiot, nie liść, blisko linii pnia. Donica: wszystko poza liśćmi w jej prostokącie.
+        // Drewno: przedmiot, nie liść, blisko linii pnia. Donica: jej przednia ścianka, bez ziemi widocznej nad krawędzią.
         const wood = new Uint8Array(size);
         const line = Array.from({ length: 60 }, (_, i) => alongTrunk(sketch.trunk, i / 59));
         const near = (u, v, i) => {
@@ -181,7 +231,7 @@
         for (let i = 0; i < size; i++) {
             const [u, v] = [(i % w) / w, Math.floor(i / w) / h];
             if (v > pot.y) {
-                wood[i] = Math.abs(u - pot.x) < pot.w * 0.5 && v < pot.y + pot.h && !leaf[i] && !(isGreen(at(i)) && v < pot.y + pot.h * 0.2) ? 1 : 0;
+                wood[i] = Math.abs(u - pot.x) < pot.w * 0.5 && v > face.top && v < face.bottom && !leaf[i] && !(isGreen(at(i)) && v < face.top + (face.bottom - face.top) * 0.2) ? 1 : 0;
             } else if (firm[i] && !leaf[i] && !green[i]) {
                 for (let k = 0; k < 60 && !wood[i]; k++) {
                     wood[i] = near(u, v, k) ? 1 : 0;
@@ -235,7 +285,7 @@
 
         // Kształt donicy: szerokość przedmiotu w kolejnych wierszach
         const rows = [0.08, 0.25, 0.42, 0.58, 0.74, 0.9].map((t) => {
-            const y = clamp(Math.round((pot.y + pot.h * t) * h), 0, h - 1);
+            const y = clamp(Math.round((face.top + (face.bottom - face.top) * t) * h), 0, h - 1);
             const reach = (side) => {
                 let last = 0;
                 for (let s = 0; s <= 60; s++) {
@@ -254,7 +304,7 @@
         // Ziemia: pas nad krawędzią donicy mówi, czy leży tam mech, i jaki ma kolor.
         const mossy = [];
         const grit = [];
-        for (let y = Math.round((pot.y - 0.035) * h); y < (pot.y + 0.012) * h; y++) {
+        for (let y = Math.round((pot.y - 0.035) * h); y < Math.max(pot.y + 0.012, face.top - 0.006) * h; y++) {
             for (let x = Math.round((pot.x - pot.w * 0.42) * w); x < (pot.x + pot.w * 0.42) * w; x += 2) {
                 const i = y * w + x;
                 if (y >= 0 && y < h && x >= 0 && x < w && solid[i] && !leaf[i]) {
@@ -334,6 +384,12 @@
         return {
             base,
             toPhoto,
+            /** Ścianka modelu donicy pokrywa się ze ścianką na zdjęciu, a nie z całym zaznaczonym prostokątem. */
+            toPot(x, y) {
+                const t = clamp((base.pot.y - y) / base.pot.h, 0.01, 0.99);
+                return [toPhoto(x, y)[0], face.top + (face.bottom - face.top) * t];
+            },
+            clay: face.color,
             edge: [edge / (aspect * unit), edge / unit],
             card: edge,
             leaf: texture(image, fallbackColor(rgb, leaf, leafColor), smooth(leaf, w, h, 2), w, h, leafy),
