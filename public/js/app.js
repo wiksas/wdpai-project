@@ -468,10 +468,7 @@
 
     let themeSwitch = null;
 
-    /**
-     * Zmienia motyw przez View Transitions (ruch w CSS, sekcja 21): z myszą fala światła od przełącznika, na ekranie
-     * dotykowym przenikanie. Bez wsparcia i przy ograniczonym ruchu od razu.
-     */
+    /** Zmienia motyw falą światła od przełącznika (ruch w CSS); bez View Transitions i przy ograniczonym ruchu od razu. */
     function switchTheme(theme, toggle) {
         const dusk = effectiveTheme() === 'light';
         root.dataset.themeSwitch = dusk ? 'dusk' : 'dawn';
