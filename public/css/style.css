@@ -472,6 +472,7 @@ input[type="range"],
     width: 60px;
     height: 44px;
     border-radius: var(--radius-full);
+    -webkit-tap-highlight-color: transparent; /* dotyk potwierdza `:active`, a niebieski prostokąt trafiał do obrazu przejścia */
 }
 
 .theme-toggle__scene {
@@ -758,6 +759,24 @@ input[type="range"],
 .textarea {
     min-height: 104px;
     resize: vertical;
+}
+
+/* Safari na iPhonie rysuje datę i godzinę jako przycisk o własnej szerokości, który wystaje poza formularz. */
+.input:is([type="date"], [type="time"]) {
+    min-width: 0;
+    appearance: none;
+}
+
+.input::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+}
+
+/* Poniżej 16 px iPhone przybliża całą stronę po dotknięciu pola. */
+@media (pointer: coarse) {
+    .search .search__input {
+        font-size: 16px;
+    }
 }
 
 .input::placeholder,
@@ -2803,7 +2822,9 @@ html:not(.js) .toast {
 /* `app.js` ustawia `data-theme-switch` na czas zmiany: `dawn` (światło rozlewa się od przełącznika na całą stronę)
    albo `dusk` (cofa się do niego). Miękki brzeg i łagodna krzywa są celowe: przy ostrym brzegu i `--ease-in-out`
    pół ekranu bielało w jednej klatce i wyglądało to jak błąd. Paski i panel boczny należą wtedy do jednego obrazu
-   strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód. */
+   strony, a przełącznik zostaje nad nim i odgrywa zachód lub wschód.
+   Na ekranie dotykowym stary obraz tylko przenika w nowy (samo `opacity`, bez głównego wątku): maska przerysowywana
+   co klatkę na całym ekranie jest dla telefonu za droga, a cały ekran błyskał przy niej na biało. */
 html:is([data-theme-switch], [data-lang-switch]) :is(.app-sidebar, .app-topbar, .bottom-nav, .site-header, .app-nav__link, .bottom-nav__link .ms) {
     view-transition-name: none;
 }
@@ -2818,21 +2839,33 @@ html[data-theme-switch]::view-transition-new(root) {
     mix-blend-mode: normal;
 }
 
+html[data-theme-switch]::view-transition-old(root) {
+    z-index: 1;
+    animation: vt-out 480ms ease-in-out both;
+}
+
 @property --theme-r {
     syntax: "<length>";
     inherits: false;
     initial-value: 0px;
 }
 
-html[data-theme-switch="dawn"]::view-transition-new(root),
-html[data-theme-switch="dusk"]::view-transition-old(root) {
-    z-index: 1;
-    mask-image: radial-gradient(circle at var(--theme-x) var(--theme-y), #000 calc(var(--theme-r) - 280px), transparent var(--theme-r));
-    animation: theme-light 900ms cubic-bezier(0.45, 0, 0.55, 1) both;
-}
+@media (hover: hover) and (pointer: fine) {
+    html[data-theme-switch="dawn"]::view-transition-old(root) {
+        z-index: auto;
+        animation: none;
+    }
 
-html[data-theme-switch="dusk"]::view-transition-old(root) {
-    animation-direction: reverse;
+    html[data-theme-switch="dawn"]::view-transition-new(root),
+    html[data-theme-switch="dusk"]::view-transition-old(root) {
+        z-index: 1;
+        mask-image: radial-gradient(circle at var(--theme-x) var(--theme-y), #000 calc(var(--theme-r) - 280px), transparent var(--theme-r));
+        animation: theme-light 900ms cubic-bezier(0.45, 0, 0.55, 1) both;
+    }
+
+    html[data-theme-switch="dusk"]::view-transition-old(root) {
+        animation-direction: reverse;
+    }
 }
 
 @keyframes theme-light {

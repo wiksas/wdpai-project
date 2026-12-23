@@ -315,6 +315,7 @@ Jako hodowca chcę dodać własny zabieg z nazwą, opisem, godziną i rodzajem, 
 
 Kryteria akceptacji:
 - Nazwa ma 3–80 znaków, opis do 240, a rodzaj to nawadnianie, cięcie i formowanie albo pielęgnacja.
+- Zabieg można przypisać do drzewka z kolekcji, także prosto z jego karty, na dowolny dzień.
 - Konto mieści 100 własnych zabiegów, a każdy można usunąć.
 
 Wymagania: FR-17.

@@ -1,0 +1,101 @@
+/* Wybór drzewka ze zdjęcia: kafle radio w jednym przewijanym rzędzie (Klinika i dodawanie zabiegu, partials/tree-picker.html.php). */
+.tree-picker {
+    display: flex;
+    gap: 0.25rem;
+    padding: 4px;
+    margin: -4px -4px 0.5rem;
+    overscroll-behavior-x: contain; /* koniec rzędu nie cofa strony gestem przeglądarki */
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tree-pick {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 108px;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.tree-pick:hover {
+    background-color: var(--c-surface-high);
+}
+
+.tree-pick:active {
+    transform: scale(0.97);
+}
+
+.tree-pick:has(:checked) {
+    background-color: var(--c-secondary-container);
+    border-color: var(--c-secondary);
+    color: var(--c-on-secondary-container);
+}
+
+.tree-pick:has(:focus-visible) {
+    outline: 2px solid var(--c-tertiary);
+    outline-offset: 1px;
+}
+
+/* Pole wyboru leży niewidoczne na całym kaflu: klawiatura i czytnik ekranu mają zwykłe radio. */
+.tree-pick__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+.tree-pick__photo {
+    width: 94px;
+    height: 94px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+}
+
+.tree-pick__photo--none {
+    display: grid;
+    place-items: center;
+    color: var(--c-secondary);
+    background-color: var(--c-surface-container);
+}
+
+.tree-pick__photo--none .ms {
+    font-size: 36px;
+}
+
+.tree-pick__name {
+    margin-top: 0.5rem;
+    overflow: hidden;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+}
+
+.tree-pick__water {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface-variant);
+}
+
+.tree-pick__water .ms {
+    font-size: 16px;
+}
+
+.tree-pick__water.is-weak {
+    font-weight: 700;
+    color: var(--c-tertiary);
+}
+
+.tree-pick:has(:checked) .tree-pick__water {
+    color: inherit;
+}

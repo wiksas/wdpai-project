@@ -101,11 +101,13 @@ final class ScheduleService
         $today = PolishDate::today();
         $isToday = $date->format('Y-m-d') === $today->format('Y-m-d');
         $tasks = $this->generate($date, $trees, $isToday);
+        $byId = array_column($trees, null, 'id');
 
         foreach ($state['customTasks'] as $custom) {
             if (($custom['date'] ?? '') !== $date->format('Y-m-d')) {
                 continue;
             }
+            $treeId = isset($custom['treeId']) ? (int) $custom['treeId'] : null;
             $tasks[] = [
                 'key' => 'custom-' . $custom['id'],
                 'type' => in_array($custom['type'] ?? '', array_keys(self::TYPE_TONES), true) ? $custom['type'] : self::TYPE_CARE,
@@ -114,8 +116,8 @@ final class ScheduleService
                 'time' => preg_match('/^\d{2}:\d{2}$/', (string) ($custom['time'] ?? '')) === 1 ? (string) $custom['time'] : $this->t('time.all_day'),
                 'title' => (string) $custom['title'],
                 'text' => (string) ($custom['note'] ?? ''),
-                'treeId' => isset($custom['treeId']) ? (int) $custom['treeId'] : null,
-                'meta' => $this->t('rules.custom_meta'),
+                'treeId' => $treeId,
+                'meta' => isset($byId[$treeId]) ? $this->t('rules.custom_meta_tree', ['name' => $byId[$treeId]['name']]) : $this->t('rules.custom_meta'),
                 'note' => '',
                 'custom' => true,
                 'sort' => 40,
@@ -125,7 +127,6 @@ final class ScheduleService
         usort($tasks, static fn (array $a, array $b): int => [$b['urgent'], $a['sort'], $a['title']] <=> [$a['urgent'], $b['sort'], $b['title']]);
 
         $done = $state['tasksDone'];
-        $byId = array_column($trees, null, 'id');
         foreach ($tasks as &$task) {
             // Zdjęcie i wilgotność okazu; zadanie bez drzewka (albo z już usuniętym) pokazuje samą ikonę rodzaju.
             $task['image'] = $byId[$task['treeId']]['image'] ?? null;
@@ -142,21 +143,37 @@ final class ScheduleService
 
     /**
      * Zadania jednego okazu na najbliższe dni (od dziś), pogrupowane po dniach; dni bez zadań są pomijane.
+     * Za nimi (`isLater`) idą same własne zabiegi z późniejszych dni: przesadzanie zaplanowane na wiosnę też widać na karcie.
      *
      * @param array<string, mixed> $state
-     * @return list<array{date: string, label: string, isToday: bool, tasks: list<array<string, mixed>>}>
+     * @param list<array<string, mixed>>|null $trees wczytana już kolekcja
+     * @return list<array{date: string, label: string, isToday: bool, isLater: bool, tasks: list<array<string, mixed>>}>
      */
-    public function forTree(int $userId, int $treeId, array $state, int $days = 7): array
+    public function forTree(int $userId, int $treeId, array $state, int $days = 7, ?array $trees = null): array
     {
         $today = PolishDate::today();
-        $trees = $this->collection->all($userId);
+        $trees ??= $this->collection->all($userId);
         $groups = [];
 
+        $dates = [];
         for ($i = 0; $i < $days; $i++) {
-            $date = $today->add(new DateInterval('P' . $i . 'D'));
+            $dates[] = $today->add(new DateInterval('P' . $i . 'D'));
+        }
+        $weekEnd = $dates[$days - 1]->format('Y-m-d');
+        $later = [];
+        foreach ($state['customTasks'] as $custom) {
+            $date = PolishDate::parse((string) ($custom['date'] ?? ''));
+            if ($date !== null && $date->format('Y-m-d') > $weekEnd && (int) ($custom['treeId'] ?? 0) === $treeId) {
+                $later[$date->format('Y-m-d')] = $date;
+            }
+        }
+        ksort($later);
+
+        foreach ([...$dates, ...array_values($later)] as $i => $date) {
+            $isLater = $i >= $days;
             $tasks = array_values(array_filter(
                 $this->tasksFor($userId, $date, $state, $trees),
-                static fn (array $task): bool => ($task['treeId'] ?? null) === $treeId,
+                static fn (array $task): bool => ($task['treeId'] ?? null) === $treeId && (!$isLater || !empty($task['custom'])),
             ));
             if ($tasks === []) {
                 continue;
@@ -164,8 +181,14 @@ final class ScheduleService
 
             $groups[] = [
                 'date' => $date->format('Y-m-d'),
-                'label' => $i === 0 ? $this->t('day.today') : ($i === 1 ? $this->t('day.tomorrow') : PolishDate::full($date)),
+                'label' => match (true) {
+                    $i === 0 => $this->t('day.today'),
+                    $i === 1 => $this->t('day.tomorrow'),
+                    $isLater => PolishDate::dayMonthYear($date),
+                    default => PolishDate::full($date),
+                },
                 'isToday' => $i === 0,
+                'isLater' => $isLater,
                 'tasks' => $tasks,
             ];
         }

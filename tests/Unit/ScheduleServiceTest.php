@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Service\CollectionService;
+use App\Service\ScheduleService;
+use App\Support\PolishDate;
+use Tests\TestCase;
+
+final class ScheduleServiceTest extends TestCase
+{
+    /** Harmonogram bez bazy: kolekcję podajemy w parametrze, więc serwis kolekcji nie jest używany. */
+    private function schedule(): ScheduleService
+    {
+        return new ScheduleService((new \ReflectionClass(CollectionService::class))->newInstanceWithoutConstructor());
+    }
+
+    /** @return array<string, mixed> */
+    private function tree(int $id, string $name): array
+    {
+        return [
+            'id' => $id, 'name' => $name, 'commonName' => 'Klon', 'species' => 'Acer palmatum', 'category' => 'deciduous',
+            'status' => 'healthy', 'actionType' => 'water', 'ageLabel' => '10 lat', 'moisture' => 60, 'image' => '/images/' . $id . '.webp',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function task(string $id, ?int $treeId, string $date): array
+    {
+        return ['id' => $id, 'title' => 'Zabieg ' . $id, 'note' => '', 'time' => '10:00', 'type' => 'care', 'date' => $date, 'treeId' => $treeId];
+    }
+
+    public function testCustomTaskShowsPhotoAndNameOfItsTree(): void
+    {
+        $date = PolishDate::today()->modify('+3 days');
+        $state = ['customTasks' => [$this->task('a', 101, $date->format('Y-m-d')), $this->task('b', null, $date->format('Y-m-d')), $this->task('c', 999, $date->format('Y-m-d'))], 'tasksDone' => []];
+
+        $tasks = array_column($this->schedule()->tasksFor(1, $date, $state, [$this->tree(101, 'Momiji')]), null, 'key');
+
+        $this->assertSame('/images/101.webp', $tasks['custom-a']['image']);
+        $this->assertSame('Własny zabieg, Momiji', $tasks['custom-a']['meta']);
+        // Bez drzewka albo z drzewkiem spoza kolekcji: sam zabieg, bez zdjęcia.
+        $this->assertSame(null, $tasks['custom-b']['image']);
+        $this->assertSame('Własny zabieg', $tasks['custom-b']['meta']);
+        $this->assertSame('Własny zabieg', $tasks['custom-c']['meta']);
+    }
+
+    public function testForTreeAddsOnlyItsOwnLaterTasks(): void
+    {
+        $later = PolishDate::today()->modify('+40 days')->format('Y-m-d');
+        $latest = PolishDate::today()->modify('+90 days')->format('Y-m-d');
+        $state = [
+            'customTasks' => [
+                $this->task('latest', 101, $latest),
+                $this->task('later', 101, $later),
+                $this->task('other', 102, $later),
+                $this->task('none', null, $later),
+                $this->task('broken', 101, '2026-13-99'),
+                $this->task('today', 101, PolishDate::today()->format('Y-m-d')),
+            ],
+            'tasksDone' => [],
+        ];
+
+        $days = $this->schedule()->forTree(1, 101, $state, trees: [$this->tree(101, 'Momiji'), $this->tree(102, 'Matsu')]);
+        $laterDays = array_values(array_filter($days, static fn (array $day): bool => $day['isLater']));
+
+        $this->assertSame([$later, $latest], array_column($laterDays, 'date'));
+        $this->assertSame(['custom-later'], array_column($laterDays[0]['tasks'], 'key'));
+        $this->assertTrue($days[0]['isToday'] && !$days[0]['isLater']);
+        $this->assertTrue(in_array('custom-today', array_column($days[0]['tasks'], 'key'), true));
+    }
+}

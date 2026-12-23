@@ -107,6 +107,9 @@
         if (field.validity?.badInput) {
             return field.type === 'number' ? 'number' : 'bad';
         }
+        if (field.type === 'date' && field.validity?.rangeUnderflow) {
+            return 'min';
+        }
 
         const value = textOf(field);
         if (value === '') {

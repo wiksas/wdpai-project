@@ -268,7 +268,7 @@
         button.disabled = true;
         const body = new FormData();
         current.analysis.actions.forEach((step) => body.append('steps[]', step));
-        const tree = form.querySelector('[data-scan-tree]:checked');
+        const tree = form.querySelector('input[name="tree"]:checked');
         if (tree?.value) {
             body.set('tree', tree.value);
             body.set('label', tree.dataset.name);

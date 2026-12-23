@@ -324,7 +324,7 @@ Przebieg główny:
 1. Hodowca otwiera `/schedule`; system pokazuje bieżący tydzień, porę sekki, zadania na dziś i okna sezonowe.
 2. Hodowca przechodzi do innego dnia lub tygodnia (strzałki, gest, „Dziś”, parametr `?date=`).
 3. Hodowca odhacza wykonane zadanie; system zapisuje stan.
-4. Hodowca dodaje własny zabieg (nazwa, opis, godzina, rodzaj).
+4. Hodowca dodaje własny zabieg (drzewko z kolekcji, nazwa, opis, godzina, rodzaj).
 5. Hodowca usuwa własny zabieg.
 
 Scenariusze alternatywne:
@@ -434,12 +434,14 @@ Przebieg główny:
 3. System pokazuje rok drzewka: miesiące każdego zabiegu z kalendarza gatunku i wskazówkę na bieżący miesiąc.
 4. System pokazuje zadania tego drzewka na 7 dni.
 5. Hodowca odhacza zadanie; system zapisuje je też w harmonogramie (UC-14).
+6. Hodowca planuje własny zabieg na wybrany dzień; system pokazuje go na karcie i w harmonogramie.
 
 Scenariusze alternatywne:
 - 1a. Drzewko nie istnieje albo należy do kogoś innego: strona 404.
 - 3a. Gatunek nie ma własnego kalendarza: karta używa kalendarza podobnego gatunku i podaje jego nazwę.
 - 4a. Brak zadań na 7 dni: karta mówi o tym i wskazuje, skąd wziąć kroki.
 - 5a. Hodowca drukuje kartę przyciskiem w jej nagłówku.
+- 6a. Pusta nazwa albo miniony dzień: komunikat przy polu.
 
 ## UC-21 Podłączenie czujnika wilgotności
 

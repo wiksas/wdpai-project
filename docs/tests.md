@@ -29,7 +29,7 @@ PASS  ByteRangeTest::testWithoutHeaderReturnsWholeFile
 ...
 PASS  UserTest::testToViewDoesNotExposePasswordHash
 
-Testy: 59, zaliczone: 59, niezaliczone: 0, asercje: 258 (0.09 s)
+Testy: 96, zaliczone: 96, niezaliczone: 0, asercje: 410 (0.31 s)
 ```
 
 ## Struktura
@@ -59,6 +59,7 @@ Każda klasa testowa sprawdza przypadki poprawne i niepoprawne.
 | `ImageMetadataTest` | `App\Support\ImageMetadata` | JPEG, PNG i WebP bez EXIF, XMP i komentarzy, obraz i profil kolorów bez zmian | plik niebędący obrazem i urwany plik (nie jest pokazywany) |
 | `TreeTest` | `App\Model\Tree` | `fromRow()` z rzutowaniem typów, `toRecord()` ze stanowiskiem i zdjęciem, `withDetails()` | brak zdjęcia (obraz domyślny), brak stanowiska, tylko jedna współrzędna (brak lokalizacji), okaz przed zapisem |
 | `CollectionServiceTest` | `App\Service\CollectionService::detachTasks()` | własne zabiegi usuniętego okazu zostają bez przypisania, odhaczenia jego zadań znikają | zabiegi i odhaczenia innych okazów (także z podobnym numerem), zadania ogólne i własne bez zmian |
+| `ScheduleServiceTest` | `App\Service\ScheduleService` | własny zabieg ma zdjęcie i nazwę swojego drzewka, `forTree()` dodaje zabiegi zaplanowane po 7 dniach, od najbliższego | zabieg bez drzewka i z drzewkiem spoza kolekcji, zabiegi innych okazów, błędna data |
 | `PlantVisionTest` | `App\Service\PlantVision` | `diagnose()`: zdrowe drzewko, przesuszenie, przelanie, opis właściciela rozstrzygający niejasny wynik; `normalize()` z przycinaniem wartości; `cleanNote()` | brak rośliny na zdjęciu, sprzeczne objawy, zaprzeczony opis („nie przelewam”), nieostre zdjęcie, niekompletne lub nieznane dane w `normalize()`, nie-tekst w `cleanNote()` |
 | `SecurityHeadersTest` | `App\Service\SecurityHeaders::policy()` | nonce (16 bajtów, base64, stały w żądaniu) w `script-src`, `frame-src` tylko OpenStreetMap | brak `'unsafe-inline'` i `*` w `script-src`, `frame-ancestors 'none'`, `object-src 'none'` |
 | `LoginThrottleTest` | `App\Service\LoginThrottle` | brak blokady poniżej limitu, czas oczekiwania do wyjścia najstarszej próby z okna, normalizacja loginu w zapytaniu, `clientIp()` dla IPv4 i IPv6 | dłuższa z blokad (login, IP), minimum 1 s, błędny lub brakujący `REMOTE_ADDR` |

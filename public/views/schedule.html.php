@@ -1,7 +1,7 @@
 <?php
 $layout = 'app';
 $mainClass = 'schedule';
-$pageStyles = ['schedule'];
+$pageStyles = ['schedule', 'schedule-add', 'tree-picker'];
 $pageScripts = ['form-validation', 'schedule'];
 
 /**
@@ -17,6 +17,7 @@ $pageScripts = ['form-validation', 'schedule'];
  * @var list<array<string, mixed>> $upcoming
  * @var array<string, string> $tip
  * @var array<string, string> $legend
+ * @var list<array<string, mixed>> $trees
  */
 use App\Service\ScheduleService;
 use App\Support\PolishDate;
@@ -181,45 +182,12 @@ $self = '/schedule?date=' . $selectedIso;
             </ul>
         </section>
 
-        <details class="schedule-add" data-add>
-            <summary class="schedule-add__toggle">
-                <span class="ms" aria-hidden="true">add</span>
-                <?= $t('schedule.add.toggle') ?>
-            </summary>
-            <form class="schedule-add__form" action="/schedule/tasks" method="POST" data-add-form data-validate data-error-class="schedule-add__error">
-                <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                <input type="hidden" name="date" value="<?= $e($selectedIso) ?>">
-                <input type="hidden" name="_back" value="<?= $e($self) ?>">
-                <div class="schedule-add__summary" role="alert" tabindex="-1" data-error-summary data-lead="<?= $t('schedule.add.lead') ?>" hidden>
-                    <p class="schedule-add__summary-title" data-summary-title></p>
-                    <ul class="schedule-add__summary-list" data-summary-list></ul>
-                </div>
-                <p class="schedule-add__hint"><?= $translator->html('schedule.add.day', ['date' => '<strong>' . $e(PolishDate::full($selected)) . '</strong>']) ?></p>
-                <div class="field">
-                    <label class="field__label" for="add-title"><?= $t('schedule.add.title_label') ?></label>
-                    <input class="input" id="add-title" name="title" type="text" maxlength="80" minlength="3" placeholder="<?= $t('schedule.add.title_placeholder') ?>" required data-msg="<?= $t('schedule.messages.title_length') ?>">
-                </div>
-                <div class="schedule-add__row">
-                    <div class="field">
-                        <label class="field__label" for="add-type"><?= $t('schedule.add.type_label') ?></label>
-                        <select class="select" id="add-type" name="type">
-                            <?php foreach ($legend as $type => $label): ?>
-                                <option value="<?= $e($type) ?>"<?= $type === 'care' ? ' selected' : '' ?>><?= $e($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label class="field__label" for="add-time"><?= $t('schedule.add.time_label') ?></label>
-                        <input class="input" id="add-time" name="time" type="time" data-label="<?= $t('schedule.add.time_field') ?>" data-msg-bad="<?= $t('schedule.add.time_bad') ?>">
-                    </div>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="add-note"><?= $t('schedule.add.note_label') ?></label>
-                    <textarea class="textarea" id="add-note" name="note" rows="2" maxlength="240" placeholder="<?= $t('schedule.add.note_placeholder') ?>" data-label="<?= $t('schedule.add.note_field') ?>" data-msg="<?= $t('schedule.messages.note_type') ?>"></textarea>
-                </div>
-                <button type="submit" class="btn btn--primary btn--block"><?= $t('schedule.add.submit') ?></button>
-            </form>
-        </details>
+        <?php
+        $addTrees = $trees;
+        $addDate = $selected;
+        $addBack = $self;
+        include __DIR__ . '/partials/schedule-add.html.php';
+        ?>
     </div>
 
     <div class="schedule-side">

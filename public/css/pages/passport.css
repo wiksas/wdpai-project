@@ -923,6 +923,7 @@
 
 /* Harmonogram okazu: dni z zadaniami, odhaczanie bez przeładowania. */
 .passport-schedule__all {
+    flex: none;
     font-size: 14px;
     color: var(--c-primary);
     text-decoration: underline;
@@ -930,8 +931,25 @@
     text-underline-offset: 4px;
 }
 
+.passport-schedule .schedule-add {
+    margin-top: 0;
+}
+
+.passport-schedule__list {
+    margin-top: 1.25rem;
+}
+
+/* Własne zabiegi po najbliższych 7 dniach. */
+.passport-schedule__later {
+    padding: 1.5rem 0 0.75rem;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-secondary);
+    border-top: 1px solid var(--c-divider);
+}
+
 .passport-schedule__lead {
-    margin: -0.75rem 0 1rem;
+    margin-bottom: 1rem;
     font-size: 14px;
     color: var(--c-on-surface-variant);
 }
@@ -1693,7 +1711,7 @@ label.passport-upload__label:has(+ input:focus-visible) {
     }
 
     .passport-schedule__day {
-        grid-template-columns: 5.5rem minmax(0, 1fr);
+        grid-template-columns: 6.25rem minmax(0, 1fr); /* „Poniedziałek,” mieści się w kolumnie */
     }
 
     .passport-entry {

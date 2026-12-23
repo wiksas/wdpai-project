@@ -197,6 +197,46 @@
         }
     });
 
+    // Własny zabieg okazu: podmienia się tylko lista pod formularzem, a dodane zadanie wjeżdża na swoje miejsce.
+    doc.addEventListener('submit', async (event) => {
+        const form = event.target.closest('[data-add-form]');
+        if (!form) {
+            return;
+        }
+        event.preventDefault();
+
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        const result = await K.post(form);
+        if (!result.ok) {
+            button.disabled = false;
+            K.toast(result.data.message ?? K.t('schedule.add_failed'), 'error');
+            return;
+        }
+
+        K.toast(result.data.message, 'success');
+        K.refreshNotifications();
+        const next = await K.fetchDocument(location.pathname).catch(() => null);
+        button.disabled = false;
+        if (!next) {
+            location.reload();
+            return;
+        }
+
+        const details = form.closest('[data-add]');
+        details.querySelector('summary').focus({ preventScroll: true });
+        form.reset();
+        // Od razu: przewinięcie do zadania musi znać końcowy układ.
+        details.classList.add('is-instant');
+        details.open = false;
+        rearrange(() => K.swap(next, ['[data-tree-schedule]']));
+
+        const added = doc.querySelector(`[data-task-id="${CSS.escape(result.data.task)}"]`);
+        added?.closest('details')?.setAttribute('open', '');
+        added?.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
+        details.classList.remove('is-instant');
+    });
+
     // Skan kondycji: nowe zdjęcie (wybór pliku od razu skanuje) albo zdjęcie już dodane do karty
     async function refreshScan() {
         try {

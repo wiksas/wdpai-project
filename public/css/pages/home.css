@@ -338,7 +338,7 @@
     width: 100%;
     min-height: 48px;
     padding: 0 12px;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--c-on-surface);
     background-color: var(--c-surface-lowest);
     border: 1px solid var(--c-outline);

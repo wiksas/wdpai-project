@@ -50,8 +50,13 @@ return [
     ],
     'add' => [
         'toggle' => 'Dodaj własny zabieg',
+        'toggle_tree' => 'Zaplanuj zabieg dla tego drzewka',
         'lead' => 'Zabieg nie został dodany.',
         'day' => 'Dzień: {date}',
+        'tree_label' => 'Którego drzewka dotyczy?',
+        'tree_none' => 'Bez drzewka',
+        'date_label' => 'Dzień',
+        'date_past' => 'Wybierz dzisiejszy albo późniejszy dzień.',
         'title_label' => 'Nazwa zabiegu',
         'title_placeholder' => 'np. Przesadzenie wiązu',
         'type_label' => 'Rodzaj',
@@ -89,6 +94,8 @@ return [
         'task_done' => 'Zadanie wykonane.',
         'task_restored' => 'Przywrócono zadanie.',
         'title_length' => 'Podaj nazwę zabiegu (3–80 znaków).',
+        'date' => 'Wybierz dzień zabiegu.',
+        'tree' => 'Wybranego drzewka nie ma w Twojej kolekcji.',
         'note_type' => 'Sprawdź opis (maks. 240 znaków) i rodzaj zabiegu.',
         'limit' => 'Osiągnięto limit własnych zabiegów. Usuń nieaktualne.',
         'added' => 'Dodano zabieg: {title}.',
@@ -108,6 +115,7 @@ return [
     ],
     'rules' => [
         'custom_meta' => 'Własny zabieg',
+        'custom_meta_tree' => 'Własny zabieg, {name}',
         'water' => [
             'title' => 'Podlanie: {name} ({common})',
             'critical' => 'Podłoże przeschnięte w rdzeniu: kąpiel zanurzeniowa przez około 12 minut.',

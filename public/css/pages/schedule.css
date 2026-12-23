@@ -33,7 +33,6 @@
 .schedule-task__check:focus-visible,
 .schedule-task__title a:focus-visible,
 .schedule-empty__action:focus-visible,
-.schedule-add__toggle:focus-visible,
 .schedule-event:focus-visible {
     outline: 2px solid var(--c-primary);
     outline-offset: 2px;
@@ -700,169 +699,6 @@
     text-underline-offset: 3px;
 }
 
-/* 4. Dodawanie własnego zabiegu (<details>, działa bez JS) */
-.schedule-add {
-    margin-top: 16px;
-    interpolate-size: allow-keywords;
-}
-
-/* Formularz rozwija się spod przycisku; ponowne kliknięcie zawraca ruch. Bez wsparcia otwiera się od razu. */
-.schedule-add::details-content {
-    display: flow-root; /* margines formularza liczy się do zwijanej wysokości */
-    height: 0;
-    overflow: clip;
-    opacity: 0;
-    transition: height 220ms var(--ease-out), opacity 160ms var(--ease-out), content-visibility 220ms allow-discrete;
-}
-
-.schedule-add[open]::details-content {
-    height: auto;
-    opacity: 1;
-}
-
-/* Od razu: otwieranie klawiaturą i z linku, który przewija do formularza. */
-.schedule-add.is-instant::details-content,
-.schedule-add:has(> .schedule-add__toggle:focus-visible)::details-content {
-    transition-duration: 0s;
-}
-
-.schedule-add__toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 48px;
-    padding-inline: 18px;
-    border: 1px solid var(--c-outline-variant);
-    border-radius: var(--radius-xs);
-    background-color: var(--c-surface-lowest);
-    color: var(--c-primary);
-    font-size: 15px;
-    font-weight: 700;
-    list-style: none;
-    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
-}
-
-.schedule-add__toggle:active {
-    transform: scale(0.97);
-}
-
-.schedule-add__toggle::-webkit-details-marker {
-    display: none;
-}
-
-.schedule-add__toggle .ms {
-    transition: transform 200ms var(--ease-out);
-}
-
-.schedule-add[open] .schedule-add__toggle .ms {
-    transform: rotate(45deg);
-}
-
-.schedule-add__toggle:hover {
-    border-color: var(--c-outline);
-    background-color: var(--c-surface-low);
-}
-
-.schedule-add__form {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 8px;
-    padding: 18px;
-    border: 1px solid var(--c-divider);
-    border-radius: var(--radius-lg);
-    background-color: var(--c-surface-lowest);
-}
-
-.schedule-add__hint {
-    font-size: 14px;
-    color: var(--c-on-surface-variant);
-}
-
-.schedule-add__hint strong {
-    font-weight: 500;
-    color: var(--c-on-surface);
-}
-
-.schedule-add__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 150px);
-    gap: 12px;
-}
-
-.schedule-add .input,
-.schedule-add .select {
-    min-height: 44px;
-    font-size: 15px;
-}
-
-/* Walidacja formularza (form-validation.js): lista błędów, komunikat pod polem i licznik znaków notatki. */
-.schedule-add__summary {
-    padding: 12px 14px;
-    border: 1px solid var(--c-tertiary);
-    border-radius: var(--radius-sm);
-    background-color: var(--c-tertiary-soft);
-    font-size: 14px;
-    line-height: 1.45;
-    outline: none;
-}
-
-.schedule-add__summary-title {
-    font-weight: 700;
-    color: var(--c-tertiary);
-}
-
-.schedule-add__summary-list {
-    margin: 4px 0 0;
-    padding-left: 18px;
-    list-style: disc;
-}
-
-.schedule-add__summary-list a {
-    font-weight: 700;
-    color: var(--c-tertiary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.schedule-add__error {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--c-tertiary);
-}
-
-.schedule-add__error .ms {
-    margin-top: 1px;
-    font-size: 16px;
-}
-
-.schedule-add__error[hidden] {
-    display: none;
-}
-
-.schedule-add [aria-invalid="true"] {
-    border-color: var(--c-tertiary);
-}
-
-.field-counter {
-    align-self: flex-end;
-    margin-top: -2px;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--c-on-surface-variant);
-}
-
-.field-counter.is-near {
-    font-weight: 700;
-    color: var(--c-tertiary);
-}
-
 /* 5. Okno sezonowe (ciemny pas w obu motywach) */
 .schedule-window {
     padding: 20px;
@@ -1038,12 +874,6 @@
     }
 }
 
-@media (max-width: 360px) {
-    .schedule-add__row {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
 @media (min-width: 769px) {
     .schedule-head {
         padding-bottom: 32px;
@@ -1144,15 +974,6 @@
         right: 10px;
     }
 
-    .schedule-add__toggle {
-        width: auto;
-    }
-
-    .schedule-add__form {
-        max-width: 560px;
-        padding: 24px;
-    }
-
     .schedule-window,
     .schedule-upcoming,
     .schedule-rule {
@@ -1212,12 +1033,7 @@
         transform: none;
     }
 
-    .schedule-task__title > *,
-    .schedule-add__toggle .ms {
+    .schedule-task__title > * {
         transition: none;
-    }
-
-    .schedule-add::details-content {
-        transition: opacity 160ms ease;
     }
 }

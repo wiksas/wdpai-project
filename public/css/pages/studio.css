@@ -594,7 +594,7 @@
     border: 1px solid var(--c-outline-variant);
     border-radius: var(--radius-md);
     background-color: var(--c-surface-lowest);
-    font: 500 15px/1 var(--font-sans);
+    font: 500 16px/1 var(--font-sans);
     color: var(--c-on-surface);
 }
 

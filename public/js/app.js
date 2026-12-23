@@ -346,6 +346,22 @@
         }
     });
 
+    // Link do formularza zabiegu (harmonogram, karta okazu) rozwija go i przewija do niego.
+    doc.addEventListener('click', (event) => {
+        const details = event.target.closest('[data-open-add]') && doc.querySelector('[data-add]');
+        if (!details) {
+            return;
+        }
+
+        event.preventDefault();
+        // Bez rozwijania: przewinięcie musi znać pełną wysokość formularza.
+        details.classList.add('is-instant');
+        details.open = true;
+        details.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        details.classList.remove('is-instant');
+        doc.getElementById('add-title')?.focus({ preventScroll: true });
+    });
+
     // Pokaż hasło
     doc.addEventListener('click', (event) => {
         const button = event.target.closest('.auth-input__action');
@@ -452,7 +468,10 @@
 
     let themeSwitch = null;
 
-    /** Zmienia motyw falą światła od przełącznika (ruch w CSS); bez View Transitions i przy ograniczonym ruchu od razu. */
+    /**
+     * Zmienia motyw przez View Transitions (ruch w CSS, sekcja 21): z myszą fala światła od przełącznika, na ekranie
+     * dotykowym przenikanie. Bez wsparcia i przy ograniczonym ruchu od razu.
+     */
     function switchTheme(theme, toggle) {
         const dusk = effectiveTheme() === 'light';
         root.dataset.themeSwitch = dusk ? 'dusk' : 'dawn';

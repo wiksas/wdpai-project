@@ -49,8 +49,13 @@ return [
     ],
     'add' => [
         'toggle' => 'Add your own task',
+        'toggle_tree' => 'Plan a task for this tree',
         'lead' => 'The task was not added.',
         'day' => 'Day: {date}',
+        'tree_label' => 'Which tree is it for?',
+        'tree_none' => 'No tree',
+        'date_label' => 'Day',
+        'date_past' => 'Choose today or a later day.',
         'title_label' => 'Task name',
         'title_placeholder' => 'e.g. Repot the elm',
         'type_label' => 'Type',
@@ -88,6 +93,8 @@ return [
         'task_done' => 'Task done.',
         'task_restored' => 'Task restored.',
         'title_length' => 'Enter a task name (3–80 characters).',
+        'date' => 'Choose a day for the task.',
+        'tree' => 'The selected tree is not in your collection.',
         'note_type' => 'Check the note (max. 240 characters) and the task type.',
         'limit' => 'You have reached the limit of custom tasks. Delete old ones.',
         'added' => 'Task added: {title}.',
@@ -106,6 +113,7 @@ return [
     ],
     'rules' => [
         'custom_meta' => 'Custom task',
+        'custom_meta_tree' => 'Custom task, {name}',
         'water' => [
             'title' => 'Water: {name} ({common})',
             'critical' => 'The core of the soil is dry: soak the pot in water for about 12 minutes.',

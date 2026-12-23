@@ -58,107 +58,6 @@
     gap: 2rem;
 }
 
-/* Wybór drzewka: zdjęcia zamiast listy, najsłabsze pierwsze. */
-.clinic-patients {
-    display: flex;
-    gap: 0.25rem;
-    padding: 4px;
-    margin: -4px -4px 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: thin;
-}
-
-.clinic-patient {
-    position: relative;
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    width: 108px;
-    padding: 6px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    cursor: pointer;
-    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
-}
-
-.clinic-patient:hover {
-    background-color: var(--c-surface-high);
-}
-
-.clinic-patient:active {
-    transform: scale(0.97);
-}
-
-.clinic-patient:has(:checked) {
-    background-color: var(--c-secondary-container);
-    border-color: var(--c-secondary);
-    color: var(--c-on-secondary-container);
-}
-
-.clinic-patient:has(:focus-visible) {
-    outline: 2px solid var(--c-tertiary);
-    outline-offset: 1px;
-}
-
-/* Pole wyboru leży niewidoczne na całym kaflu: klawiatura i czytnik ekranu mają zwykłe radio. */
-.clinic-patient__input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-}
-
-.clinic-patient__photo {
-    width: 94px;
-    height: 94px;
-    object-fit: cover;
-    border-radius: var(--radius-md);
-}
-
-.clinic-patient__photo--none {
-    display: grid;
-    place-items: center;
-    color: var(--c-secondary);
-    background-color: var(--c-surface-container);
-}
-
-.clinic-patient__photo--none .ms {
-    font-size: 36px;
-}
-
-.clinic-patient__name {
-    margin-top: 0.5rem;
-    overflow: hidden;
-    font-family: var(--font-serif);
-    font-size: 16px;
-    line-height: 1.3;
-    text-overflow: ellipsis;
-}
-
-.clinic-patient__water {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 13px;
-    line-height: 1.5;
-    font-variant-numeric: tabular-nums;
-    color: var(--c-on-surface-variant);
-}
-
-.clinic-patient__water .ms {
-    font-size: 16px;
-}
-
-.clinic-patient__water.is-weak {
-    font-weight: 700;
-    color: var(--c-tertiary);
-}
-
-.clinic-patient:has(:checked) .clinic-patient__water {
-    color: inherit;
-}
-
 /* Obiektyw: jedno zdjęcie klonu, po którym kadr przejeżdża do wybranej części. */
 .clinic-exam {
     position: sticky;
@@ -1027,7 +926,7 @@
     min-width: 0;
     min-height: 48px;
     padding: 0 1rem;
-    font-size: 15px;
+    font-size: 16px;
     background-color: var(--c-surface);
     border: 1px solid var(--c-outline);
     border-radius: var(--radius-xs);

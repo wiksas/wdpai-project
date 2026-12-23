@@ -389,21 +389,6 @@
 
     // Nawigacja: strzałki, „Dziś”, dni, kafelki nadchodzących zabiegów
     doc.addEventListener('click', (event) => {
-        const opener = event.target.closest('[data-open-add]');
-        if (opener) {
-            event.preventDefault();
-            const details = doc.querySelector('[data-add]');
-            if (details) {
-                // Bez rozwijania: przewinięcie musi znać pełną wysokość formularza.
-                details.classList.add('is-instant');
-                details.open = true;
-                details.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
-                details.classList.remove('is-instant');
-                doc.getElementById('add-title')?.focus({ preventScroll: true });
-            }
-            return;
-        }
-
         const link = event.target.closest('[data-week-nav], [data-day], [data-jump-date]');
         if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
             return;
@@ -576,9 +561,7 @@
             }
 
             K.toast(result.data.message, 'success');
-            form.querySelector('[name="title"]').value = '';
-            form.querySelector('[name="note"]').value = '';
-            form.querySelector('[name="time"]').value = '';
+            form.reset();
             doc.querySelector('[data-add]')?.removeAttribute('open');
             refresh();
         }

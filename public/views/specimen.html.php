@@ -1,8 +1,8 @@
 <?php
 $layout = 'app';
 $mainClass = 'passport';
-$pageStyles = ['passport'];
-$pageScripts = ['collection', 'specimen'];
+$pageStyles = ['passport', 'schedule-add'];
+$pageScripts = ['form-validation', 'collection', 'specimen'];
 $topbarBack = ['href' => '/collection', 'title' => $translator->t('collection.specimen.topbar')];
 
 
@@ -136,6 +136,10 @@ $scroll = $tree['kanji'] !== '' ? $tree['kanji'] : ($termKanji[$tree['style']] ?
                 <a href="/studio?tree=<?= (int) $tree['id'] ?>" class="btn btn--secondary">
                     <span class="ms" aria-hidden="true">content_cut</span>
                     <?= $t('collection.specimen.status.studio') ?>
+                </a>
+                <a href="#add-title" class="btn btn--secondary" data-open-add>
+                    <span class="ms" aria-hidden="true">event</span>
+                    <?= $t('collection.specimen.status.plan') ?>
                 </a>
             </div>
             <p class="passport-consult">

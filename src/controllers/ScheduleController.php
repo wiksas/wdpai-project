@@ -38,6 +38,7 @@ class ScheduleController extends AppController
             'upcoming' => $this->schedule()->upcoming($user['id'], $state),
             'tip' => $this->schedule()->tip($selected),
             'legend' => $this->schedule()->typeLabels(),
+            'trees' => $this->collection()->all($user['id']),
         ]);
     }
 
@@ -83,7 +84,7 @@ class ScheduleController extends AppController
         );
     }
 
-    // Obsługa trasy: POST /schedule/tasks — dodaj własny zabieg lub przypomnienie
+    // Obsługa trasy: POST /schedule/tasks — dodaj własny zabieg lub przypomnienie (`tree`: opcjonalny okaz z kolekcji)
     public function store(): void
     {
         $user = $this->requireLogin();
@@ -93,7 +94,10 @@ class ScheduleController extends AppController
         $note = trim((string) ($_POST['note'] ?? ''));
         $time = trim((string) ($_POST['time'] ?? ''));
         $type = (string) ($_POST['type'] ?? ScheduleService::TYPE_CARE);
-        $date = PolishDate::parse((string) ($_POST['date'] ?? '')) ?? PolishDate::today();
+        $date = PolishDate::parse(is_string($_POST['date'] ?? null) ? $_POST['date'] : null);
+        if ($date === null) {
+            $this->respond($this->t('schedule.messages.date'), '/schedule', [], false, 422);
+        }
         $back = '/schedule?date=' . $date->format('Y-m-d');
 
         if (mb_strlen($title) < 3 || mb_strlen($title) > 80) {
@@ -104,26 +108,37 @@ class ScheduleController extends AppController
             $this->respond($this->t('schedule.messages.note_type'), $back, [], false, 422);
         }
 
+        $treeId = null;
+        $treeField = $_POST['tree'] ?? '';
+        if ($treeField !== '') {
+            $treeId = is_string($treeField) && ctype_digit($treeField) ? $this->collection()->find($user['id'], (int) $treeField)['id'] ?? null : null;
+            if ($treeId === null) {
+                $this->respond($this->t('schedule.messages.tree'), $back, [], false, 422);
+            }
+        }
+
         $time = preg_match('/^\d{2}:\d{2}$/', $time) === 1 ? $time : 'Cały dzień';
 
         if (count($this->states()->get($user['id'])['customTasks']) >= self::MAX_CUSTOM_TASKS) {
             $this->respond($this->t('schedule.messages.limit'), $back, [], false, 422);
         }
 
-        $this->states()->update($user['id'], static function (array $state) use ($title, $note, $time, $type, $date): array {
+        $id = bin2hex(random_bytes(6));
+        $this->states()->update($user['id'], static function (array $state) use ($id, $title, $note, $time, $type, $date, $treeId): array {
             $state['customTasks'][] = [
-                'id' => bin2hex(random_bytes(6)),
+                'id' => $id,
                 'title' => $title,
                 'note' => $note,
                 'time' => $time,
                 'type' => $type,
                 'date' => $date->format('Y-m-d'),
+                'treeId' => $treeId,
             ];
 
             return $state;
         });
 
-        $this->respond($this->t('schedule.messages.added', ['title' => $title]), $back, ['reload' => true]);
+        $this->respond($this->t('schedule.messages.added', ['title' => $title]), $back, ['reload' => true, 'task' => $date->format('Y-m-d') . ':custom-' . $id]);
     }
 
     // Obsługa trasy: POST /schedule/tasks/delete — usuń własny zabieg

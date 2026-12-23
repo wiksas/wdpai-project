@@ -1,0 +1,207 @@
+/* Dodawanie własnego zabiegu (partials/schedule-add.html.php): harmonogram i karta okazu. <details>, działa bez JS. */
+.schedule-add {
+    margin-top: 16px;
+    interpolate-size: allow-keywords;
+    /* Link „dodaj zabieg” przewija tutaj: formularz nie może schować się pod paskami. */
+    scroll-margin: calc(var(--topbar-height) + 16px) 0 calc(var(--bottom-nav-height) + 16px);
+}
+
+.schedule-add__toggle:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+/* Formularz rozwija się spod przycisku; ponowne kliknięcie zawraca ruch. Bez wsparcia otwiera się od razu. */
+.schedule-add::details-content {
+    display: flow-root; /* margines formularza liczy się do zwijanej wysokości */
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: height 220ms var(--ease-out), opacity 160ms var(--ease-out), content-visibility 220ms allow-discrete;
+}
+
+.schedule-add[open]::details-content {
+    height: auto;
+    opacity: 1;
+}
+
+/* Od razu: otwieranie klawiaturą i z linku, który przewija do formularza. */
+.schedule-add.is-instant::details-content,
+.schedule-add:has(> .schedule-add__toggle:focus-visible)::details-content {
+    transition-duration: 0s;
+}
+
+.schedule-add__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 18px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: var(--radius-xs);
+    background-color: var(--c-surface-lowest);
+    color: var(--c-primary);
+    font-size: 15px;
+    font-weight: 700;
+    list-style: none;
+    transition: background-color var(--transition), border-color var(--transition), transform var(--press);
+}
+
+.schedule-add__toggle:active {
+    transform: scale(0.97);
+}
+
+.schedule-add__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.schedule-add__toggle .ms {
+    transition: transform 200ms var(--ease-out);
+}
+
+.schedule-add[open] .schedule-add__toggle .ms {
+    transform: rotate(45deg);
+}
+
+.schedule-add__toggle:hover {
+    border-color: var(--c-outline);
+    background-color: var(--c-surface-low);
+}
+
+.schedule-add__form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+    padding: 18px;
+    border: 1px solid var(--c-divider);
+    border-radius: var(--radius-lg);
+    background-color: var(--c-surface-lowest);
+}
+
+.schedule-add__hint {
+    font-size: 14px;
+    color: var(--c-on-surface-variant);
+}
+
+.schedule-add__hint strong {
+    font-weight: 500;
+    color: var(--c-on-surface);
+}
+
+/* Rząd zdjęć przewija się w środku formularza, zamiast go rozpychać. */
+.schedule-add__trees {
+    min-width: 0;
+    border: 0;
+}
+
+.schedule-add__trees legend {
+    margin-bottom: 8px;
+}
+
+/* Pola stoją obok siebie tylko wtedy, gdy każde ma co najmniej 200 px: na telefonie jedno pod drugim. */
+.schedule-add__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 14px 12px;
+}
+
+/* Trzy pola (karta okazu): rodzaj w całym wierszu, pod nim dzień i godzina. */
+.schedule-add__row > :first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+}
+
+/* Walidacja formularza (form-validation.js): lista błędów, komunikat pod polem i licznik znaków notatki. */
+.schedule-add__summary {
+    padding: 12px 14px;
+    border: 1px solid var(--c-tertiary);
+    border-radius: var(--radius-sm);
+    background-color: var(--c-tertiary-soft);
+    font-size: 14px;
+    line-height: 1.45;
+    outline: none;
+}
+
+.schedule-add__summary-title {
+    font-weight: 700;
+    color: var(--c-tertiary);
+}
+
+.schedule-add__summary-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.schedule-add__summary-list a {
+    font-weight: 700;
+    color: var(--c-tertiary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.schedule-add__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-tertiary);
+}
+
+.schedule-add__error .ms {
+    margin-top: 1px;
+    font-size: 16px;
+}
+
+.schedule-add__error[hidden] {
+    display: none;
+}
+
+.schedule-add [aria-invalid="true"] {
+    border-color: var(--c-tertiary);
+}
+
+.field-counter {
+    align-self: flex-end;
+    margin-top: -2px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface-variant);
+}
+
+.field-counter.is-near {
+    font-weight: 700;
+    color: var(--c-tertiary);
+}
+
+@media (min-width: 769px) {
+    .schedule-add__toggle {
+        width: auto;
+    }
+
+    .schedule-add__form {
+        max-width: 560px;
+        padding: 24px;
+    }
+}
+
+@media print {
+    .schedule-add {
+        display: none;
+    }
+}
+
+/* Ograniczony ruch: zostaje samo przenikanie. */
+@media (prefers-reduced-motion: reduce) {
+    .schedule-add__toggle .ms {
+        transition: none;
+    }
+
+    .schedule-add::details-content {
+        transition: opacity 160ms ease;
+    }
+}

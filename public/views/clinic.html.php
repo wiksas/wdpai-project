@@ -1,7 +1,7 @@
 <?php
 $layout = 'app';
 $mainClass = 'clinic';
-$pageStyles = ['clinic'];
+$pageStyles = ['clinic', 'tree-picker'];
 $pageScripts = ['clinic'];
 
 $clinicGuide = [
@@ -32,22 +32,11 @@ $clinicExam = $translator->group('clinic.exam.parts');
             <?php include __DIR__ . '/partials/csrf.html.php'; ?>
             <fieldset class="clinic-parts">
                 <legend class="clinic-parts__legend"><?= $t('clinic.scanner.treeLabel') ?></legend>
-                <div class="clinic-patients">
-                    <label class="clinic-patient">
-                        <input class="clinic-patient__input" type="radio" name="tree" value="" data-scan-tree checked>
-                        <span class="clinic-patient__photo clinic-patient__photo--none"><span class="ms" aria-hidden="true">potted_plant</span></span>
-                        <span class="clinic-patient__name"><?= $t('clinic.scanner.treeNone') ?></span>
-                    </label>
-                    <?php foreach ($trees as $tree): ?>
-                        <?php $isWeak = in_array($tree['status'], ['attention', 'critical'], true); ?>
-                        <label class="clinic-patient">
-                            <input class="clinic-patient__input" type="radio" name="tree" value="<?= (int) $tree['id'] ?>" data-scan-tree data-name="<?= $e($tree['name']) ?>">
-                            <img class="clinic-patient__photo" src="<?= $e($tree['image']) ?>" alt="" width="96" height="96">
-                            <span class="clinic-patient__name"><?= $e($tree['name']) ?></span>
-                            <span class="clinic-patient__water<?= $isWeak ? ' is-weak' : '' ?>"><span class="ms" aria-hidden="true">water_drop</span><span class="visually-hidden"><?= $t('clinic.scanner.moisture') ?></span> <?= (int) $tree['moisture'] ?>%</span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
+                <?php
+                $pickTrees = $trees;
+                $pickNone = $t('clinic.scanner.treeNone');
+                include __DIR__ . '/partials/tree-picker.html.php';
+                ?>
                 <p class="clinic-upload__hint"><?= $t('clinic.scanner.treeHint') ?></p>
             </fieldset>
 
