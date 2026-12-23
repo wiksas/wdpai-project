@@ -251,12 +251,36 @@ final class CollectionService
             $state['photos'] = array_values(array_filter($state['photos'], static fn (array $photo): bool => (int) ($photo['treeId'] ?? 0) !== $treeId));
             $state['scans'] = array_values(array_filter($state['scans'], static fn (array $scan): bool => (int) ($scan['treeId'] ?? 0) !== $treeId));
 
-            return $state;
+            return self::detachTasks($state, $treeId);
         });
 
         $this->sensors->delete($userId, $treeId);
 
         return ['tree' => $tree, 'files' => $files];
+    }
+
+    /**
+     * Odłącza zabiegi od usuwanego okazu: własne zostają w harmonogramie bez przypisania, a odhaczenia zadań z reguł znikają.
+     * Numer okazu może wrócić (`TreeRepository::insert()` nadaje najwyższy + 1), więc nowe drzewko przejęłoby je po poprzednim.
+     *
+     * @param array<string, mixed> $state
+     * @return array<string, mixed>
+     */
+    public static function detachTasks(array $state, int $treeId): array
+    {
+        foreach ($state['customTasks'] as $index => $task) {
+            if (isset($task['treeId']) && (int) $task['treeId'] === $treeId) {
+                $state['customTasks'][$index]['treeId'] = null;
+            }
+        }
+
+        // Id zadania z reguły to `data:reguła-numer` (ScheduleService), np. `2026-05-04:water-101`.
+        $state['tasksDone'] = array_values(array_filter(
+            $state['tasksDone'],
+            static fn (string $id): bool => preg_match('/:[a-z]+-' . $treeId . '$/D', $id) !== 1,
+        ));
+
+        return $state;
     }
 
     /**
