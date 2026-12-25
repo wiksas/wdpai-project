@@ -56,6 +56,9 @@
       VISION_MODEL: ${VISION_MODEL:-qwen2.5vl:7b}
       # Konsultant w Klinice: osobny model do rozmowy (lepsza polszczyzna niż model wizyjny).
       CHAT_MODEL: ${CHAT_MODEL:-gemma3:4b}
+    # PHP-FPM zapisuje zdjęcia jako www-data, a katalog projektu z hosta należy do innego użytkownika (Linux po `git clone`)
+    # albo do roota. Bez tego zapis skanu lub zdjęcia kończy się błędem 500.
+    command: ["sh", "-c", "mkdir -p /app/storage/uploads && chown -R www-data:www-data /app/storage/uploads && exec php-fpm"]
     depends_on:
       - db
       - mailpit
