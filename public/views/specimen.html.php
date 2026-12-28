@@ -258,12 +258,19 @@ $scroll = $tree['kanji'] !== '' ? $tree['kanji'] : ($termKanji[$tree['style']] ?
                                     <button type="submit" aria-label="<?= $t('collection.specimen.photos.scan') ?>" title="<?= $t('collection.specimen.photos.scan') ?>"><span class="ms" aria-hidden="true">center_focus_strong</span></button>
                                 </form>
                             <?php endif; ?>
-                            <form action="<?= $treeUrl ?>/photos/delete" method="POST" class="passport-photos__remove" data-photo-delete>
-                                <?php include __DIR__ . '/partials/csrf.html.php'; ?>
-                                <input type="hidden" name="photo" value="<?= $e($photo['id']) ?>">
-                                <input type="hidden" name="_back" value="<?= $treeUrl ?>">
-                                <button type="submit" aria-label="<?= $t($photoVideo ? 'collection.specimen.photos.deleteVideo' : 'collection.specimen.photos.deletePhoto') ?>"><span class="ms" aria-hidden="true">delete</span></button>
-                            </form>
+                            <?php // Plik znika na zawsze: klik otwiera potwierdzenie, a przytrzymanie kosza (specimen.js) usuwa od razu. ?>
+                            <details class="passport-photos__remove" name="photo-remove">
+                                <summary aria-label="<?= $t($photoVideo ? 'collection.specimen.photos.deleteVideo' : 'collection.specimen.photos.deletePhoto') ?>" data-photo-hold>
+                                    <span class="ms passport-photos__bin" aria-hidden="true">delete</span>
+                                    <span class="ms passport-photos__close" aria-hidden="true">close</span>
+                                </summary>
+                                <form action="<?= $treeUrl ?>/photos/delete" method="POST" class="passport-photos__confirm" data-photo-delete>
+                                    <?php include __DIR__ . '/partials/csrf.html.php'; ?>
+                                    <input type="hidden" name="photo" value="<?= $e($photo['id']) ?>">
+                                    <input type="hidden" name="_back" value="<?= $treeUrl ?>">
+                                    <button type="submit"><?= $t('collection.specimen.photos.deleteConfirm') ?></button>
+                                </form>
+                            </details>
                         </li>
                     <?php endforeach; ?>
                 </ul>

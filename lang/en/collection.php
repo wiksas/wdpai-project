@@ -129,6 +129,7 @@ return [
             'scan' => 'Scan this photo',
             'deleteVideo' => 'Delete video',
             'deletePhoto' => 'Delete photo',
+            'deleteConfirm' => 'Delete forever',
             'add' => 'Add a photo or video',
             'send' => 'Upload file',
             'hint' => 'A JPG, PNG or WebP photo up to 2 MB, or a short MP4 or WebM video up to 20 MB (e.g. growth after pruning).',
@@ -387,6 +388,7 @@ return [
     ],
 
     'js' => [
+        'holdDelete' => 'Click to confirm, or hold for 2 seconds to delete right away',
         'loadFailed' => 'Couldn\'t load the collection. Check your connection and try again.',
         'careFailed' => 'Couldn\'t log the care.',
         'draftRestored' => 'Draft restored',

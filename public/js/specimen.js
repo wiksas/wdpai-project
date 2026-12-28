@@ -35,8 +35,14 @@
         const known = new Map([...doc.querySelectorAll('[data-glide]')]
             .map((element) => [element.dataset.glide, { element, from: offsetInPhotos(element) }]));
         const tasks = new Set([...doc.querySelectorAll('[data-task-id]')].map((task) => task.dataset.taskId));
+        const moreOpen = doc.querySelector('.passport-schedule__more')?.open;
 
         change();
+
+        // Serwer zawsze zwraca dalsze dni zwinięte; rozwinięte przez użytkownika zostają rozwinięte.
+        if (moreOpen) {
+            doc.querySelector('.passport-schedule__more')?.setAttribute('open', '');
+        }
 
         doc.querySelectorAll('[data-task-id]').forEach((task) => {
             if (!tasks.has(task.dataset.taskId)) {
@@ -127,6 +133,56 @@
 
         K.toast(result.data.message, 'success');
         await refreshPhotos();
+    });
+
+    // Przytrzymany kosz usuwa zdjęcie bez pytania; krótkie kliknięcie (i klawiatura) otwiera potwierdzenie z <details>.
+    const HOLD_TIME = 2000; // tyle trwa wypełnienie kosza w passport.css
+    let holdTimer = 0;
+    let holding = null;
+    let held = null; // kosz po pełnym przytrzymaniu: kliknięcie po puszczeniu nie otwiera już potwierdzenia
+
+    function stopHold() {
+        clearTimeout(holdTimer);
+        holding?.classList.remove('is-holding');
+        holding = null;
+    }
+
+    doc.addEventListener('pointerdown', (event) => {
+        stopHold();
+        held = null;
+        const bin = event.target.closest('[data-photo-hold]');
+        if (!bin || event.button !== 0 || !event.isPrimary || bin.parentElement.open) {
+            return;
+        }
+
+        holding = bin;
+        bin.classList.add('is-holding');
+        holdTimer = setTimeout(() => {
+            stopHold();
+            held = bin;
+            bin.parentElement.querySelector('form').requestSubmit();
+        }, HOLD_TIME);
+    });
+    ['pointerup', 'pointercancel'].forEach((type) => doc.addEventListener(type, stopHold));
+    doc.addEventListener('pointerover', (event) => {
+        const bin = event.target.closest('[data-photo-hold]');
+        if (bin !== holding) {
+            stopHold();
+        }
+        if (bin && bin.title === '') {
+            bin.title = K.t('collection.holdDelete');
+        }
+    });
+    doc.addEventListener('contextmenu', (event) => {
+        if (holding?.contains(event.target)) {
+            event.preventDefault();
+        }
+    });
+    doc.addEventListener('click', (event) => {
+        if (held?.contains(event.target)) {
+            event.preventDefault();
+            held = null;
+        }
     });
 
     // Usuwanie zdjęcia
@@ -232,8 +288,11 @@
         rearrange(() => K.swap(next, ['[data-tree-schedule]']));
 
         const added = doc.querySelector(`[data-task-id="${CSS.escape(result.data.task)}"]`);
-        added?.closest('details')?.setAttribute('open', '');
+        const more = added?.closest('details');
+        more?.classList.add('is-instant');
+        more?.setAttribute('open', '');
         added?.scrollIntoView({ block: 'nearest', behavior: K.reduceMotion ? 'auto' : 'smooth' });
+        more?.classList.remove('is-instant');
         details.classList.remove('is-instant');
     });
 

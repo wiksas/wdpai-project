@@ -40,6 +40,8 @@
     let selected = 0; // numer gałęzi, -1 = pień, 0 = nic
     let tool = 'hand';
     let tween = 0;
+    let turning = 0;
+    let shown = null; // model widoczny teraz, także w połowie animacji
     let saveTimer = 0;
     let lastMerge = { key: '', time: 0 };
 
@@ -54,13 +56,22 @@
 
     // ---------- Rysowanie modelu ----------
     function paint(model) {
+        shown = model;
         const steps = T.plan(base, model, t);
         const wired = new Set(steps.filter((item) => item.op === 'wire' && item.branch).map((item) => item.branch.n));
         scene.set(model, { wired, trunkWired: steps.some((item) => item.op === 'wire' && !item.branch) });
     }
 
-    function animate(from, to) {
+    /** Rysuje od razu; trwająca animacja nie może potem nadpisać tego, co ustawia ręka. */
+    function place(model) {
         cancelAnimationFrame(tween);
+        paint(model);
+    }
+
+    /** Rusza z tego, co widać, więc zmiana w trakcie animacji nie przeskakuje. */
+    function animate(to) {
+        cancelAnimationFrame(tween);
+        const from = shown;
         if (K.reduceMotion) {
             paint(to);
             return;
@@ -161,17 +172,16 @@
             history.shift();
         }
         step = history.length - 1;
-        show(next, animated ? now : null);
+        show(next, animated);
         queueSave();
     }
 
-    function show(next, from) {
+    function show(next, animated) {
         now = next;
-        if (from) {
-            animate(from, next);
+        if (animated) {
+            animate(next);
         } else {
-            cancelAnimationFrame(tween);
-            paint(next);
+            place(next);
         }
         refresh();
     }
@@ -180,7 +190,7 @@
         const target = step + direction;
         if (history[target]) {
             step = target;
-            show(history[target], now);
+            show(history[target], true);
             queueSave();
         }
     }
@@ -401,18 +411,19 @@
 
         if (grab.node) {
             now = T.bendTrunk(base, now, grab.node, scene.drag(dx, dy, grab.depth));
-            paint(now);
+            place(now);
         } else if (grab.point && !T.find(now, grab.branch).cut) {
             grab.point = grab.point.map((value, i) => value + scene.drag(dx, dy, grab.depth)[i]);
             const result = T.bendTo(base, now, grab.branch, grab.point);
             now = result.model;
-            paint(now);
+            place(now);
             renderBranch();
             if (result.limited && !grab.warned) {
                 grab.warned = true;
                 K.toast(t('limit'), 'info');
             }
         } else {
+            cancelAnimationFrame(turning);
             scene.camera.yaw -= dx * 0.009;
             if (event.pointerType !== 'touch') {
                 scene.camera.pitch = clamp(scene.camera.pitch + dy * 0.006, -0.12, 1.25);
@@ -502,7 +513,7 @@
         } else {
             now = T.patch(now, selected, { density: value / 100 });
         }
-        paint(now);
+        place(now);
         renderBranch();
     });
     panel.addEventListener('change', (event) => {
@@ -515,6 +526,7 @@
     });
 
     function turnCamera(yaw, pitch) {
+        cancelAnimationFrame(turning);
         const from = { yaw: scene.camera.yaw, pitch: scene.camera.pitch };
         const start = performance.now();
         const frame = (time) => {
@@ -524,10 +536,10 @@
             scene.camera.pitch = from.pitch + (pitch - from.pitch) * ease;
             scene.render();
             if (k < 1) {
-                requestAnimationFrame(frame);
+                turning = requestAnimationFrame(frame);
             }
         };
-        requestAnimationFrame(frame);
+        turning = requestAnimationFrame(frame);
     }
 
     const actions = {
@@ -849,7 +861,7 @@
         scene.dress(image ? skin.build(image, sketch, base) : null, base);
         Object.assign(scene.camera, { yaw: K.reduceMotion ? 0 : -0.7, pitch: 0.1, zoom: 1 });
         buildMarks();
-        paint(now);
+        place(now);
         refresh();
         workshop.classList.toggle('is-bare', base.bare === true);
         $('[data-metric-label]').textContent = t(base.bare ? 'wood_left' : 'foliage_left');

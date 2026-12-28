@@ -106,7 +106,7 @@
     padding: 6px 18px 6px 6px;
     border: 1px solid transparent;
     border-radius: var(--radius-lg);
-    transition: background-color var(--transition), border-color var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), scale var(--press);
 }
 
 .workshop-tree img {
@@ -423,6 +423,7 @@
     font: 500 14px/1.2 var(--font-sans);
     color: var(--c-primary);
     cursor: pointer;
+    transition: background-color var(--transition), scale var(--press);
 }
 
 .workshop-inset__button .ms {
@@ -730,10 +731,28 @@
     padding: 16px;
     background-color: var(--c-surface-lowest);
     cursor: default;
+    transition: opacity 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
 }
 
 .workshop-fit[hidden] {
     display: none;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Edytor przenika się z modelem. Na węższych ekranach zajmuje miejsce w układzie, więc tam znika od razu. */
+@media (min-width: 1025px) {
+    .workshop-fit[hidden] {
+        transition: opacity 140ms var(--ease-out), display 140ms allow-discrete;
+    }
+
+    .workshop.is-fitting .workshop-stage__canvas {
+        transition: visibility 0s 200ms;
+    }
 }
 
 .workshop-fit__photo {
@@ -2064,6 +2083,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .workshop-tree:active,
+    .workshop-inset__button:active {
+        scale: 0.97;
+    }
+
     .is-leaving .studio-detail__info {
         transform: translateY(6px);
     }

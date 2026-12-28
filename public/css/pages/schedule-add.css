@@ -122,6 +122,12 @@
     font-size: 14px;
     line-height: 1.45;
     outline: none;
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
 }
 
 .schedule-add__summary-title {
@@ -150,6 +156,12 @@
     font-weight: 500;
     line-height: 1.4;
     color: var(--c-tertiary);
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 .schedule-add__error .ms {
@@ -203,5 +215,12 @@
 
     .schedule-add::details-content {
         transition: opacity 160ms ease;
+    }
+
+    .schedule-add__summary,
+    .schedule-add__error {
+        @starting-style {
+            transform: none;
+        }
     }
 }

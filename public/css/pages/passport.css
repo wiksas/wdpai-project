@@ -658,12 +658,13 @@
 /* Rozwijane bloki: treść wysuwa się spod przycisku. Bez wsparcia dla `interpolate-size` otwierają się od razu. */
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     .passport-remove__box,
+    .passport-schedule__more,
     .passport-sensor__remove,
     .passport-sensor__buy {
         interpolate-size: allow-keywords;
     }
 
-    :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)::details-content {
+    :is(.passport-remove__box, .passport-schedule__more, .passport-sensor__remove, .passport-sensor__buy)::details-content {
         display: flow-root;
         block-size: 0;
         opacity: 0;
@@ -673,14 +674,19 @@
         transition: block-size 160ms var(--ease-out), opacity 160ms var(--ease-out), content-visibility 160ms allow-discrete;
     }
 
-    :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)[open]::details-content {
+    :is(.passport-remove__box, .passport-schedule__more, .passport-sensor__remove, .passport-sensor__buy)[open]::details-content {
         block-size: auto;
         opacity: 1;
         transition-duration: 220ms;
     }
 
+    /* Od razu: specimen.js przewija do dodanego zadania i musi znać pełną wysokość. */
+    .passport-schedule__more.is-instant::details-content {
+        transition-duration: 0s;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-        :is(.passport-remove__box, .passport-sensor__remove, .passport-sensor__buy)::details-content {
+        :is(.passport-remove__box, .passport-schedule__more, .passport-sensor__remove, .passport-sensor__buy)::details-content {
             transition-property: opacity, content-visibility;
             transition-duration: 160ms;
             transition-behavior: allow-discrete;
@@ -868,21 +874,31 @@
     border-radius: var(--radius-xs);
 }
 
-.passport-photos__remove,
+.passport-photos__remove summary,
 .passport-photos__scan {
     position: absolute;
     top: 0;
 }
 
-.passport-photos__remove {
+.passport-photos__remove summary {
     right: 0;
+    z-index: 1; /* nad potwierdzeniem: ten sam przycisk je zamyka */
+    list-style: none;
+    cursor: pointer;
+    /* Długie przytrzymanie na telefonie nie zaznacza ikony. */
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.passport-photos__remove summary::-webkit-details-marker {
+    display: none;
 }
 
 .passport-photos__scan {
     left: 0;
 }
 
-.passport-photos__remove button,
+.passport-photos__remove summary,
 .passport-photos__scan button {
     display: inline-flex;
     align-items: center;
@@ -892,7 +908,7 @@
     color: #fff;
 }
 
-.passport-photos__remove button .ms,
+.passport-photos__remove summary .ms,
 .passport-photos__scan button .ms {
     display: inline-flex;
     align-items: center;
@@ -905,20 +921,94 @@
     transition: background-color var(--transition), transform var(--press);
 }
 
-.passport-photos__remove button:active .ms,
+.passport-photos__remove summary:active .ms,
 .passport-photos__scan button:active .ms {
     transform: scale(0.95);
 }
 
-.passport-photos__remove button:hover .ms,
+.passport-photos__remove summary:hover .ms,
 .passport-photos__scan button:hover .ms {
     background-color: rgba(0, 0, 0, 0.85);
 }
 
-.passport-photos__remove button:focus-visible,
+.passport-photos__remove summary:focus-visible,
 .passport-photos__scan button:focus-visible {
     outline: 2px solid var(--c-primary);
     outline-offset: -4px;
+}
+
+.passport-photos__remove[open] .passport-photos__bin,
+.passport-photos__remove:not([open]) .passport-photos__close {
+    display: none !important;
+}
+
+/* Przytrzymanie wypełnia kosz przez 2 s (HOLD_TIME w specimen.js); puszczenie szybko cofa wypełnienie. */
+.passport-photos__bin {
+    position: relative;
+    isolation: isolate;
+}
+
+.passport-photos__bin::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--c-tertiary);
+    border-radius: inherit;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 200ms var(--ease-out);
+}
+
+.is-holding > .passport-photos__bin {
+    color: var(--c-on-tertiary);
+}
+
+.is-holding > .passport-photos__bin::before {
+    clip-path: inset(0);
+    transition: clip-path 2s linear;
+}
+
+.passport-photos__confirm {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 8px;
+    background-color: rgba(0, 0, 0, 0.66);
+    transition: opacity 160ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+.passport-photos__confirm button {
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--c-on-tertiary);
+    background-color: var(--c-tertiary);
+    border-radius: var(--radius-sm);
+    transition: transform var(--press);
+}
+
+.passport-photos__confirm button:active {
+    transform: scale(0.97);
+}
+
+.passport-photos__confirm button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .passport-photos__remove summary:active .ms,
+    .passport-photos__confirm button:active {
+        transform: none;
+    }
 }
 
 /* Harmonogram okazu: dni z zadaniami, odhaczanie bez przeładowania. */
