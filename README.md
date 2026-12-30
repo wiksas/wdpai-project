@@ -389,7 +389,7 @@ Testy jednostkowe logiki backendu (bez bazy i sieci) uruchamia własny runner be
 docker compose exec php php tests/run.php     # albo: docker compose exec php composer test
 ```
 
-Runner wypisuje wynik każdego testu i podsumowanie (96 testów, 410 asercji); kod wyjścia 1 oznacza niezaliczony test. Pokryte: reguły rejestracji, nagłówek Range przy strumieniowaniu, odmiana i parsowanie dat, modele User i Tree, diagnoza Kliniki (PlantVision), zabiegi drzewka w harmonogramie, polityka CSP, limit prób logowania i tokeny CSRF; każdy z przypadkami poprawnymi i niepoprawnymi. Szczegóły: [docs/tests.md](docs/tests.md).
+Runner wypisuje wynik każdego testu i podsumowanie (100 testów, 416 asercji); kod wyjścia 1 oznacza niezaliczony test. Pokryte: reguły rejestracji, nagłówek Range przy strumieniowaniu, odmiana i parsowanie dat, modele User i Tree, diagnoza Kliniki (PlantVision), zabiegi drzewka w harmonogramie, polityka CSP, limit prób logowania i tokeny CSRF; każdy z przypadkami poprawnymi i niepoprawnymi. Szczegóły: [docs/tests.md](docs/tests.md).
 
 ## Raport WCAG
 

@@ -75,6 +75,26 @@ final class ScheduleServiceTest extends TestCase
         $this->assertSame('Własny zabieg', $tasks['custom-c']['meta']);
     }
 
+    public function testUpcomingSkipsTasksAlreadyDone(): void
+    {
+        $iso = PolishDate::today()->modify('+3 days')->format('Y-m-d');
+        $state = ['customTasks' => [$this->task('a', null, $iso), $this->task('b', null, $iso)], 'tasksDone' => []];
+        $titles = fn (array $state): array => array_values(array_intersect(['Zabieg a', 'Zabieg b'], array_column($this->schedule()->upcoming(1, $state, 10, []), 'title')));
+
+        $this->assertSame(['Zabieg a', 'Zabieg b'], $titles($state));
+        $this->assertSame(['Zabieg b'], $titles(['tasksDone' => [$iso . ':custom-a']] + $state));
+    }
+
+    public function testUpcomingShowsNextDateOfRecurringTaskAlreadyDone(): void
+    {
+        $conifer = ['category' => 'conifer'] + $this->tree(102, 'Matsu');
+        $mistDate = fn (array $done): string => array_column($this->schedule()->upcoming(1, ['customTasks' => [], 'tasksDone' => $done], 10, [$conifer]), 'iso', 'title')['Zraszanie korony: Matsu'] ?? '';
+
+        $first = $mistDate([]);
+        $this->assertTrue($first !== '');
+        $this->assertTrue($mistDate([$first . ':mist-102']) > $first);
+    }
+
     public function testForTreeAddsOnlyItsOwnLaterTasks(): void
     {
         $later = PolishDate::today()->modify('+40 days')->format('Y-m-d');

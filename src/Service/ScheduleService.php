@@ -244,15 +244,16 @@ final class ScheduleService
     /**
      * Najbliższe zabiegi w ciągu 14 dni od dziś (bez podlewania). Najpierw formowanie, nawożenie i własne
      * zabiegi, a rutynowe zraszanie tylko jako uzupełnienie (raz na drzewko), żeby nie zalewało listy.
-     * Wybrane zabiegi są ułożone od najbliższego.
+     * Wybrane zabiegi są ułożone od najbliższego. Odhaczone z góry są pomijane, więc cykliczny pokazuje następny termin.
      *
      * @param array<string, mixed> $state
+     * @param list<array<string, mixed>>|null $trees wczytana już kolekcja
      * @return list<array<string, mixed>>
      */
-    public function upcoming(int $userId, array $state, int $limit = 3): array
+    public function upcoming(int $userId, array $state, int $limit = 3, ?array $trees = null): array
     {
         $today = PolishDate::today();
-        $trees = $this->collection->all($userId);
+        $trees ??= $this->collection->all($userId);
         $main = [];
         $routine = [];
         $seen = [];
@@ -260,7 +261,7 @@ final class ScheduleService
         for ($i = 1; $i <= 14; $i++) {
             $date = $today->add(new DateInterval('P' . $i . 'D'));
             foreach ($this->tasksFor($userId, $date, $state, $trees) as $task) {
-                if ($task['type'] === self::TYPE_WATER || isset($seen[$task['key']])) {
+                if ($task['type'] === self::TYPE_WATER || $task['done'] || isset($seen[$task['key']])) {
                     continue;
                 }
                 $seen[$task['key']] = true;

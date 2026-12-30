@@ -387,6 +387,17 @@
         K.refreshNotifications();
     };
 
+    /** Lista „najbliższych” po odhaczeniu zabiegu z późniejszego dnia; liczy się tylko odpowiedź na ostatni zapis. */
+    let upcomingRequest = 0;
+    async function refreshUpcoming() {
+        const mine = ++upcomingRequest;
+        const next = await K.fetchDocument(location.href).catch(() => null);
+        if (mine === upcomingRequest && next?.querySelector('.schedule-upcoming')
+            && !doc.querySelector('.schedule-upcoming').isEqualNode(next.querySelector('.schedule-upcoming'))) {
+            K.swap(next, ['.schedule-upcoming']);
+        }
+    }
+
     // Nawigacja: strzałki, „Dziś”, dni, kafelki nadchodzących zabiegów
     doc.addEventListener('click', (event) => {
         const link = event.target.closest('[data-week-nav], [data-day], [data-jump-date]');
@@ -493,6 +504,9 @@
         }
 
         updateWeek(result.data.week);
+        if (form.querySelector('input[name="date"]').value > isoDate(new Date())) {
+            refreshUpcoming();
+        }
 
         // Podsumowanie dotyczy dnia zadania; po przejściu na inny dzień zostaje to nowe.
         if (task.isConnected) {
