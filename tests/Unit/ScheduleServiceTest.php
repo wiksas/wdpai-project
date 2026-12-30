@@ -48,6 +48,18 @@ final class ScheduleServiceTest extends TestCase
         $this->assertSame(['custom-c', 'custom-d', 'custom-b', 'custom-a'], array_column($custom, 'key'));
     }
 
+    public function testImpossibleHourIsShownAsAllDay(): void
+    {
+        $date = PolishDate::today()->modify('+3 days');
+        $shown = [];
+        foreach (['00:00', '23:59', '24:00', '25:99', '12:60'] as $time) {
+            $state = ['customTasks' => [['time' => $time] + $this->task('a', null, $date->format('Y-m-d'))], 'tasksDone' => []];
+            $shown[$time] = array_column($this->schedule()->tasksFor(1, $date, $state, []), 'time', 'key')['custom-a'];
+        }
+
+        $this->assertSame(['00:00' => '00:00', '23:59' => '23:59', '24:00' => 'Cały dzień', '25:99' => 'Cały dzień', '12:60' => 'Cały dzień'], $shown);
+    }
+
     public function testCustomTaskShowsPhotoAndNameOfItsTree(): void
     {
         $date = PolishDate::today()->modify('+3 days');

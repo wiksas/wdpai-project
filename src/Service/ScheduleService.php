@@ -18,6 +18,9 @@ final class ScheduleService
     public const TYPE_SHAPE = 'shape';
     public const TYPE_CARE = 'care';
 
+    /** Godzina własnego zabiegu: 00:00–23:59. */
+    public const TIME_PATTERN = '/^(?:[01]\d|2[0-3]):[0-5]\d$/D';
+
     /** Kolory rodzajów zabiegów: nawadnianie / cięcie i formowanie / pielęgnacja. */
     public const TYPE_TONES = [self::TYPE_WATER => 'dark', self::TYPE_SHAPE => 'terra', self::TYPE_CARE => 'green'];
 
@@ -113,7 +116,7 @@ final class ScheduleService
                 'type' => in_array($custom['type'] ?? '', array_keys(self::TYPE_TONES), true) ? $custom['type'] : self::TYPE_CARE,
                 'urgent' => false,
                 // Zadania zapisane bez godziny mają w stanie tekst „Cały dzień” (starsze wpisy i Klinika).
-                'time' => preg_match('/^\d{2}:\d{2}$/', (string) ($custom['time'] ?? '')) === 1 ? (string) $custom['time'] : $this->t('time.all_day'),
+                'time' => preg_match(self::TIME_PATTERN, (string) ($custom['time'] ?? '')) === 1 ? (string) $custom['time'] : $this->t('time.all_day'),
                 'title' => (string) $custom['title'],
                 'text' => (string) ($custom['note'] ?? ''),
                 'treeId' => $treeId,

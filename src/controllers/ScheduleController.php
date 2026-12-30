@@ -117,7 +117,10 @@ class ScheduleController extends AppController
             }
         }
 
-        $time = preg_match('/^\d{2}:\d{2}$/', $time) === 1 ? $time : 'Cały dzień';
+        if ($time !== '' && preg_match(ScheduleService::TIME_PATTERN, $time) !== 1) {
+            $this->respond($this->t('schedule.add.time_bad'), $back, [], false, 422);
+        }
+        $time = $time !== '' ? $time : 'Cały dzień';
 
         if (count($this->states()->get($user['id'])['customTasks']) >= self::MAX_CUSTOM_TASKS) {
             $this->respond($this->t('schedule.messages.limit'), $back, [], false, 422);
