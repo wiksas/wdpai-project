@@ -124,7 +124,8 @@ final class ScheduleService
             ];
         }
 
-        usort($tasks, static fn (array $a, array $b): int => [$b['urgent'], $a['sort'], $a['title']] <=> [$a['urgent'], $b['sort'], $b['title']]);
+        // Własne zabiegi mają wspólny `sort`, więc układa je godzina; „Cały dzień” (litery po cyfrach) idzie za godzinami.
+        usort($tasks, static fn (array $a, array $b): int => [$b['urgent'], $a['sort'], $a['time'], $a['title']] <=> [$a['urgent'], $b['sort'], $b['time'], $b['title']]);
 
         $done = $state['tasksDone'];
         foreach ($tasks as &$task) {

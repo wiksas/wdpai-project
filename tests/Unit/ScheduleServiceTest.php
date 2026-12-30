@@ -32,6 +32,22 @@ final class ScheduleServiceTest extends TestCase
         return ['id' => $id, 'title' => 'Zabieg ' . $id, 'note' => '', 'time' => '10:00', 'type' => 'care', 'date' => $date, 'treeId' => $treeId];
     }
 
+    public function testCustomTasksOfOneDayAreOrderedByHourThenAllDay(): void
+    {
+        $date = PolishDate::today()->modify('+3 days');
+        $iso = $date->format('Y-m-d');
+        $state = ['customTasks' => [
+            ['time' => 'Cały dzień'] + $this->task('a', null, $iso),
+            ['time' => '18:00'] + $this->task('b', null, $iso),
+            ['time' => '08:00'] + $this->task('d', null, $iso),
+            ['time' => '08:00'] + $this->task('c', null, $iso),
+        ], 'tasksDone' => []];
+
+        $custom = array_filter($this->schedule()->tasksFor(1, $date, $state, []), static fn (array $task): bool => !empty($task['custom']));
+
+        $this->assertSame(['custom-c', 'custom-d', 'custom-b', 'custom-a'], array_column($custom, 'key'));
+    }
+
     public function testCustomTaskShowsPhotoAndNameOfItsTree(): void
     {
         $date = PolishDate::today()->modify('+3 days');
